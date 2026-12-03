@@ -1,0 +1,6 @@
+-- ============================================================================
+-- constraints.sql
+-- Llaves primarias, foráneas y CHECKs.
+-- Aquí van: PRIMARY KEY, FOREIGN KEY, UNIQUE, CHECK
+--   (ALTER TABLE ... ADD CONSTRAINT ... / restricciones de integridad).
+-- ============================================================================

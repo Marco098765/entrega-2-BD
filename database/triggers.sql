@@ -1,0 +1,5 @@
+-- ============================================================================
+-- triggers.sql
+-- Automatización de reglas de negocio.
+-- Aquí van: CREATE TRIGGER ... (y funciones de soporte para disparadores).
+-- ============================================================================

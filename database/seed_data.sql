@@ -1,0 +1,5 @@
+-- ============================================================================
+-- seed_data.sql
+-- Datos de prueba para todas las entidades.
+-- Aquí van: INSERT INTO ... para poblar cada tabla con datos de ejemplo.
+-- ============================================================================
