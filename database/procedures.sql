@@ -126,9 +126,9 @@ BEGIN
 
     -- Verificar contraseña con bcrypt
     IF NOT EXISTS (
-        SELECT 1 FROM cuenta
-        WHERE id_cuenta = v_id_cuenta
-          AND contrasena = crypt(p_contrasena, contrasena)
+        SELECT 1 FROM cuenta c2
+        WHERE c2.id_cuenta = v_id_cuenta
+          AND c2.contrasena = crypt(p_contrasena, c2.contrasena)
     ) THEN
         RAISE EXCEPTION 'Credenciales inválidas';
     END IF;
