@@ -289,7 +289,7 @@ TO rol_institucion;
 
 
 -- ----------------------------------------------------------------------------
--- §4.4. Permisos condicionales para funciones de extensión (Paradas y RA 50m)
+-- §4.4. Permisos condicionales para funciones de extensión (Paradas, RA y Actores)
 --       Se otorgan automáticamente al existir en procedures.sql / functions.sql.
 -- ----------------------------------------------------------------------------
 DO $$
@@ -306,7 +306,21 @@ BEGIN
         EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO rol_visitante, rol_institucion', v_fn.sig);
     END LOOP;
 
-    -- Procedimientos de escritura institucional de paradas y anclajes RA
+    -- Procedimientos de perfil propios del visitante
+    FOR v_fn IN
+        SELECT oid::regprocedure AS sig
+        FROM pg_proc
+        WHERE pronamespace = 'public'::regnamespace
+          AND proname IN (
+              'sp_visitante_actualizar',
+              'sp_visitante_accesibilidad_agregar',
+              'sp_visitante_accesibilidad_eliminar'
+          )
+    LOOP
+        EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO rol_visitante', v_fn.sig);
+    END LOOP;
+
+    -- Procedimientos y listados institucionales (paradas, anclajes RA y actores)
     FOR v_fn IN
         SELECT oid::regprocedure AS sig
         FROM pg_proc
@@ -315,7 +329,9 @@ BEGIN
               'sp_parada_crear', 'sp_parada_actualizar', 'sp_parada_eliminar',
               'sp_parada_via_asignar', 'sp_parada_via_desasignar',
               'sp_parada_hito_asignar', 'sp_parada_hito_desasignar',
-              'sp_anclaje_ra_actualizar'
+              'sp_anclaje_ra_actualizar',
+              'sp_institucion_actualizar',
+              'fn_visitante_listar', 'fn_institucion_listar'
           )
     LOOP
         EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO rol_institucion', v_fn.sig);
