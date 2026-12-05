@@ -4,6 +4,7 @@ import { apiRequest, clearStoredToken, getStoredToken } from './services/api.js'
 import LoginPage from './pages/LoginPage.jsx';
 import AccesoActoresPage from './pages/AccesoActoresPage.jsx';
 import HitosPage from './pages/HitosPage.jsx';
+import ParadasPage from './pages/ParadasPage.jsx';
 
 const MODULOS = [
   { id: 'acceso', label: 'Acceso y Actores' },
@@ -145,6 +146,8 @@ export default function App() {
               setModuloActivo('anclajes');
             }}
           />
+        ) : moduloActivo === 'paradas' ? (
+          <ParadasPage sessionInfo={sessionInfo} />
         ) : moduloActivo === 'anclajes' ? (
           <div className="card shadow-sm">
             <div className="card-body">
