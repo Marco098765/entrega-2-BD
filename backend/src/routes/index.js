@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { checkDatabaseConnection } from '../config/db.js';
 import authRoutes from './authRoutes.js';
 import actoresRoutes from './actoresRoutes.js';
+import territorioRoutes from './territorioRoutes.js';
+import hitosRoutes from './hitosRoutes.js';
 
 const router = Router();
 
@@ -32,6 +34,8 @@ router.get('/health/db', async (req, res) => {
 });
 
 router.use('/auth', authRoutes);
+router.use('/territorio', territorioRoutes);
+router.use('/hitos', hitosRoutes);
 router.use('/', actoresRoutes);
 
 export default router;
