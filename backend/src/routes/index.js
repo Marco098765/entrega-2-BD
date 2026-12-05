@@ -4,6 +4,8 @@ import authRoutes from './authRoutes.js';
 import actoresRoutes from './actoresRoutes.js';
 import territorioRoutes from './territorioRoutes.js';
 import hitosRoutes from './hitosRoutes.js';
+import paradasRoutes from './paradasRoutes.js';
+import viasRoutes from './viasRoutes.js';
 
 const router = Router();
 
@@ -36,6 +38,8 @@ router.get('/health/db', async (req, res) => {
 router.use('/auth', authRoutes);
 router.use('/territorio', territorioRoutes);
 router.use('/hitos', hitosRoutes);
+router.use('/paradas', paradasRoutes);
+router.use('/vias', viasRoutes);
 router.use('/', actoresRoutes);
 
 export default router;

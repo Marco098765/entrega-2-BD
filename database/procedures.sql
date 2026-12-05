@@ -84,6 +84,7 @@ DROP FUNCTION IF EXISTS sp_parada_via_desasignar CASCADE;
 DROP FUNCTION IF EXISTS sp_parada_hito_asignar CASCADE;
 DROP FUNCTION IF EXISTS sp_parada_hito_desasignar CASCADE;
 DROP FUNCTION IF EXISTS fn_parada_listar CASCADE;
+DROP FUNCTION IF EXISTS fn_via_listar CASCADE;
 DROP FUNCTION IF EXISTS fn_anclaje_ra_listar CASCADE;
 DROP FUNCTION IF EXISTS fn_visitante_listar CASCADE;
 DROP FUNCTION IF EXISTS fn_institucion_listar CASCADE;
@@ -2230,6 +2231,95 @@ BEGIN
     LIMIT p_tamano OFFSET v_offset;
 END;
 $$ LANGUAGE plpgsql STABLE;
+
+
+-- ---------------------------------------------------------------------
+-- §11.7b. Listar vías (paginado + filtros + orden) — Sprint 3
+--         Autor: Azael Charco (Grupo 7)
+--         SECURITY INVOKER: respeta los privilegios del rol activo.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_via_listar(
+    p_busqueda         TEXT DEFAULT NULL,
+    p_nombre_estado    TEXT DEFAULT NULL,
+    p_nombre_municipio TEXT DEFAULT NULL,
+    p_tipo_via         TEXT DEFAULT NULL,
+    p_estado_operativo TEXT DEFAULT NULL,
+    p_orden_col        TEXT DEFAULT 'nombre_via',
+    p_orden_dir        TEXT DEFAULT 'ASC',
+    p_pagina           INT  DEFAULT 1,
+    p_tamano           INT  DEFAULT 20
+) RETURNS TABLE(
+    nombre_via        VARCHAR,
+    nombre_municipio  VARCHAR,
+    nombre_estado     VARCHAR,
+    tipo_via          VARCHAR,
+    estado_operativo  VARCHAR,
+    total_tramos      BIGINT,
+    total_paradas     BIGINT,
+    total             BIGINT
+) AS $$
+DECLARE
+    v_busqueda  TEXT := NULLIF(BTRIM(COALESCE(p_busqueda, '')), '');
+    v_estado    TEXT := NULLIF(BTRIM(COALESCE(p_nombre_estado, '')), '');
+    v_municipio TEXT := NULLIF(BTRIM(COALESCE(p_nombre_municipio, '')), '');
+    v_tipo      TEXT := NULLIF(BTRIM(COALESCE(p_tipo_via, '')), '');
+    v_estado_op TEXT := NULLIF(BTRIM(COALESCE(p_estado_operativo, '')), '');
+    v_dir       TEXT := CASE
+                            WHEN UPPER(COALESCE(p_orden_dir, 'ASC')) = 'DESC' THEN 'DESC'
+                            ELSE 'ASC'
+                        END;
+    v_pagina    INT  := GREATEST(1, COALESCE(p_pagina, 1));
+    v_tamano    INT  := GREATEST(1, LEAST(COALESCE(p_tamano, 20), 200));
+    v_offset    INT;
+BEGIN
+    v_offset := (v_pagina - 1) * v_tamano;
+
+    RETURN QUERY
+    SELECT
+        v.nombre_via,
+        v.nombre_municipio,
+        v.nombre_estado,
+        v.tipo_via,
+        v.estado_operativo,
+        (SELECT COUNT(*)
+           FROM tramo_via t
+          WHERE t.nombre_via          = v.nombre_via
+            AND t.nombre_municipio_via = v.nombre_municipio
+            AND t.nombre_estado_via    = v.nombre_estado) AS total_tramos,
+        (SELECT COUNT(*)
+           FROM parada_via pv
+          WHERE pv.nombre_via       = v.nombre_via
+            AND pv.nombre_municipio = v.nombre_municipio
+            AND pv.nombre_estado    = v.nombre_estado) AS total_paradas,
+        COUNT(*) OVER() AS total
+    FROM via v
+    WHERE (v_busqueda IS NULL
+           OR v.nombre_via ILIKE '%' || v_busqueda || '%')
+      AND (v_estado IS NULL    OR v.nombre_estado    = v_estado)
+      AND (v_municipio IS NULL OR v.nombre_municipio = v_municipio)
+      AND (v_tipo IS NULL      OR v.tipo_via         = v_tipo)
+      AND (v_estado_op IS NULL OR v.estado_operativo = v_estado_op)
+    ORDER BY
+        CASE WHEN p_orden_col = 'nombre_via'       AND v_dir = 'ASC'  THEN v.nombre_via       END ASC,
+        CASE WHEN p_orden_col = 'nombre_via'       AND v_dir = 'DESC' THEN v.nombre_via       END DESC,
+        CASE WHEN p_orden_col = 'nombre_municipio' AND v_dir = 'ASC'  THEN v.nombre_municipio END ASC,
+        CASE WHEN p_orden_col = 'nombre_municipio' AND v_dir = 'DESC' THEN v.nombre_municipio END DESC,
+        CASE WHEN p_orden_col = 'nombre_estado'    AND v_dir = 'ASC'  THEN v.nombre_estado    END ASC,
+        CASE WHEN p_orden_col = 'nombre_estado'    AND v_dir = 'DESC' THEN v.nombre_estado    END DESC,
+        CASE WHEN p_orden_col = 'tipo_via'         AND v_dir = 'ASC'  THEN v.tipo_via         END ASC,
+        CASE WHEN p_orden_col = 'tipo_via'         AND v_dir = 'DESC' THEN v.tipo_via         END DESC,
+        CASE WHEN p_orden_col = 'estado_operativo' AND v_dir = 'ASC'  THEN v.estado_operativo END ASC,
+        CASE WHEN p_orden_col = 'estado_operativo' AND v_dir = 'DESC' THEN v.estado_operativo END DESC,
+        v.nombre_via ASC,
+        v.nombre_municipio ASC,
+        v.nombre_estado ASC
+    LIMIT v_tamano OFFSET v_offset;
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+COMMENT ON FUNCTION fn_via_listar(
+    TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INT, INT
+) IS 'Sprint 3: listado paginado de vías con filtros por territorio, tipo y estado operativo; incluye conteo de tramos y paradas asociadas.';
 
 
 -- ---------------------------------------------------------------------

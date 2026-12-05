@@ -305,7 +305,8 @@ BEGIN
               'fn_parada_listar',
               'fn_anclaje_ra_listar',
               'fn_anclajes_ra_cercanos',
-              'fn_hito_listar_filtrado'
+              'fn_hito_listar_filtrado',
+              'fn_via_listar'
           )
     LOOP
         EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO rol_visitante, rol_institucion', v_fn.sig);
