@@ -13,6 +13,7 @@
 -- §A.0. DROP re-ejecutable
 -- =====================================================================
 DROP VIEW IF EXISTS v_dashboard_kpis CASCADE;
+DROP VIEW IF EXISTS v_incidencia_panel CASCADE;
 DROP VIEW IF EXISTS v_reporte_afluencia_parroquia CASCADE;
 DROP VIEW IF EXISTS v_reporte_incidencias_por_severidad CASCADE;
 DROP VIEW IF EXISTS v_reporte_incidencias_detalle CASCADE;
@@ -324,3 +325,88 @@ SELECT
     (SELECT COUNT(*) FROM credencial_digital WHERE estado_pase = 'vencido')              AS credenciales_vencidas,
     (SELECT COUNT(*) FROM experiencia_promocional
      WHERE CURRENT_DATE BETWEEN fecha_activacion AND fecha_vencimiento)                  AS experiencias_vigentes;
+
+
+-- =====================================================================
+-- §A.7. Vista de apoyo al Panel de Incidencias (W-05)
+--        Expone destino, reportante, prórrogas y estado de vencimiento
+--        sin requerir privilegios extra sobre guia/comercio.
+-- =====================================================================
+CREATE OR REPLACE VIEW v_incidencia_panel AS
+SELECT
+    i.numero_reporte,
+    i.descripcion,
+    i.tipo_incidencia,
+    i.estado_reporte,
+    i.nivel_severidad,
+    i.fecha_hora_deteccion,
+    i.fecha_estimada_resolucion,
+    i.fecha_hora_confirmacion,
+    i.fecha_hora_cierre,
+    i.id_cuenta_genera,
+    COALESCE(
+        (SELECT v.nombres || ' ' || v.apellidos
+           FROM visitante v
+          WHERE v.id_cuenta = i.id_cuenta_genera),
+        (SELECT g.nro_rtn
+           FROM guia g
+          WHERE g.id_cuenta = i.id_cuenta_genera),
+        (SELECT co.razon_social
+           FROM comercio co
+          WHERE co.id_cuenta = i.id_cuenta_genera),
+        (SELECT ins.denominacion_oficial
+           FROM institucion ins
+          WHERE ins.id_cuenta = i.id_cuenta_genera)
+    )::VARCHAR AS reportante,
+    (CASE WHEN i.nombre_hito IS NOT NULL THEN 'hito' ELSE 'tramo' END)::VARCHAR AS destino_tipo,
+    COALESCE(
+        i.nombre_hito::TEXT,
+        i.nombre_via || ' (tramo ' || i.nro_tramo || ')'
+    ) AS destino,
+    i.nombre_hito,
+    i.nombre_parroquia_hito,
+    i.nombre_municipio_hito,
+    i.nombre_estado_hito,
+    i.nombre_via,
+    i.nombre_municipio_via,
+    i.nombre_estado_via,
+    i.nro_tramo,
+    i.rif_institucion_confirma,
+    i.rif_institucion_cierra,
+    (SELECT ins.denominacion_oficial
+       FROM institucion ins
+      WHERE ins.rif_institucional = i.rif_institucion_confirma)::VARCHAR AS institucion_confirma,
+    (SELECT ins.denominacion_oficial
+       FROM institucion ins
+      WHERE ins.rif_institucional = i.rif_institucion_cierra)::VARCHAR  AS institucion_cierra,
+    (SELECT COUNT(*)
+       FROM incidencia_prorroga p
+      WHERE p.numero_reporte = i.numero_reporte) AS cantidad_prorrogas,
+    (SELECT MAX(p.nueva_fecha_resolucion)
+       FROM incidencia_prorroga p
+      WHERE p.numero_reporte = i.numero_reporte) AS ultima_prorroga,
+    (i.fecha_estimada_resolucion < CURRENT_DATE) AS fecha_vencida,
+    (
+        i.estado_reporte = 'activo'
+        AND i.fecha_estimada_resolucion < CURRENT_DATE
+        AND NOT EXISTS (
+            SELECT 1
+              FROM incidencia_prorroga p
+             WHERE p.numero_reporte = i.numero_reporte
+               AND p.nueva_fecha_resolucion >= CURRENT_DATE
+        )
+    ) AS vencida,
+    CASE
+        WHEN i.estado_reporte = 'activo'
+         AND i.fecha_estimada_resolucion < CURRENT_DATE
+         AND NOT EXISTS (
+             SELECT 1
+               FROM incidencia_prorroga p
+              WHERE p.numero_reporte = i.numero_reporte
+                AND p.nueva_fecha_resolucion >= CURRENT_DATE
+         )
+        THEN (CURRENT_DATE - i.fecha_estimada_resolucion)
+        ELSE NULL
+    END AS dias_vencida,
+    (i.fecha_hora_cierre - i.fecha_hora_deteccion) AS tiempo_resolucion
+FROM incidencia i;

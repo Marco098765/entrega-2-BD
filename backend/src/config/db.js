@@ -2,6 +2,12 @@ import pg from 'pg';
 
 const { Pool } = pg;
 
+// Mantener DATE, TIMESTAMP e INTERVAL como texto para evitar desfases de zona
+// horaria y objetos no serializables (PostgresInterval) en las respuestas JSON.
+pg.types.setTypeParser(1082, (value) => value); // DATE
+pg.types.setTypeParser(1114, (value) => value); // TIMESTAMP WITHOUT TIME ZONE
+pg.types.setTypeParser(1186, (value) => value); // INTERVAL
+
 const ALLOWED_DB_ROLES = new Set([
   'rol_auth',
   'rol_visitante',

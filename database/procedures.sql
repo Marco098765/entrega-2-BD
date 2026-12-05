@@ -64,7 +64,9 @@ DROP FUNCTION IF EXISTS sp_evaluacion_registrar CASCADE;
 DROP FUNCTION IF EXISTS sp_billetera_movimiento_registrar CASCADE;
 DROP FUNCTION IF EXISTS sp_visitante_acreditar_nivel CASCADE;
 DROP FUNCTION IF EXISTS fn_hito_listar CASCADE;
+DROP FUNCTION IF EXISTS fn_hito_listar_filtrado CASCADE;
 DROP FUNCTION IF EXISTS fn_incidencia_listar CASCADE;
+DROP FUNCTION IF EXISTS fn_incidencia_listar_filtrado CASCADE;
 DROP FUNCTION IF EXISTS fn_ruta_listar CASCADE;
 DROP FUNCTION IF EXISTS fn_credencial_listar CASCADE;
 DROP FUNCTION IF EXISTS fn_evaluacion_listar CASCADE;
@@ -83,6 +85,7 @@ DROP FUNCTION IF EXISTS sp_parada_via_desasignar CASCADE;
 DROP FUNCTION IF EXISTS sp_parada_hito_asignar CASCADE;
 DROP FUNCTION IF EXISTS sp_parada_hito_desasignar CASCADE;
 DROP FUNCTION IF EXISTS fn_parada_listar CASCADE;
+DROP FUNCTION IF EXISTS fn_via_listar CASCADE;
 DROP FUNCTION IF EXISTS fn_anclaje_ra_listar CASCADE;
 DROP FUNCTION IF EXISTS fn_visitante_listar CASCADE;
 DROP FUNCTION IF EXISTS fn_institucion_listar CASCADE;
@@ -1813,6 +1816,135 @@ $$ LANGUAGE plpgsql STABLE;
 
 
 -- ---------------------------------------------------------------------
+-- §11.1b. Listar hitos con filtros avanzados y agregados (W-02)
+--          Complementa fn_hito_listar sin modificar su firma.
+--          SECURITY INVOKER: respeta los privilegios del rol activo.
+--          p_libre_acceso NULL = "todos" (tri-estado).
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_hito_listar_filtrado(
+    p_busqueda          TEXT    DEFAULT NULL,
+    p_nombre_estado     TEXT    DEFAULT NULL,
+    p_nombre_municipio  TEXT    DEFAULT NULL,
+    p_nombre_parroquia  TEXT    DEFAULT NULL,
+    p_nombre_categoria  TEXT    DEFAULT NULL,
+    p_estado_operativo  TEXT    DEFAULT NULL,
+    p_libre_acceso      BOOLEAN DEFAULT NULL,
+    p_orden_col         TEXT    DEFAULT 'nombre_hito',
+    p_orden_dir         TEXT    DEFAULT 'ASC',
+    p_pagina            INT     DEFAULT 1,
+    p_tamano            INT     DEFAULT 20
+) RETURNS TABLE(
+    nombre_hito         VARCHAR,
+    nombre_parroquia    VARCHAR,
+    nombre_municipio    VARCHAR,
+    nombre_estado       VARCHAR,
+    descripcion         TEXT,
+    estado_operativo    VARCHAR,
+    estado_conservacion VARCHAR,
+    libre_acceso        BOOLEAN,
+    latitud             NUMERIC,
+    longitud            NUMERIC,
+    elevacion           NUMERIC,
+    categorias          TEXT,
+    total_anclajes      BIGINT,
+    total               BIGINT
+) AS $$
+DECLARE
+    v_busqueda  TEXT := NULLIF(BTRIM(COALESCE(p_busqueda, '')), '');
+    v_estado    TEXT := NULLIF(BTRIM(COALESCE(p_nombre_estado, '')), '');
+    v_municipio TEXT := NULLIF(BTRIM(COALESCE(p_nombre_municipio, '')), '');
+    v_parroquia TEXT := NULLIF(BTRIM(COALESCE(p_nombre_parroquia, '')), '');
+    v_categoria TEXT := NULLIF(BTRIM(COALESCE(p_nombre_categoria, '')), '');
+    v_estado_op TEXT := NULLIF(BTRIM(COALESCE(p_estado_operativo, '')), '');
+    v_dir       TEXT := CASE
+                            WHEN UPPER(COALESCE(p_orden_dir, 'ASC')) = 'DESC' THEN 'DESC'
+                            ELSE 'ASC'
+                        END;
+    v_pagina    INT  := GREATEST(1, COALESCE(p_pagina, 1));
+    v_tamano    INT  := GREATEST(1, LEAST(COALESCE(p_tamano, 20), 200));
+    v_offset    INT;
+BEGIN
+    v_offset := (v_pagina - 1) * v_tamano;
+
+    RETURN QUERY
+    SELECT
+        h.nombre_hito,
+        h.nombre_parroquia,
+        h.nombre_municipio,
+        h.nombre_estado,
+        h.descripcion,
+        h.estado_operativo,
+        h.estado_conservacion,
+        h.libre_acceso,
+        h.latitud,
+        h.longitud,
+        h.elevacion,
+        COALESCE((
+            SELECT STRING_AGG(hc.nombre_categoria, ', ' ORDER BY hc.nombre_categoria)
+            FROM hito_categoria hc
+            WHERE hc.nombre_hito      = h.nombre_hito
+              AND hc.nombre_parroquia = h.nombre_parroquia
+              AND hc.nombre_municipio = h.nombre_municipio
+              AND hc.nombre_estado    = h.nombre_estado
+        ), '') AS categorias,
+        (
+            SELECT COUNT(*)
+            FROM anclaje_ra a
+            WHERE a.nombre_hito      = h.nombre_hito
+              AND a.nombre_parroquia = h.nombre_parroquia
+              AND a.nombre_municipio = h.nombre_municipio
+              AND a.nombre_estado    = h.nombre_estado
+        ) AS total_anclajes,
+        COUNT(*) OVER() AS total
+    FROM hito h
+    WHERE (v_busqueda IS NULL
+           OR h.nombre_hito ILIKE '%' || v_busqueda || '%'
+           OR h.descripcion ILIKE '%' || v_busqueda || '%')
+      AND (v_estado IS NULL    OR h.nombre_estado    = v_estado)
+      AND (v_municipio IS NULL OR h.nombre_municipio = v_municipio)
+      AND (v_parroquia IS NULL OR h.nombre_parroquia = v_parroquia)
+      AND (v_estado_op IS NULL OR h.estado_operativo = v_estado_op)
+      AND (p_libre_acceso IS NULL OR h.libre_acceso  = p_libre_acceso)
+      AND (v_categoria IS NULL OR EXISTS (
+              SELECT 1
+              FROM hito_categoria hc2
+              WHERE hc2.nombre_hito      = h.nombre_hito
+                AND hc2.nombre_parroquia = h.nombre_parroquia
+                AND hc2.nombre_municipio = h.nombre_municipio
+                AND hc2.nombre_estado    = h.nombre_estado
+                AND hc2.nombre_categoria = v_categoria
+          ))
+    ORDER BY
+        CASE WHEN p_orden_col = 'nombre_hito'         AND v_dir = 'ASC'  THEN h.nombre_hito         END ASC,
+        CASE WHEN p_orden_col = 'nombre_hito'         AND v_dir = 'DESC' THEN h.nombre_hito         END DESC,
+        CASE WHEN p_orden_col = 'estado_operativo'    AND v_dir = 'ASC'  THEN h.estado_operativo    END ASC,
+        CASE WHEN p_orden_col = 'estado_operativo'    AND v_dir = 'DESC' THEN h.estado_operativo    END DESC,
+        CASE WHEN p_orden_col = 'nombre_estado'       AND v_dir = 'ASC'  THEN h.nombre_estado       END ASC,
+        CASE WHEN p_orden_col = 'nombre_estado'       AND v_dir = 'DESC' THEN h.nombre_estado       END DESC,
+        CASE WHEN p_orden_col = 'nombre_municipio'    AND v_dir = 'ASC'  THEN h.nombre_municipio    END ASC,
+        CASE WHEN p_orden_col = 'nombre_municipio'    AND v_dir = 'DESC' THEN h.nombre_municipio    END DESC,
+        CASE WHEN p_orden_col = 'nombre_parroquia'    AND v_dir = 'ASC'  THEN h.nombre_parroquia    END ASC,
+        CASE WHEN p_orden_col = 'nombre_parroquia'    AND v_dir = 'DESC' THEN h.nombre_parroquia    END DESC,
+        CASE WHEN p_orden_col = 'elevacion'           AND v_dir = 'ASC'  THEN h.elevacion           END ASC,
+        CASE WHEN p_orden_col = 'elevacion'           AND v_dir = 'DESC' THEN h.elevacion           END DESC,
+        CASE WHEN p_orden_col = 'estado_conservacion' AND v_dir = 'ASC'  THEN h.estado_conservacion END ASC,
+        CASE WHEN p_orden_col = 'estado_conservacion' AND v_dir = 'DESC' THEN h.estado_conservacion END DESC,
+        CASE WHEN p_orden_col = 'libre_acceso'        AND v_dir = 'ASC'  THEN h.libre_acceso        END ASC,
+        CASE WHEN p_orden_col = 'libre_acceso'        AND v_dir = 'DESC' THEN h.libre_acceso        END DESC,
+        h.nombre_hito ASC,
+        h.nombre_parroquia ASC,
+        h.nombre_municipio ASC,
+        h.nombre_estado ASC
+    LIMIT v_tamano OFFSET v_offset;
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+COMMENT ON FUNCTION fn_hito_listar_filtrado(
+    TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT, INT, INT
+) IS 'W-02: listado paginado de hitos con filtros por territorio, categoría, estado operativo y libre acceso; devuelve categorías agregadas y total de anclajes RA.';
+
+
+-- ---------------------------------------------------------------------
 -- §11.2. Listar incidencias
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION fn_incidencia_listar(
@@ -1854,6 +1986,144 @@ BEGIN
     LIMIT p_tamano OFFSET v_offset;
 END;
 $$ LANGUAGE plpgsql STABLE;
+
+
+-- ---------------------------------------------------------------------
+-- §11.2b. Listar incidencias con filtros y datos del Panel W-05
+--          Autor: Azael Charco (Grupo 7)
+--          SECURITY INVOKER: respeta los privilegios del rol activo.
+--          p_id_cuenta permite que un visitante vea solo sus reportes.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_incidencia_listar_filtrado(
+    p_busqueda      TEXT DEFAULT NULL,
+    p_estado        TEXT DEFAULT NULL,
+    p_severidad     TEXT DEFAULT NULL,
+    p_tipo          TEXT DEFAULT NULL,
+    p_destino_tipo  TEXT DEFAULT NULL,
+    p_id_cuenta     INT  DEFAULT NULL,
+    p_solo_vencidas BOOLEAN DEFAULT FALSE,
+    p_orden_col     TEXT DEFAULT 'fecha_hora_deteccion',
+    p_orden_dir     TEXT DEFAULT 'DESC',
+    p_pagina        INT  DEFAULT 1,
+    p_tamano        INT  DEFAULT 20
+) RETURNS TABLE(
+    numero_reporte            INT,
+    descripcion               TEXT,
+    tipo_incidencia           VARCHAR,
+    estado_reporte            VARCHAR,
+    nivel_severidad           VARCHAR,
+    fecha_hora_deteccion      TIMESTAMP,
+    fecha_estimada_resolucion DATE,
+    fecha_hora_confirmacion   TIMESTAMP,
+    fecha_hora_cierre         TIMESTAMP,
+    id_cuenta_genera          INT,
+    reportante                VARCHAR,
+    destino_tipo              VARCHAR,
+    destino                   TEXT,
+    nombre_hito               VARCHAR,
+    nombre_parroquia_hito     VARCHAR,
+    nombre_municipio_hito     VARCHAR,
+    nombre_estado_hito        VARCHAR,
+    nombre_via                VARCHAR,
+    nombre_municipio_via      VARCHAR,
+    nombre_estado_via         VARCHAR,
+    nro_tramo                 INT,
+    rif_institucion_confirma  VARCHAR,
+    rif_institucion_cierra    VARCHAR,
+    institucion_confirma      VARCHAR,
+    institucion_cierra        VARCHAR,
+    cantidad_prorrogas        BIGINT,
+    ultima_prorroga           DATE,
+    fecha_vencida             BOOLEAN,
+    vencida                   BOOLEAN,
+    dias_vencida              INT,
+    tiempo_resolucion         INTERVAL,
+    total                     BIGINT
+) AS $$
+DECLARE
+    v_busqueda  TEXT := NULLIF(BTRIM(COALESCE(p_busqueda, '')), '');
+    v_estado    TEXT := NULLIF(BTRIM(COALESCE(p_estado, '')), '');
+    v_severidad TEXT := NULLIF(BTRIM(COALESCE(p_severidad, '')), '');
+    v_tipo      TEXT := NULLIF(BTRIM(COALESCE(p_tipo, '')), '');
+    v_destino   TEXT := NULLIF(BTRIM(COALESCE(p_destino_tipo, '')), '');
+    v_dir       TEXT := CASE
+                            WHEN UPPER(COALESCE(p_orden_dir, 'DESC')) = 'ASC' THEN 'ASC'
+                            ELSE 'DESC'
+                        END;
+    v_pagina    INT  := GREATEST(1, COALESCE(p_pagina, 1));
+    v_tamano    INT  := GREATEST(1, LEAST(COALESCE(p_tamano, 20), 200));
+    v_offset    INT;
+BEGIN
+    v_offset := (v_pagina - 1) * v_tamano;
+
+    RETURN QUERY
+    SELECT
+        v.numero_reporte,
+        v.descripcion,
+        v.tipo_incidencia,
+        v.estado_reporte,
+        v.nivel_severidad,
+        v.fecha_hora_deteccion,
+        v.fecha_estimada_resolucion,
+        v.fecha_hora_confirmacion,
+        v.fecha_hora_cierre,
+        v.id_cuenta_genera,
+        v.reportante,
+        v.destino_tipo,
+        v.destino,
+        v.nombre_hito,
+        v.nombre_parroquia_hito,
+        v.nombre_municipio_hito,
+        v.nombre_estado_hito,
+        v.nombre_via,
+        v.nombre_municipio_via,
+        v.nombre_estado_via,
+        v.nro_tramo,
+        v.rif_institucion_confirma,
+        v.rif_institucion_cierra,
+        v.institucion_confirma,
+        v.institucion_cierra,
+        v.cantidad_prorrogas,
+        v.ultima_prorroga,
+        v.fecha_vencida,
+        v.vencida,
+        v.dias_vencida,
+        v.tiempo_resolucion,
+        COUNT(*) OVER() AS total
+    FROM v_incidencia_panel v
+    WHERE (v_busqueda IS NULL
+           OR v.descripcion ILIKE '%' || v_busqueda || '%'
+           OR v.destino ILIKE '%' || v_busqueda || '%'
+           OR v.reportante ILIKE '%' || v_busqueda || '%')
+      AND (v_estado IS NULL OR v.estado_reporte = v_estado)
+      AND (v_severidad IS NULL OR v.nivel_severidad = v_severidad)
+      AND (v_tipo IS NULL OR v.tipo_incidencia = v_tipo)
+      AND (v_destino IS NULL OR v.destino_tipo = v_destino)
+      AND (p_id_cuenta IS NULL OR v.id_cuenta_genera = p_id_cuenta)
+      AND (NOT COALESCE(p_solo_vencidas, FALSE) OR v.vencida)
+    ORDER BY
+        CASE WHEN p_orden_col = 'numero_reporte' AND v_dir = 'ASC' THEN v.numero_reporte END ASC,
+        CASE WHEN p_orden_col = 'numero_reporte' AND v_dir = 'DESC' THEN v.numero_reporte END DESC,
+        CASE WHEN p_orden_col = 'fecha_hora_deteccion' AND v_dir = 'ASC' THEN v.fecha_hora_deteccion END ASC,
+        CASE WHEN p_orden_col = 'fecha_hora_deteccion' AND v_dir = 'DESC' THEN v.fecha_hora_deteccion END DESC,
+        CASE WHEN p_orden_col = 'fecha_estimada_resolucion' AND v_dir = 'ASC' THEN v.fecha_estimada_resolucion END ASC,
+        CASE WHEN p_orden_col = 'fecha_estimada_resolucion' AND v_dir = 'DESC' THEN v.fecha_estimada_resolucion END DESC,
+        CASE WHEN p_orden_col = 'nivel_severidad' AND v_dir = 'ASC' THEN v.nivel_severidad END ASC,
+        CASE WHEN p_orden_col = 'nivel_severidad' AND v_dir = 'DESC' THEN v.nivel_severidad END DESC,
+        CASE WHEN p_orden_col = 'estado_reporte' AND v_dir = 'ASC' THEN v.estado_reporte END ASC,
+        CASE WHEN p_orden_col = 'estado_reporte' AND v_dir = 'DESC' THEN v.estado_reporte END DESC,
+        CASE WHEN p_orden_col = 'tipo_incidencia' AND v_dir = 'ASC' THEN v.tipo_incidencia END ASC,
+        CASE WHEN p_orden_col = 'tipo_incidencia' AND v_dir = 'DESC' THEN v.tipo_incidencia END DESC,
+        CASE WHEN p_orden_col = 'dias_vencida' AND v_dir = 'ASC' THEN v.dias_vencida END ASC NULLS LAST,
+        CASE WHEN p_orden_col = 'dias_vencida' AND v_dir = 'DESC' THEN v.dias_vencida END DESC NULLS LAST,
+        v.numero_reporte DESC
+    LIMIT v_tamano OFFSET v_offset;
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+COMMENT ON FUNCTION fn_incidencia_listar_filtrado(
+    TEXT, TEXT, TEXT, TEXT, TEXT, INT, BOOLEAN, TEXT, TEXT, INT, INT
+) IS 'W-05: listado paginado y filtrable de incidencias con destino, reportante, prórrogas y estado de vencimiento.';
 
 
 -- ---------------------------------------------------------------------
@@ -2100,6 +2370,95 @@ BEGIN
     LIMIT p_tamano OFFSET v_offset;
 END;
 $$ LANGUAGE plpgsql STABLE;
+
+
+-- ---------------------------------------------------------------------
+-- §11.7b. Listar vías (paginado + filtros + orden) — Sprint 3
+--         Autor: Azael Charco (Grupo 7)
+--         SECURITY INVOKER: respeta los privilegios del rol activo.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_via_listar(
+    p_busqueda         TEXT DEFAULT NULL,
+    p_nombre_estado    TEXT DEFAULT NULL,
+    p_nombre_municipio TEXT DEFAULT NULL,
+    p_tipo_via         TEXT DEFAULT NULL,
+    p_estado_operativo TEXT DEFAULT NULL,
+    p_orden_col        TEXT DEFAULT 'nombre_via',
+    p_orden_dir        TEXT DEFAULT 'ASC',
+    p_pagina           INT  DEFAULT 1,
+    p_tamano           INT  DEFAULT 20
+) RETURNS TABLE(
+    nombre_via        VARCHAR,
+    nombre_municipio  VARCHAR,
+    nombre_estado     VARCHAR,
+    tipo_via          VARCHAR,
+    estado_operativo  VARCHAR,
+    total_tramos      BIGINT,
+    total_paradas     BIGINT,
+    total             BIGINT
+) AS $$
+DECLARE
+    v_busqueda  TEXT := NULLIF(BTRIM(COALESCE(p_busqueda, '')), '');
+    v_estado    TEXT := NULLIF(BTRIM(COALESCE(p_nombre_estado, '')), '');
+    v_municipio TEXT := NULLIF(BTRIM(COALESCE(p_nombre_municipio, '')), '');
+    v_tipo      TEXT := NULLIF(BTRIM(COALESCE(p_tipo_via, '')), '');
+    v_estado_op TEXT := NULLIF(BTRIM(COALESCE(p_estado_operativo, '')), '');
+    v_dir       TEXT := CASE
+                            WHEN UPPER(COALESCE(p_orden_dir, 'ASC')) = 'DESC' THEN 'DESC'
+                            ELSE 'ASC'
+                        END;
+    v_pagina    INT  := GREATEST(1, COALESCE(p_pagina, 1));
+    v_tamano    INT  := GREATEST(1, LEAST(COALESCE(p_tamano, 20), 200));
+    v_offset    INT;
+BEGIN
+    v_offset := (v_pagina - 1) * v_tamano;
+
+    RETURN QUERY
+    SELECT
+        v.nombre_via,
+        v.nombre_municipio,
+        v.nombre_estado,
+        v.tipo_via,
+        v.estado_operativo,
+        (SELECT COUNT(*)
+           FROM tramo_via t
+          WHERE t.nombre_via          = v.nombre_via
+            AND t.nombre_municipio_via = v.nombre_municipio
+            AND t.nombre_estado_via    = v.nombre_estado) AS total_tramos,
+        (SELECT COUNT(*)
+           FROM parada_via pv
+          WHERE pv.nombre_via       = v.nombre_via
+            AND pv.nombre_municipio = v.nombre_municipio
+            AND pv.nombre_estado    = v.nombre_estado) AS total_paradas,
+        COUNT(*) OVER() AS total
+    FROM via v
+    WHERE (v_busqueda IS NULL
+           OR v.nombre_via ILIKE '%' || v_busqueda || '%')
+      AND (v_estado IS NULL    OR v.nombre_estado    = v_estado)
+      AND (v_municipio IS NULL OR v.nombre_municipio = v_municipio)
+      AND (v_tipo IS NULL      OR v.tipo_via         = v_tipo)
+      AND (v_estado_op IS NULL OR v.estado_operativo = v_estado_op)
+    ORDER BY
+        CASE WHEN p_orden_col = 'nombre_via'       AND v_dir = 'ASC'  THEN v.nombre_via       END ASC,
+        CASE WHEN p_orden_col = 'nombre_via'       AND v_dir = 'DESC' THEN v.nombre_via       END DESC,
+        CASE WHEN p_orden_col = 'nombre_municipio' AND v_dir = 'ASC'  THEN v.nombre_municipio END ASC,
+        CASE WHEN p_orden_col = 'nombre_municipio' AND v_dir = 'DESC' THEN v.nombre_municipio END DESC,
+        CASE WHEN p_orden_col = 'nombre_estado'    AND v_dir = 'ASC'  THEN v.nombre_estado    END ASC,
+        CASE WHEN p_orden_col = 'nombre_estado'    AND v_dir = 'DESC' THEN v.nombre_estado    END DESC,
+        CASE WHEN p_orden_col = 'tipo_via'         AND v_dir = 'ASC'  THEN v.tipo_via         END ASC,
+        CASE WHEN p_orden_col = 'tipo_via'         AND v_dir = 'DESC' THEN v.tipo_via         END DESC,
+        CASE WHEN p_orden_col = 'estado_operativo' AND v_dir = 'ASC'  THEN v.estado_operativo END ASC,
+        CASE WHEN p_orden_col = 'estado_operativo' AND v_dir = 'DESC' THEN v.estado_operativo END DESC,
+        v.nombre_via ASC,
+        v.nombre_municipio ASC,
+        v.nombre_estado ASC
+    LIMIT v_tamano OFFSET v_offset;
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+COMMENT ON FUNCTION fn_via_listar(
+    TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INT, INT
+) IS 'Sprint 3: listado paginado de vías con filtros por territorio, tipo y estado operativo; incluye conteo de tramos y paradas asociadas.';
 
 
 -- ---------------------------------------------------------------------

@@ -3,6 +3,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiRequest, clearStoredToken, getStoredToken } from './services/api.js';
 import LoginPage from './pages/LoginPage.jsx';
 import AccesoActoresPage from './pages/AccesoActoresPage.jsx';
+import HitosPage from './pages/HitosPage.jsx';
+import ParadasPage from './pages/ParadasPage.jsx';
+import IncidenciasPage from './pages/IncidenciasPage.jsx';
+import ReporteIncidenciasPage from './pages/ReporteIncidenciasPage.jsx';
 
 const MODULOS = [
   { id: 'acceso', label: 'Acceso y Actores' },
@@ -16,6 +20,7 @@ const MODULOS = [
 
 export default function App() {
   const [moduloActivo, setModuloActivo] = useState('acceso');
+  const [anclajesHito, setAnclajesHito] = useState(null);
   const [sessionInfo, setSessionInfo] = useState(null);
   const [loadingSession, setLoadingSession] = useState(true);
 
@@ -50,6 +55,7 @@ export default function App() {
     clearStoredToken();
     setSessionInfo(null);
     setModuloActivo('acceso');
+    setAnclajesHito(null);
   };
 
   const verificarConexion = async () => {
@@ -134,6 +140,42 @@ export default function App() {
           <LoginPage onLoginSuccess={cargarSesion} />
         ) : moduloActivo === 'acceso' ? (
           <AccesoActoresPage sessionInfo={sessionInfo} onRefreshSession={cargarSesion} />
+        ) : moduloActivo === 'hitos' ? (
+          <HitosPage
+            sessionInfo={sessionInfo}
+            onGoAnclajes={(hito) => {
+              setAnclajesHito(hito);
+              setModuloActivo('anclajes');
+            }}
+          />
+        ) : moduloActivo === 'paradas' ? (
+          <ParadasPage sessionInfo={sessionInfo} />
+        ) : moduloActivo === 'incidencias' ? (
+          <IncidenciasPage sessionInfo={sessionInfo} />
+        ) : moduloActivo === 'reporte2' ? (
+          <ReporteIncidenciasPage sessionInfo={sessionInfo} />
+        ) : moduloActivo === 'anclajes' ? (
+          <div className="card shadow-sm">
+            <div className="card-body">
+              <h2 className="h5 mb-2">Anclajes RA (Módulo 3)</h2>
+              {anclajesHito ? (
+                <p className="mb-2">
+                  Hito seleccionado: <strong>{anclajesHito.nombre_hito}</strong>{' '}
+                  <span className="text-muted small">
+                    ({anclajesHito.nombre_parroquia}, {anclajesHito.nombre_municipio},{' '}
+                    {anclajesHito.nombre_estado})
+                  </span>
+                </p>
+              ) : (
+                <p className="text-muted">
+                  Selecciona un hito desde el formulario W-03 para abrir su gestión de anclajes.
+                </p>
+              )}
+              <p className="text-muted mb-0">
+                Pantalla completa programada para el Sprint 5 (RF-CRUD-05 y cercanía 3D &lt; 50 m).
+              </p>
+            </div>
+          </div>
         ) : moduloActivo === 'inicio' ? (
           <div className="row g-4">
             <div className="col-12">
