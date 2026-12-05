@@ -1,21 +1,56 @@
-import { useState } from 'react';
-import { apiRequest } from './services/api.js';
+// Autor: Azael Charco (Grupo 7 — RutasVenezuela)
+import { useCallback, useEffect, useState } from 'react';
+import { apiRequest, clearStoredToken, getStoredToken } from './services/api.js';
+import LoginPage from './pages/LoginPage.jsx';
+import AccesoActoresPage from './pages/AccesoActoresPage.jsx';
 
 const MODULOS = [
-  { id: 'inicio', label: 'Inicio' },
+  { id: 'acceso', label: 'Acceso y Actores' },
   { id: 'hitos', label: 'Hitos (W-02 / W-03)' },
   { id: 'paradas', label: 'Paradas' },
   { id: 'incidencias', label: 'Incidencias (W-05)' },
   { id: 'reporte2', label: 'Reporte 2' },
   { id: 'anclajes', label: 'Anclajes RA' },
-  { id: 'acceso', label: 'Acceso y Actores' },
+  { id: 'inicio', label: 'Estado Sistema' },
 ];
 
 export default function App() {
-  const [moduloActivo, setModuloActivo] = useState('inicio');
+  const [moduloActivo, setModuloActivo] = useState('acceso');
+  const [sessionInfo, setSessionInfo] = useState(null);
+  const [loadingSession, setLoadingSession] = useState(true);
+
   const [healthApi, setHealthApi] = useState(null);
   const [healthDb, setHealthDb] = useState(null);
   const [checking, setChecking] = useState(false);
+
+  const cargarSesion = useCallback(async () => {
+    const token = getStoredToken();
+    if (!token) {
+      setSessionInfo(null);
+      setLoadingSession(false);
+      return;
+    }
+
+    try {
+      const data = await apiRequest('/auth/me');
+      setSessionInfo(data);
+    } catch {
+      clearStoredToken();
+      setSessionInfo(null);
+    } finally {
+      setLoadingSession(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    cargarSesion();
+  }, [cargarSesion]);
+
+  const handleLogout = () => {
+    clearStoredToken();
+    setSessionInfo(null);
+    setModuloActivo('acceso');
+  };
 
   const verificarConexion = async () => {
     setChecking(true);
@@ -36,47 +71,78 @@ export default function App() {
     }
   };
 
+  if (loadingSession) {
+    return (
+      <div className="min-vh-100 d-flex justify-content-center align-items-center text-muted">
+        Cargando sesión...
+      </div>
+    );
+  }
+
   return (
     <div className="min-vh-100 d-flex flex-column">
       <nav className="navbar navbar-expand-lg navbar-dark bg-dark">
         <div className="container">
           <span className="navbar-brand fw-semibold">RutasVenezuela</span>
-          <button
-            className="navbar-toggler"
-            type="button"
-            data-bs-toggle="collapse"
-            data-bs-target="#mainNav"
-          >
-            <span className="navbar-toggler-icon" />
-          </button>
-          <div className="collapse navbar-collapse" id="mainNav">
-            <ul className="navbar-nav me-auto mb-2 mb-lg-0">
-              {MODULOS.map((m) => (
-                <li className="nav-item" key={m.id}>
+
+          {sessionInfo && (
+            <>
+              <button
+                className="navbar-toggler"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#mainNav"
+              >
+                <span className="navbar-toggler-icon" />
+              </button>
+              <div className="collapse navbar-collapse" id="mainNav">
+                <ul className="navbar-nav me-auto mb-2 mb-lg-0">
+                  {MODULOS.map((m) => (
+                    <li className="nav-item" key={m.id}>
+                      <button
+                        type="button"
+                        className={`nav-link btn btn-link ${
+                          moduloActivo === m.id ? 'active fw-semibold' : ''
+                        }`}
+                        onClick={() => setModuloActivo(m.id)}
+                      >
+                        {m.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="d-flex align-items-center gap-2 text-light small">
+                  <span>{sessionInfo.user?.nombreVisible}</span>
+                  <span className="badge text-bg-info">{sessionInfo.active_role}</span>
                   <button
                     type="button"
-                    className={`nav-link btn btn-link ${moduloActivo === m.id ? 'active fw-semibold' : ''}`}
-                    onClick={() => setModuloActivo(m.id)}
+                    className="btn btn-outline-light btn-sm"
+                    onClick={handleLogout}
                   >
-                    {m.label}
+                    Salir
                   </button>
-                </li>
-              ))}
-            </ul>
-          </div>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </nav>
 
       <main className="container py-4 flex-grow-1">
-        {moduloActivo === 'inicio' ? (
+        {!sessionInfo ? (
+          <LoginPage onLoginSuccess={cargarSesion} />
+        ) : moduloActivo === 'acceso' ? (
+          <AccesoActoresPage sessionInfo={sessionInfo} onRefreshSession={cargarSesion} />
+        ) : moduloActivo === 'inicio' ? (
           <div className="row g-4">
             <div className="col-12">
               <div className="card shadow-sm">
                 <div className="card-body">
-                  <h1 className="h4 mb-2">Plataforma RutasVenezuela — Frontend Base</h1>
+                  <h1 className="h4 mb-2">Plataforma RutasVenezuela — Estado del Sistema</h1>
                   <p className="text-muted mb-3">
-                    React + Vite + Bootstrap 5 conectado a la API Express en{' '}
-                    <code>http://localhost:3001/api</code>.
+                    React + Vite + Bootstrap 5 conectado a Express y PostgreSQL 18 con roles
+                    reales.
                   </p>
                   <button
                     type="button"
@@ -106,8 +172,8 @@ export default function App() {
                 <div className={`alert ${healthDb.ok ? 'alert-success' : 'alert-warning'} mb-0`}>
                   <strong>PostgreSQL:</strong>{' '}
                   {healthDb.ok
-                    ? `Conectado a ${healthDb.data.database}`
-                    : `Pendiente de configurar (${healthDb.message})`}
+                    ? `Conectado a ${healthDb.data.database} como ${healthDb.data.db_user}`
+                    : `Error (${healthDb.message})`}
                 </div>
               </div>
             )}
@@ -119,7 +185,7 @@ export default function App() {
                 {MODULOS.find((m) => m.id === moduloActivo)?.label}
               </h2>
               <p className="text-muted mb-0">
-                Módulo preparado para conectar con PostgreSQL y Express en la siguiente fase.
+                Módulo programado en los siguientes sprints sobre esta sesión autenticada.
               </p>
             </div>
           </div>
