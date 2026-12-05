@@ -161,7 +161,7 @@ GRANT SELECT         ON TABLE incidencia_prorroga TO rol_visitante;
 GRANT USAGE, SELECT  ON SEQUENCE incidencia_numero_reporte_seq TO rol_visitante;
 
 -- Vistas de consulta pública
-GRANT SELECT ON TABLE v_hito_con_metricas TO rol_visitante;
+GRANT SELECT ON TABLE v_hito_con_metricas, v_incidencia_panel TO rol_visitante;
 
 
 -- ----------------------------------------------------------------------------
@@ -218,6 +218,7 @@ GRANT SELECT (id_cuenta) ON TABLE guia TO rol_institucion;
 -- Vistas de observatorio, dashboard y Reporte 2 (Incidencias y Tiempos de Respuesta)
 GRANT SELECT ON TABLE
     v_hito_con_metricas,
+    v_incidencia_panel,
     v_reporte_incidencias_por_severidad,
     v_reporte_incidencias_detalle,
     v_incidencias_activas_vencidas,
@@ -306,7 +307,8 @@ BEGIN
               'fn_anclaje_ra_listar',
               'fn_anclajes_ra_cercanos',
               'fn_hito_listar_filtrado',
-              'fn_via_listar'
+              'fn_via_listar',
+              'fn_incidencia_listar_filtrado'
           )
     LOOP
         EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO rol_visitante, rol_institucion', v_fn.sig);

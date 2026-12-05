@@ -66,6 +66,7 @@ DROP FUNCTION IF EXISTS sp_visitante_acreditar_nivel CASCADE;
 DROP FUNCTION IF EXISTS fn_hito_listar CASCADE;
 DROP FUNCTION IF EXISTS fn_hito_listar_filtrado CASCADE;
 DROP FUNCTION IF EXISTS fn_incidencia_listar CASCADE;
+DROP FUNCTION IF EXISTS fn_incidencia_listar_filtrado CASCADE;
 DROP FUNCTION IF EXISTS fn_ruta_listar CASCADE;
 DROP FUNCTION IF EXISTS fn_credencial_listar CASCADE;
 DROP FUNCTION IF EXISTS fn_evaluacion_listar CASCADE;
@@ -1985,6 +1986,144 @@ BEGIN
     LIMIT p_tamano OFFSET v_offset;
 END;
 $$ LANGUAGE plpgsql STABLE;
+
+
+-- ---------------------------------------------------------------------
+-- §11.2b. Listar incidencias con filtros y datos del Panel W-05
+--          Autor: Azael Charco (Grupo 7)
+--          SECURITY INVOKER: respeta los privilegios del rol activo.
+--          p_id_cuenta permite que un visitante vea solo sus reportes.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_incidencia_listar_filtrado(
+    p_busqueda      TEXT DEFAULT NULL,
+    p_estado        TEXT DEFAULT NULL,
+    p_severidad     TEXT DEFAULT NULL,
+    p_tipo          TEXT DEFAULT NULL,
+    p_destino_tipo  TEXT DEFAULT NULL,
+    p_id_cuenta     INT  DEFAULT NULL,
+    p_solo_vencidas BOOLEAN DEFAULT FALSE,
+    p_orden_col     TEXT DEFAULT 'fecha_hora_deteccion',
+    p_orden_dir     TEXT DEFAULT 'DESC',
+    p_pagina        INT  DEFAULT 1,
+    p_tamano        INT  DEFAULT 20
+) RETURNS TABLE(
+    numero_reporte            INT,
+    descripcion               TEXT,
+    tipo_incidencia           VARCHAR,
+    estado_reporte            VARCHAR,
+    nivel_severidad           VARCHAR,
+    fecha_hora_deteccion      TIMESTAMP,
+    fecha_estimada_resolucion DATE,
+    fecha_hora_confirmacion   TIMESTAMP,
+    fecha_hora_cierre         TIMESTAMP,
+    id_cuenta_genera          INT,
+    reportante                VARCHAR,
+    destino_tipo              VARCHAR,
+    destino                   TEXT,
+    nombre_hito               VARCHAR,
+    nombre_parroquia_hito     VARCHAR,
+    nombre_municipio_hito     VARCHAR,
+    nombre_estado_hito        VARCHAR,
+    nombre_via                VARCHAR,
+    nombre_municipio_via      VARCHAR,
+    nombre_estado_via         VARCHAR,
+    nro_tramo                 INT,
+    rif_institucion_confirma  VARCHAR,
+    rif_institucion_cierra    VARCHAR,
+    institucion_confirma      VARCHAR,
+    institucion_cierra        VARCHAR,
+    cantidad_prorrogas        BIGINT,
+    ultima_prorroga           DATE,
+    fecha_vencida             BOOLEAN,
+    vencida                   BOOLEAN,
+    dias_vencida              INT,
+    tiempo_resolucion         INTERVAL,
+    total                     BIGINT
+) AS $$
+DECLARE
+    v_busqueda  TEXT := NULLIF(BTRIM(COALESCE(p_busqueda, '')), '');
+    v_estado    TEXT := NULLIF(BTRIM(COALESCE(p_estado, '')), '');
+    v_severidad TEXT := NULLIF(BTRIM(COALESCE(p_severidad, '')), '');
+    v_tipo      TEXT := NULLIF(BTRIM(COALESCE(p_tipo, '')), '');
+    v_destino   TEXT := NULLIF(BTRIM(COALESCE(p_destino_tipo, '')), '');
+    v_dir       TEXT := CASE
+                            WHEN UPPER(COALESCE(p_orden_dir, 'DESC')) = 'ASC' THEN 'ASC'
+                            ELSE 'DESC'
+                        END;
+    v_pagina    INT  := GREATEST(1, COALESCE(p_pagina, 1));
+    v_tamano    INT  := GREATEST(1, LEAST(COALESCE(p_tamano, 20), 200));
+    v_offset    INT;
+BEGIN
+    v_offset := (v_pagina - 1) * v_tamano;
+
+    RETURN QUERY
+    SELECT
+        v.numero_reporte,
+        v.descripcion,
+        v.tipo_incidencia,
+        v.estado_reporte,
+        v.nivel_severidad,
+        v.fecha_hora_deteccion,
+        v.fecha_estimada_resolucion,
+        v.fecha_hora_confirmacion,
+        v.fecha_hora_cierre,
+        v.id_cuenta_genera,
+        v.reportante,
+        v.destino_tipo,
+        v.destino,
+        v.nombre_hito,
+        v.nombre_parroquia_hito,
+        v.nombre_municipio_hito,
+        v.nombre_estado_hito,
+        v.nombre_via,
+        v.nombre_municipio_via,
+        v.nombre_estado_via,
+        v.nro_tramo,
+        v.rif_institucion_confirma,
+        v.rif_institucion_cierra,
+        v.institucion_confirma,
+        v.institucion_cierra,
+        v.cantidad_prorrogas,
+        v.ultima_prorroga,
+        v.fecha_vencida,
+        v.vencida,
+        v.dias_vencida,
+        v.tiempo_resolucion,
+        COUNT(*) OVER() AS total
+    FROM v_incidencia_panel v
+    WHERE (v_busqueda IS NULL
+           OR v.descripcion ILIKE '%' || v_busqueda || '%'
+           OR v.destino ILIKE '%' || v_busqueda || '%'
+           OR v.reportante ILIKE '%' || v_busqueda || '%')
+      AND (v_estado IS NULL OR v.estado_reporte = v_estado)
+      AND (v_severidad IS NULL OR v.nivel_severidad = v_severidad)
+      AND (v_tipo IS NULL OR v.tipo_incidencia = v_tipo)
+      AND (v_destino IS NULL OR v.destino_tipo = v_destino)
+      AND (p_id_cuenta IS NULL OR v.id_cuenta_genera = p_id_cuenta)
+      AND (NOT COALESCE(p_solo_vencidas, FALSE) OR v.vencida)
+    ORDER BY
+        CASE WHEN p_orden_col = 'numero_reporte' AND v_dir = 'ASC' THEN v.numero_reporte END ASC,
+        CASE WHEN p_orden_col = 'numero_reporte' AND v_dir = 'DESC' THEN v.numero_reporte END DESC,
+        CASE WHEN p_orden_col = 'fecha_hora_deteccion' AND v_dir = 'ASC' THEN v.fecha_hora_deteccion END ASC,
+        CASE WHEN p_orden_col = 'fecha_hora_deteccion' AND v_dir = 'DESC' THEN v.fecha_hora_deteccion END DESC,
+        CASE WHEN p_orden_col = 'fecha_estimada_resolucion' AND v_dir = 'ASC' THEN v.fecha_estimada_resolucion END ASC,
+        CASE WHEN p_orden_col = 'fecha_estimada_resolucion' AND v_dir = 'DESC' THEN v.fecha_estimada_resolucion END DESC,
+        CASE WHEN p_orden_col = 'nivel_severidad' AND v_dir = 'ASC' THEN v.nivel_severidad END ASC,
+        CASE WHEN p_orden_col = 'nivel_severidad' AND v_dir = 'DESC' THEN v.nivel_severidad END DESC,
+        CASE WHEN p_orden_col = 'estado_reporte' AND v_dir = 'ASC' THEN v.estado_reporte END ASC,
+        CASE WHEN p_orden_col = 'estado_reporte' AND v_dir = 'DESC' THEN v.estado_reporte END DESC,
+        CASE WHEN p_orden_col = 'tipo_incidencia' AND v_dir = 'ASC' THEN v.tipo_incidencia END ASC,
+        CASE WHEN p_orden_col = 'tipo_incidencia' AND v_dir = 'DESC' THEN v.tipo_incidencia END DESC,
+        CASE WHEN p_orden_col = 'dias_vencida' AND v_dir = 'ASC' THEN v.dias_vencida END ASC NULLS LAST,
+        CASE WHEN p_orden_col = 'dias_vencida' AND v_dir = 'DESC' THEN v.dias_vencida END DESC NULLS LAST,
+        v.numero_reporte DESC
+    LIMIT v_tamano OFFSET v_offset;
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+COMMENT ON FUNCTION fn_incidencia_listar_filtrado(
+    TEXT, TEXT, TEXT, TEXT, TEXT, INT, BOOLEAN, TEXT, TEXT, INT, INT
+) IS 'W-05: listado paginado y filtrable de incidencias con destino, reportante, prórrogas y estado de vencimiento.';
 
 
 -- ---------------------------------------------------------------------

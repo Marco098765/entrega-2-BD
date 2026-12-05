@@ -6,6 +6,8 @@ import territorioRoutes from './territorioRoutes.js';
 import hitosRoutes from './hitosRoutes.js';
 import paradasRoutes from './paradasRoutes.js';
 import viasRoutes from './viasRoutes.js';
+import incidenciasRoutes from './incidenciasRoutes.js';
+import reportesRoutes from './reportesRoutes.js';
 
 const router = Router();
 
@@ -40,6 +42,8 @@ router.use('/territorio', territorioRoutes);
 router.use('/hitos', hitosRoutes);
 router.use('/paradas', paradasRoutes);
 router.use('/vias', viasRoutes);
+router.use('/incidencias', incidenciasRoutes);
+router.use('/reportes', reportesRoutes);
 router.use('/', actoresRoutes);
 
 export default router;

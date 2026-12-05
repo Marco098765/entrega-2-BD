@@ -5,6 +5,8 @@ import LoginPage from './pages/LoginPage.jsx';
 import AccesoActoresPage from './pages/AccesoActoresPage.jsx';
 import HitosPage from './pages/HitosPage.jsx';
 import ParadasPage from './pages/ParadasPage.jsx';
+import IncidenciasPage from './pages/IncidenciasPage.jsx';
+import ReporteIncidenciasPage from './pages/ReporteIncidenciasPage.jsx';
 
 const MODULOS = [
   { id: 'acceso', label: 'Acceso y Actores' },
@@ -148,6 +150,10 @@ export default function App() {
           />
         ) : moduloActivo === 'paradas' ? (
           <ParadasPage sessionInfo={sessionInfo} />
+        ) : moduloActivo === 'incidencias' ? (
+          <IncidenciasPage sessionInfo={sessionInfo} />
+        ) : moduloActivo === 'reporte2' ? (
+          <ReporteIncidenciasPage sessionInfo={sessionInfo} />
         ) : moduloActivo === 'anclajes' ? (
           <div className="card shadow-sm">
             <div className="card-body">
