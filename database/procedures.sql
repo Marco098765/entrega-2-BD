@@ -72,6 +72,20 @@ DROP FUNCTION IF EXISTS fn_experiencia_listar CASCADE;
 DROP FUNCTION IF EXISTS sp_reporte_afluencia CASCADE;
 DROP FUNCTION IF EXISTS sp_reporte_incidencias CASCADE;
 DROP FUNCTION IF EXISTS sp_reporte_calidad CASCADE;
+-- Autor: Azael Charco (Grupo 7) — DROPs de procedimientos y listados adicionales
+DROP FUNCTION IF EXISTS sp_visitante_actualizar CASCADE;
+DROP FUNCTION IF EXISTS sp_visitante_accesibilidad_agregar CASCADE;
+DROP FUNCTION IF EXISTS sp_visitante_accesibilidad_eliminar CASCADE;
+DROP FUNCTION IF EXISTS sp_institucion_actualizar CASCADE;
+DROP FUNCTION IF EXISTS sp_anclaje_ra_actualizar CASCADE;
+DROP FUNCTION IF EXISTS sp_parada_via_asignar CASCADE;
+DROP FUNCTION IF EXISTS sp_parada_via_desasignar CASCADE;
+DROP FUNCTION IF EXISTS sp_parada_hito_asignar CASCADE;
+DROP FUNCTION IF EXISTS sp_parada_hito_desasignar CASCADE;
+DROP FUNCTION IF EXISTS fn_parada_listar CASCADE;
+DROP FUNCTION IF EXISTS fn_anclaje_ra_listar CASCADE;
+DROP FUNCTION IF EXISTS fn_visitante_listar CASCADE;
+DROP FUNCTION IF EXISTS fn_institucion_listar CASCADE;
 
 
 -- =====================================================================
@@ -112,9 +126,9 @@ BEGIN
 
     -- Verificar contraseña con bcrypt
     IF NOT EXISTS (
-        SELECT 1 FROM cuenta
-        WHERE id_cuenta = v_id_cuenta
-          AND contrasena = crypt(p_contrasena, contrasena)
+        SELECT 1 FROM cuenta c2
+        WHERE c2.id_cuenta = v_id_cuenta
+          AND c2.contrasena = crypt(p_contrasena, c2.contrasena)
     ) THEN
         RAISE EXCEPTION 'Credenciales inválidas';
     END IF;
@@ -318,6 +332,104 @@ BEGIN
     );
 
     RETURN v_id_cuenta;
+END;
+$$ LANGUAGE plpgsql;
+
+
+-- ---------------------------------------------------------------------
+-- §2.5. Actualizar perfil de visitante (RF-CRUD-22)
+--       Autor: Azael Charco (Grupo 7)
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION sp_visitante_actualizar(
+    p_tipo_documento      VARCHAR,
+    p_numero_documento    VARCHAR,
+    p_nombres             VARCHAR,
+    p_apellidos           VARCHAR,
+    p_pais_origen         VARCHAR,
+    p_idioma_nativo       VARCHAR,
+    p_telefono_emergencia VARCHAR,
+    p_grupo_sanguineo     VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    UPDATE visitante
+       SET nombres             = p_nombres,
+           apellidos           = p_apellidos,
+           pais_origen         = p_pais_origen,
+           idioma_nativo       = p_idioma_nativo,
+           telefono_emergencia = p_telefono_emergencia,
+           grupo_sanguineo     = p_grupo_sanguineo
+     WHERE tipo_documento   = p_tipo_documento
+       AND numero_documento = p_numero_documento;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Visitante %-% no encontrado', p_tipo_documento, p_numero_documento;
+    END IF;
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql;
+
+
+-- ---------------------------------------------------------------------
+-- §2.6. Gestionar necesidades de accesibilidad del visitante (RF-CRUD-22)
+--       Autor: Azael Charco (Grupo 7)
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION sp_visitante_accesibilidad_agregar(
+    p_tipo_documento   VARCHAR,
+    p_numero_documento VARCHAR,
+    p_necesidad        VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    INSERT INTO visitante_accesibilidad (
+        tipo_documento, numero_documento, necesidad_accesibilidad
+    ) VALUES (
+        p_tipo_documento, p_numero_documento, p_necesidad
+    );
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION sp_visitante_accesibilidad_eliminar(
+    p_tipo_documento   VARCHAR,
+    p_numero_documento VARCHAR,
+    p_necesidad        VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    DELETE FROM visitante_accesibilidad
+     WHERE tipo_documento          = p_tipo_documento
+       AND numero_documento        = p_numero_documento
+       AND necesidad_accesibilidad = p_necesidad;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Especificación de accesibilidad no encontrada';
+    END IF;
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql;
+
+
+-- ---------------------------------------------------------------------
+-- §2.7. Actualizar ficha institucional (RF-CRUD-25)
+--       Autor: Azael Charco (Grupo 7)
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION sp_institucion_actualizar(
+    p_rif_institucional    VARCHAR,
+    p_denominacion_oficial VARCHAR,
+    p_nivel_territorial    VARCHAR,
+    p_funcionario_enlace   VARCHAR,
+    p_decreto_adscripcion  VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    UPDATE institucion
+       SET denominacion_oficial = p_denominacion_oficial,
+           nivel_territorial    = p_nivel_territorial,
+           funcionario_enlace   = p_funcionario_enlace,
+           decreto_adscripcion  = p_decreto_adscripcion
+     WHERE rif_institucional = p_rif_institucional;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Institución % no encontrada', p_rif_institucional;
+    END IF;
+    RETURN TRUE;
 END;
 $$ LANGUAGE plpgsql;
 
@@ -563,6 +675,237 @@ BEGIN
        AND nro_anclaje      = p_nro_anclaje;
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Anclaje no encontrado';
+    END IF;
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql;
+
+
+-- Actualización de anclaje RA (RF-CRUD-05) — Autor: Azael Charco (Grupo 7)
+CREATE OR REPLACE FUNCTION sp_anclaje_ra_actualizar(
+    p_nombre_hito      VARCHAR,
+    p_nombre_parroquia VARCHAR,
+    p_nombre_municipio VARCHAR,
+    p_nombre_estado    VARCHAR,
+    p_nro_anclaje      INT,
+    p_latitud          NUMERIC,
+    p_longitud         NUMERIC,
+    p_altitud          NUMERIC,
+    p_azimut           NUMERIC,
+    p_inclinacion      NUMERIC,
+    p_rotacion         NUMERIC,
+    p_id_recurso_3d    VARCHAR,
+    p_radio_activacion NUMERIC,
+    p_escala           NUMERIC
+) RETURNS BOOLEAN AS $$
+BEGIN
+    UPDATE anclaje_ra
+       SET latitud            = p_latitud,
+           longitud           = p_longitud,
+           altitud            = p_altitud,
+           azimut             = p_azimut,
+           inclinacion        = p_inclinacion,
+           rotacion           = p_rotacion,
+           id_recurso_3d      = p_id_recurso_3d,
+           radio_activacion_m = p_radio_activacion,
+           escala             = p_escala
+     WHERE nombre_hito      = p_nombre_hito
+       AND nombre_parroquia = p_nombre_parroquia
+       AND nombre_municipio = p_nombre_municipio
+       AND nombre_estado    = p_nombre_estado
+       AND nro_anclaje      = p_nro_anclaje;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Anclaje RA #% no encontrado para el hito %', p_nro_anclaje, p_nombre_hito;
+    END IF;
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql;
+
+
+-- ---------------------------------------------------------------------
+-- §3.7. Paradas de Transporte y Equipamiento (RF-CRUD-06, RF-CRUD-07)
+--       Autor: Azael Charco (Grupo 7)
+--       Nota: si estado_disponibilidad = 'activa', asociar al menos una
+--       vía habilitada vía sp_parada_via_asignar en la misma transacción.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION sp_parada_crear(
+    p_cod_terminal               VARCHAR,
+    p_nombre                     VARCHAR,
+    p_modalidad                  VARCHAR,
+    p_tarifa_basica              NUMERIC,
+    p_nivel_accesibilidad        VARCHAR,
+    p_estado_disponibilidad      VARCHAR,
+    p_frecuencia_paso_min        INT,
+    p_aforo_maximo               INT,
+    p_latitud                    NUMERIC,
+    p_longitud                   NUMERIC,
+    p_elevacion                  NUMERIC,
+    p_hora_apertura              TIME,
+    p_hora_cierre                TIME,
+    p_tiene_techo                BOOLEAN DEFAULT FALSE,
+    p_tiene_iluminacion          BOOLEAN DEFAULT FALSE,
+    p_tiene_taquilla             BOOLEAN DEFAULT FALSE,
+    p_tiene_vigilancia           BOOLEAN DEFAULT FALSE,
+    p_tiene_estacionamiento      BOOLEAN DEFAULT FALSE,
+    p_tiene_resguardo_bicicletas BOOLEAN DEFAULT FALSE
+) RETURNS BOOLEAN AS $$
+BEGIN
+    INSERT INTO parada_transporte (
+        cod_terminal, nombre, modalidad, tarifa_basica,
+        nivel_accesibilidad, estado_disponibilidad,
+        frecuencia_paso_min, aforo_maximo,
+        latitud, longitud, elevacion,
+        hora_apertura, hora_cierre,
+        tiene_techo, tiene_iluminacion, tiene_taquilla,
+        tiene_vigilancia, tiene_estacionamiento, tiene_resguardo_bicicletas
+    ) VALUES (
+        p_cod_terminal, p_nombre, p_modalidad, p_tarifa_basica,
+        p_nivel_accesibilidad, p_estado_disponibilidad,
+        p_frecuencia_paso_min, p_aforo_maximo,
+        p_latitud, p_longitud, p_elevacion,
+        p_hora_apertura, p_hora_cierre,
+        p_tiene_techo, p_tiene_iluminacion, p_tiene_taquilla,
+        p_tiene_vigilancia, p_tiene_estacionamiento, p_tiene_resguardo_bicicletas
+    );
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION sp_parada_actualizar(
+    p_cod_terminal               VARCHAR,
+    p_nombre                     VARCHAR,
+    p_modalidad                  VARCHAR,
+    p_tarifa_basica              NUMERIC,
+    p_nivel_accesibilidad        VARCHAR,
+    p_estado_disponibilidad      VARCHAR,
+    p_frecuencia_paso_min        INT,
+    p_aforo_maximo               INT,
+    p_latitud                    NUMERIC,
+    p_longitud                   NUMERIC,
+    p_elevacion                  NUMERIC,
+    p_hora_apertura              TIME,
+    p_hora_cierre                TIME,
+    p_tiene_techo                BOOLEAN,
+    p_tiene_iluminacion          BOOLEAN,
+    p_tiene_taquilla             BOOLEAN,
+    p_tiene_vigilancia           BOOLEAN,
+    p_tiene_estacionamiento      BOOLEAN,
+    p_tiene_resguardo_bicicletas BOOLEAN
+) RETURNS BOOLEAN AS $$
+BEGIN
+    UPDATE parada_transporte
+       SET nombre                     = p_nombre,
+           modalidad                  = p_modalidad,
+           tarifa_basica              = p_tarifa_basica,
+           nivel_accesibilidad        = p_nivel_accesibilidad,
+           estado_disponibilidad      = p_estado_disponibilidad,
+           frecuencia_paso_min        = p_frecuencia_paso_min,
+           aforo_maximo               = p_aforo_maximo,
+           latitud                    = p_latitud,
+           longitud                   = p_longitud,
+           elevacion                  = p_elevacion,
+           hora_apertura              = p_hora_apertura,
+           hora_cierre                = p_hora_cierre,
+           tiene_techo                = p_tiene_techo,
+           tiene_iluminacion          = p_tiene_iluminacion,
+           tiene_taquilla             = p_tiene_taquilla,
+           tiene_vigilancia           = p_tiene_vigilancia,
+           tiene_estacionamiento      = p_tiene_estacionamiento,
+           tiene_resguardo_bicicletas = p_tiene_resguardo_bicicletas
+     WHERE cod_terminal = p_cod_terminal;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Parada de transporte % no encontrada', p_cod_terminal;
+    END IF;
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION sp_parada_eliminar(
+    p_cod_terminal VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    DELETE FROM parada_transporte
+     WHERE cod_terminal = p_cod_terminal;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Parada de transporte % no encontrada', p_cod_terminal;
+    END IF;
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION sp_parada_via_asignar(
+    p_cod_terminal     VARCHAR,
+    p_nombre_via       VARCHAR,
+    p_nombre_municipio VARCHAR,
+    p_nombre_estado    VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    INSERT INTO parada_via (
+        cod_terminal, nombre_via, nombre_municipio, nombre_estado
+    ) VALUES (
+        p_cod_terminal, p_nombre_via, p_nombre_municipio, p_nombre_estado
+    );
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION sp_parada_via_desasignar(
+    p_cod_terminal     VARCHAR,
+    p_nombre_via       VARCHAR,
+    p_nombre_municipio VARCHAR,
+    p_nombre_estado    VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    DELETE FROM parada_via
+     WHERE cod_terminal     = p_cod_terminal
+       AND nombre_via       = p_nombre_via
+       AND nombre_municipio = p_nombre_municipio
+       AND nombre_estado    = p_nombre_estado;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Relación parada-vía no encontrada';
+    END IF;
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION sp_parada_hito_asignar(
+    p_cod_terminal     VARCHAR,
+    p_nombre_hito      VARCHAR,
+    p_nombre_parroquia VARCHAR,
+    p_nombre_municipio VARCHAR,
+    p_nombre_estado    VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    INSERT INTO parada_hito (
+        cod_terminal, nombre_hito, nombre_parroquia, nombre_municipio, nombre_estado
+    ) VALUES (
+        p_cod_terminal, p_nombre_hito, p_nombre_parroquia, p_nombre_municipio, p_nombre_estado
+    );
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION sp_parada_hito_desasignar(
+    p_cod_terminal     VARCHAR,
+    p_nombre_hito      VARCHAR,
+    p_nombre_parroquia VARCHAR,
+    p_nombre_municipio VARCHAR,
+    p_nombre_estado    VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    DELETE FROM parada_hito
+     WHERE cod_terminal     = p_cod_terminal
+       AND nombre_hito      = p_nombre_hito
+       AND nombre_parroquia = p_nombre_parroquia
+       AND nombre_municipio = p_nombre_municipio
+       AND nombre_estado    = p_nombre_estado;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Relación parada-hito no encontrada';
     END IF;
     RETURN TRUE;
 END;
@@ -1675,6 +2018,267 @@ BEGIN
     WHERE NOT p_solo_vigentes
        OR (CURRENT_DATE BETWEEN e.fecha_activacion AND e.fecha_vencimiento)
     ORDER BY e.fecha_vencimiento ASC
+    LIMIT p_tamano OFFSET v_offset;
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+
+-- ---------------------------------------------------------------------
+-- §11.7. Listar paradas de transporte (paginado + búsqueda + orden)
+--        Autor: Azael Charco (Grupo 7)
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_parada_listar(
+    p_busqueda   TEXT DEFAULT NULL,
+    p_modalidad  TEXT DEFAULT NULL,
+    p_estado     TEXT DEFAULT NULL,
+    p_orden_col  TEXT DEFAULT 'nombre',
+    p_orden_dir  TEXT DEFAULT 'ASC',
+    p_pagina     INT  DEFAULT 1,
+    p_tamano     INT  DEFAULT 20
+) RETURNS TABLE(
+    cod_terminal               VARCHAR,
+    nombre                     VARCHAR,
+    modalidad                  VARCHAR,
+    tarifa_basica              NUMERIC,
+    nivel_accesibilidad        VARCHAR,
+    estado_disponibilidad      VARCHAR,
+    frecuencia_paso_min        INT,
+    aforo_maximo               INT,
+    hora_apertura              TIME,
+    hora_cierre                TIME,
+    tiene_techo                BOOLEAN,
+    tiene_iluminacion          BOOLEAN,
+    tiene_taquilla             BOOLEAN,
+    tiene_vigilancia           BOOLEAN,
+    tiene_estacionamiento      BOOLEAN,
+    tiene_resguardo_bicicletas BOOLEAN,
+    vias_asociadas             BIGINT,
+    total                      BIGINT
+) AS $$
+DECLARE
+    v_offset INT  := GREATEST(0, (p_pagina - 1) * p_tamano);
+    v_dir    TEXT := CASE WHEN UPPER(p_orden_dir) = 'DESC' THEN 'DESC' ELSE 'ASC' END;
+BEGIN
+    RETURN QUERY
+    SELECT
+        p.cod_terminal,
+        p.nombre,
+        p.modalidad,
+        p.tarifa_basica,
+        p.nivel_accesibilidad,
+        p.estado_disponibilidad,
+        p.frecuencia_paso_min,
+        p.aforo_maximo,
+        p.hora_apertura,
+        p.hora_cierre,
+        p.tiene_techo,
+        p.tiene_iluminacion,
+        p.tiene_taquilla,
+        p.tiene_vigilancia,
+        p.tiene_estacionamiento,
+        p.tiene_resguardo_bicicletas,
+        (SELECT COUNT(*) FROM parada_via pv WHERE pv.cod_terminal = p.cod_terminal) AS vias_asociadas,
+        COUNT(*) OVER() AS total
+    FROM parada_transporte p
+    WHERE (p_busqueda IS NULL
+           OR p.cod_terminal ILIKE '%' || p_busqueda || '%'
+           OR p.nombre       ILIKE '%' || p_busqueda || '%')
+      AND (p_modalidad IS NULL OR p.modalidad = p_modalidad)
+      AND (p_estado    IS NULL OR p.estado_disponibilidad = p_estado)
+    ORDER BY
+        CASE WHEN p_orden_col = 'cod_terminal'          AND v_dir = 'ASC'  THEN p.cod_terminal END ASC,
+        CASE WHEN p_orden_col = 'cod_terminal'          AND v_dir = 'DESC' THEN p.cod_terminal END DESC,
+        CASE WHEN p_orden_col = 'nombre'                AND v_dir = 'ASC'  THEN p.nombre END ASC,
+        CASE WHEN p_orden_col = 'nombre'                AND v_dir = 'DESC' THEN p.nombre END DESC,
+        CASE WHEN p_orden_col = 'modalidad'             AND v_dir = 'ASC'  THEN p.modalidad END ASC,
+        CASE WHEN p_orden_col = 'modalidad'             AND v_dir = 'DESC' THEN p.modalidad END DESC,
+        CASE WHEN p_orden_col = 'estado_disponibilidad' AND v_dir = 'ASC'  THEN p.estado_disponibilidad END ASC,
+        CASE WHEN p_orden_col = 'estado_disponibilidad' AND v_dir = 'DESC' THEN p.estado_disponibilidad END DESC,
+        CASE WHEN p_orden_col = 'tarifa_basica'         AND v_dir = 'ASC'  THEN p.tarifa_basica END ASC,
+        CASE WHEN p_orden_col = 'tarifa_basica'         AND v_dir = 'DESC' THEN p.tarifa_basica END DESC,
+        p.cod_terminal ASC
+    LIMIT p_tamano OFFSET v_offset;
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+
+-- ---------------------------------------------------------------------
+-- §11.8. Listar anclajes RA (paginado + búsqueda + orden)
+--        Autor: Azael Charco (Grupo 7)
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_anclaje_ra_listar(
+    p_busqueda    TEXT DEFAULT NULL,
+    p_nombre_hito TEXT DEFAULT NULL,
+    p_orden_col   TEXT DEFAULT 'nombre_hito',
+    p_orden_dir   TEXT DEFAULT 'ASC',
+    p_pagina      INT  DEFAULT 1,
+    p_tamano      INT  DEFAULT 20
+) RETURNS TABLE(
+    nombre_hito        VARCHAR,
+    nombre_parroquia   VARCHAR,
+    nombre_municipio   VARCHAR,
+    nombre_estado      VARCHAR,
+    nro_anclaje        INT,
+    id_recurso_3d      VARCHAR,
+    latitud            NUMERIC,
+    longitud           NUMERIC,
+    altitud            NUMERIC,
+    azimut             NUMERIC,
+    inclinacion        NUMERIC,
+    rotacion           NUMERIC,
+    radio_activacion_m NUMERIC,
+    escala             NUMERIC,
+    total              BIGINT
+) AS $$
+DECLARE
+    v_offset INT  := GREATEST(0, (p_pagina - 1) * p_tamano);
+    v_dir    TEXT := CASE WHEN UPPER(p_orden_dir) = 'DESC' THEN 'DESC' ELSE 'ASC' END;
+BEGIN
+    RETURN QUERY
+    SELECT
+        a.nombre_hito,
+        a.nombre_parroquia,
+        a.nombre_municipio,
+        a.nombre_estado,
+        a.nro_anclaje,
+        a.id_recurso_3d,
+        a.latitud,
+        a.longitud,
+        a.altitud,
+        a.azimut,
+        a.inclinacion,
+        a.rotacion,
+        a.radio_activacion_m,
+        a.escala,
+        COUNT(*) OVER() AS total
+    FROM anclaje_ra a
+    WHERE (p_busqueda IS NULL
+           OR a.nombre_hito   ILIKE '%' || p_busqueda || '%'
+           OR a.id_recurso_3d ILIKE '%' || p_busqueda || '%')
+      AND (p_nombre_hito IS NULL OR a.nombre_hito = p_nombre_hito)
+    ORDER BY
+        CASE WHEN p_orden_col = 'nombre_hito'        AND v_dir = 'ASC'  THEN a.nombre_hito END ASC,
+        CASE WHEN p_orden_col = 'nombre_hito'        AND v_dir = 'DESC' THEN a.nombre_hito END DESC,
+        CASE WHEN p_orden_col = 'id_recurso_3d'      AND v_dir = 'ASC'  THEN a.id_recurso_3d END ASC,
+        CASE WHEN p_orden_col = 'id_recurso_3d'      AND v_dir = 'DESC' THEN a.id_recurso_3d END DESC,
+        CASE WHEN p_orden_col = 'nro_anclaje'        AND v_dir = 'ASC'  THEN a.nro_anclaje END ASC,
+        CASE WHEN p_orden_col = 'nro_anclaje'        AND v_dir = 'DESC' THEN a.nro_anclaje END DESC,
+        CASE WHEN p_orden_col = 'radio_activacion_m' AND v_dir = 'ASC'  THEN a.radio_activacion_m END ASC,
+        CASE WHEN p_orden_col = 'radio_activacion_m' AND v_dir = 'DESC' THEN a.radio_activacion_m END DESC,
+        a.nombre_hito ASC, a.nro_anclaje ASC
+    LIMIT p_tamano OFFSET v_offset;
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+
+-- ---------------------------------------------------------------------
+-- §11.9. Listar visitantes (paginado + búsqueda + orden)
+--        Autor: Azael Charco (Grupo 7)
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_visitante_listar(
+    p_busqueda  TEXT DEFAULT NULL,
+    p_orden_col TEXT DEFAULT 'apellidos',
+    p_orden_dir TEXT DEFAULT 'ASC',
+    p_pagina    INT  DEFAULT 1,
+    p_tamano    INT  DEFAULT 20
+) RETURNS TABLE(
+    tipo_documento      VARCHAR,
+    numero_documento    VARCHAR,
+    nombres             VARCHAR,
+    apellidos           VARCHAR,
+    pais_origen         VARCHAR,
+    idioma_nativo       VARCHAR,
+    telefono_emergencia VARCHAR,
+    grupo_sanguineo     VARCHAR,
+    puntos_experiencia  INT,
+    id_cuenta           INT,
+    total               BIGINT
+) AS $$
+DECLARE
+    v_offset INT  := GREATEST(0, (p_pagina - 1) * p_tamano);
+    v_dir    TEXT := CASE WHEN UPPER(p_orden_dir) = 'DESC' THEN 'DESC' ELSE 'ASC' END;
+BEGIN
+    RETURN QUERY
+    SELECT
+        v.tipo_documento,
+        v.numero_documento,
+        v.nombres,
+        v.apellidos,
+        v.pais_origen,
+        v.idioma_nativo,
+        v.telefono_emergencia,
+        v.grupo_sanguineo,
+        v.puntos_experiencia,
+        v.id_cuenta,
+        COUNT(*) OVER() AS total
+    FROM visitante v
+    WHERE p_busqueda IS NULL
+       OR v.numero_documento ILIKE '%' || p_busqueda || '%'
+       OR v.nombres          ILIKE '%' || p_busqueda || '%'
+       OR v.apellidos        ILIKE '%' || p_busqueda || '%'
+       OR v.pais_origen      ILIKE '%' || p_busqueda || '%'
+    ORDER BY
+        CASE WHEN p_orden_col = 'numero_documento'   AND v_dir = 'ASC'  THEN v.numero_documento END ASC,
+        CASE WHEN p_orden_col = 'numero_documento'   AND v_dir = 'DESC' THEN v.numero_documento END DESC,
+        CASE WHEN p_orden_col = 'apellidos'          AND v_dir = 'ASC'  THEN v.apellidos END ASC,
+        CASE WHEN p_orden_col = 'apellidos'          AND v_dir = 'DESC' THEN v.apellidos END DESC,
+        CASE WHEN p_orden_col = 'pais_origen'        AND v_dir = 'ASC'  THEN v.pais_origen END ASC,
+        CASE WHEN p_orden_col = 'pais_origen'        AND v_dir = 'DESC' THEN v.pais_origen END DESC,
+        CASE WHEN p_orden_col = 'puntos_experiencia' AND v_dir = 'ASC'  THEN v.puntos_experiencia END ASC,
+        CASE WHEN p_orden_col = 'puntos_experiencia' AND v_dir = 'DESC' THEN v.puntos_experiencia END DESC,
+        v.apellidos ASC, v.nombres ASC
+    LIMIT p_tamano OFFSET v_offset;
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+
+-- ---------------------------------------------------------------------
+-- §11.10. Listar instituciones (paginado + búsqueda + orden)
+--         Autor: Azael Charco (Grupo 7)
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_institucion_listar(
+    p_busqueda          TEXT DEFAULT NULL,
+    p_nivel_territorial TEXT DEFAULT NULL,
+    p_orden_col         TEXT DEFAULT 'denominacion_oficial',
+    p_orden_dir         TEXT DEFAULT 'ASC',
+    p_pagina            INT  DEFAULT 1,
+    p_tamano            INT  DEFAULT 20
+) RETURNS TABLE(
+    rif_institucional    VARCHAR,
+    denominacion_oficial VARCHAR,
+    nivel_territorial    VARCHAR,
+    funcionario_enlace   VARCHAR,
+    decreto_adscripcion  VARCHAR,
+    id_cuenta            INT,
+    total                BIGINT
+) AS $$
+DECLARE
+    v_offset INT  := GREATEST(0, (p_pagina - 1) * p_tamano);
+    v_dir    TEXT := CASE WHEN UPPER(p_orden_dir) = 'DESC' THEN 'DESC' ELSE 'ASC' END;
+BEGIN
+    RETURN QUERY
+    SELECT
+        i.rif_institucional,
+        i.denominacion_oficial,
+        i.nivel_territorial,
+        i.funcionario_enlace,
+        i.decreto_adscripcion,
+        i.id_cuenta,
+        COUNT(*) OVER() AS total
+    FROM institucion i
+    WHERE (p_busqueda IS NULL
+           OR i.rif_institucional    ILIKE '%' || p_busqueda || '%'
+           OR i.denominacion_oficial ILIKE '%' || p_busqueda || '%'
+           OR i.funcionario_enlace   ILIKE '%' || p_busqueda || '%')
+      AND (p_nivel_territorial IS NULL OR i.nivel_territorial = p_nivel_territorial)
+    ORDER BY
+        CASE WHEN p_orden_col = 'rif_institucional'    AND v_dir = 'ASC'  THEN i.rif_institucional END ASC,
+        CASE WHEN p_orden_col = 'rif_institucional'    AND v_dir = 'DESC' THEN i.rif_institucional END DESC,
+        CASE WHEN p_orden_col = 'denominacion_oficial' AND v_dir = 'ASC'  THEN i.denominacion_oficial END ASC,
+        CASE WHEN p_orden_col = 'denominacion_oficial' AND v_dir = 'DESC' THEN i.denominacion_oficial END DESC,
+        CASE WHEN p_orden_col = 'nivel_territorial'    AND v_dir = 'ASC'  THEN i.nivel_territorial END ASC,
+        CASE WHEN p_orden_col = 'nivel_territorial'    AND v_dir = 'DESC' THEN i.nivel_territorial END DESC,
+        i.denominacion_oficial ASC
     LIMIT p_tamano OFFSET v_offset;
 END;
 $$ LANGUAGE plpgsql STABLE;
