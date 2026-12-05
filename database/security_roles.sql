@@ -301,7 +301,12 @@ BEGIN
         SELECT oid::regprocedure AS sig
         FROM pg_proc
         WHERE pronamespace = 'public'::regnamespace
-          AND proname IN ('fn_parada_listar', 'fn_anclaje_ra_listar', 'fn_anclajes_ra_cercanos')
+          AND proname IN (
+              'fn_parada_listar',
+              'fn_anclaje_ra_listar',
+              'fn_anclajes_ra_cercanos',
+              'fn_hito_listar_filtrado'
+          )
     LOOP
         EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO rol_visitante, rol_institucion', v_fn.sig);
     END LOOP;

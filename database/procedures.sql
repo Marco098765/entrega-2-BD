@@ -64,6 +64,7 @@ DROP FUNCTION IF EXISTS sp_evaluacion_registrar CASCADE;
 DROP FUNCTION IF EXISTS sp_billetera_movimiento_registrar CASCADE;
 DROP FUNCTION IF EXISTS sp_visitante_acreditar_nivel CASCADE;
 DROP FUNCTION IF EXISTS fn_hito_listar CASCADE;
+DROP FUNCTION IF EXISTS fn_hito_listar_filtrado CASCADE;
 DROP FUNCTION IF EXISTS fn_incidencia_listar CASCADE;
 DROP FUNCTION IF EXISTS fn_ruta_listar CASCADE;
 DROP FUNCTION IF EXISTS fn_credencial_listar CASCADE;
@@ -1810,6 +1811,135 @@ BEGIN
     LIMIT p_tamano OFFSET v_offset;
 END;
 $$ LANGUAGE plpgsql STABLE;
+
+
+-- ---------------------------------------------------------------------
+-- §11.1b. Listar hitos con filtros avanzados y agregados (W-02)
+--          Complementa fn_hito_listar sin modificar su firma.
+--          SECURITY INVOKER: respeta los privilegios del rol activo.
+--          p_libre_acceso NULL = "todos" (tri-estado).
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_hito_listar_filtrado(
+    p_busqueda          TEXT    DEFAULT NULL,
+    p_nombre_estado     TEXT    DEFAULT NULL,
+    p_nombre_municipio  TEXT    DEFAULT NULL,
+    p_nombre_parroquia  TEXT    DEFAULT NULL,
+    p_nombre_categoria  TEXT    DEFAULT NULL,
+    p_estado_operativo  TEXT    DEFAULT NULL,
+    p_libre_acceso      BOOLEAN DEFAULT NULL,
+    p_orden_col         TEXT    DEFAULT 'nombre_hito',
+    p_orden_dir         TEXT    DEFAULT 'ASC',
+    p_pagina            INT     DEFAULT 1,
+    p_tamano            INT     DEFAULT 20
+) RETURNS TABLE(
+    nombre_hito         VARCHAR,
+    nombre_parroquia    VARCHAR,
+    nombre_municipio    VARCHAR,
+    nombre_estado       VARCHAR,
+    descripcion         TEXT,
+    estado_operativo    VARCHAR,
+    estado_conservacion VARCHAR,
+    libre_acceso        BOOLEAN,
+    latitud             NUMERIC,
+    longitud            NUMERIC,
+    elevacion           NUMERIC,
+    categorias          TEXT,
+    total_anclajes      BIGINT,
+    total               BIGINT
+) AS $$
+DECLARE
+    v_busqueda  TEXT := NULLIF(BTRIM(COALESCE(p_busqueda, '')), '');
+    v_estado    TEXT := NULLIF(BTRIM(COALESCE(p_nombre_estado, '')), '');
+    v_municipio TEXT := NULLIF(BTRIM(COALESCE(p_nombre_municipio, '')), '');
+    v_parroquia TEXT := NULLIF(BTRIM(COALESCE(p_nombre_parroquia, '')), '');
+    v_categoria TEXT := NULLIF(BTRIM(COALESCE(p_nombre_categoria, '')), '');
+    v_estado_op TEXT := NULLIF(BTRIM(COALESCE(p_estado_operativo, '')), '');
+    v_dir       TEXT := CASE
+                            WHEN UPPER(COALESCE(p_orden_dir, 'ASC')) = 'DESC' THEN 'DESC'
+                            ELSE 'ASC'
+                        END;
+    v_pagina    INT  := GREATEST(1, COALESCE(p_pagina, 1));
+    v_tamano    INT  := GREATEST(1, LEAST(COALESCE(p_tamano, 20), 200));
+    v_offset    INT;
+BEGIN
+    v_offset := (v_pagina - 1) * v_tamano;
+
+    RETURN QUERY
+    SELECT
+        h.nombre_hito,
+        h.nombre_parroquia,
+        h.nombre_municipio,
+        h.nombre_estado,
+        h.descripcion,
+        h.estado_operativo,
+        h.estado_conservacion,
+        h.libre_acceso,
+        h.latitud,
+        h.longitud,
+        h.elevacion,
+        COALESCE((
+            SELECT STRING_AGG(hc.nombre_categoria, ', ' ORDER BY hc.nombre_categoria)
+            FROM hito_categoria hc
+            WHERE hc.nombre_hito      = h.nombre_hito
+              AND hc.nombre_parroquia = h.nombre_parroquia
+              AND hc.nombre_municipio = h.nombre_municipio
+              AND hc.nombre_estado    = h.nombre_estado
+        ), '') AS categorias,
+        (
+            SELECT COUNT(*)
+            FROM anclaje_ra a
+            WHERE a.nombre_hito      = h.nombre_hito
+              AND a.nombre_parroquia = h.nombre_parroquia
+              AND a.nombre_municipio = h.nombre_municipio
+              AND a.nombre_estado    = h.nombre_estado
+        ) AS total_anclajes,
+        COUNT(*) OVER() AS total
+    FROM hito h
+    WHERE (v_busqueda IS NULL
+           OR h.nombre_hito ILIKE '%' || v_busqueda || '%'
+           OR h.descripcion ILIKE '%' || v_busqueda || '%')
+      AND (v_estado IS NULL    OR h.nombre_estado    = v_estado)
+      AND (v_municipio IS NULL OR h.nombre_municipio = v_municipio)
+      AND (v_parroquia IS NULL OR h.nombre_parroquia = v_parroquia)
+      AND (v_estado_op IS NULL OR h.estado_operativo = v_estado_op)
+      AND (p_libre_acceso IS NULL OR h.libre_acceso  = p_libre_acceso)
+      AND (v_categoria IS NULL OR EXISTS (
+              SELECT 1
+              FROM hito_categoria hc2
+              WHERE hc2.nombre_hito      = h.nombre_hito
+                AND hc2.nombre_parroquia = h.nombre_parroquia
+                AND hc2.nombre_municipio = h.nombre_municipio
+                AND hc2.nombre_estado    = h.nombre_estado
+                AND hc2.nombre_categoria = v_categoria
+          ))
+    ORDER BY
+        CASE WHEN p_orden_col = 'nombre_hito'         AND v_dir = 'ASC'  THEN h.nombre_hito         END ASC,
+        CASE WHEN p_orden_col = 'nombre_hito'         AND v_dir = 'DESC' THEN h.nombre_hito         END DESC,
+        CASE WHEN p_orden_col = 'estado_operativo'    AND v_dir = 'ASC'  THEN h.estado_operativo    END ASC,
+        CASE WHEN p_orden_col = 'estado_operativo'    AND v_dir = 'DESC' THEN h.estado_operativo    END DESC,
+        CASE WHEN p_orden_col = 'nombre_estado'       AND v_dir = 'ASC'  THEN h.nombre_estado       END ASC,
+        CASE WHEN p_orden_col = 'nombre_estado'       AND v_dir = 'DESC' THEN h.nombre_estado       END DESC,
+        CASE WHEN p_orden_col = 'nombre_municipio'    AND v_dir = 'ASC'  THEN h.nombre_municipio    END ASC,
+        CASE WHEN p_orden_col = 'nombre_municipio'    AND v_dir = 'DESC' THEN h.nombre_municipio    END DESC,
+        CASE WHEN p_orden_col = 'nombre_parroquia'    AND v_dir = 'ASC'  THEN h.nombre_parroquia    END ASC,
+        CASE WHEN p_orden_col = 'nombre_parroquia'    AND v_dir = 'DESC' THEN h.nombre_parroquia    END DESC,
+        CASE WHEN p_orden_col = 'elevacion'           AND v_dir = 'ASC'  THEN h.elevacion           END ASC,
+        CASE WHEN p_orden_col = 'elevacion'           AND v_dir = 'DESC' THEN h.elevacion           END DESC,
+        CASE WHEN p_orden_col = 'estado_conservacion' AND v_dir = 'ASC'  THEN h.estado_conservacion END ASC,
+        CASE WHEN p_orden_col = 'estado_conservacion' AND v_dir = 'DESC' THEN h.estado_conservacion END DESC,
+        CASE WHEN p_orden_col = 'libre_acceso'        AND v_dir = 'ASC'  THEN h.libre_acceso        END ASC,
+        CASE WHEN p_orden_col = 'libre_acceso'        AND v_dir = 'DESC' THEN h.libre_acceso        END DESC,
+        h.nombre_hito ASC,
+        h.nombre_parroquia ASC,
+        h.nombre_municipio ASC,
+        h.nombre_estado ASC
+    LIMIT v_tamano OFFSET v_offset;
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+COMMENT ON FUNCTION fn_hito_listar_filtrado(
+    TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT, INT, INT
+) IS 'W-02: listado paginado de hitos con filtros por territorio, categoría, estado operativo y libre acceso; devuelve categorías agregadas y total de anclajes RA.';
 
 
 -- ---------------------------------------------------------------------

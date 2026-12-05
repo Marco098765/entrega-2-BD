@@ -988,5 +988,16 @@ CREATE TRIGGER trg_incidencia_estado_preliminar
     FOR EACH ROW EXECUTE FUNCTION fn_validar_incidencia_preliminar();
 
 -- =====================================================================
+-- §9. ÍNDICES DE APOYO PARA EL LISTADO FILTRADO DE HITOS (W-02)
+--    Aceleran los filtros por territorio y por categoría del observatorio.
+--    No alteran ninguna regla de negocio.
+-- =====================================================================
+CREATE INDEX IF NOT EXISTS idx_hito_territorio
+    ON hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito);
+
+CREATE INDEX IF NOT EXISTS idx_hito_categoria_por_categoria
+    ON hito_categoria (nombre_categoria, nombre_hito, nombre_parroquia, nombre_municipio, nombre_estado);
+
+-- =====================================================================
 -- FIN DEL SCRIPT
 -- =====================================================================
