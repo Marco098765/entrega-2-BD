@@ -1,0 +1,351 @@
+{% extends "base.html" %}
+
+{% block title %}{% if modo == 'crear' %}Nuevo Hito{% else %}Editar Hito{% endif %} - RutasVenezuela{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-xl-10">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1><i class="fas fa-{% if modo == 'crear' %}plus{% else %}edit{% endif %} me-2"></i>{% if modo == 'crear' %}Nuevo Hito{% else %}Editar Hito{% endif %}</h1>
+                <p class="text-muted">{% if modo == 'crear' %}Registrar un nuevo punto de interés{% else %}Modificar datos del hito{% endif %}</p>
+            </div>
+            <a href="{{ url_for('hitos_list') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Volver
+            </a>
+        </div>
+
+        <!-- Formulario -->
+        <form id="form-hito" novalidate>
+            <input type="hidden" name="modo" value="{{ modo }}">
+            {% if modo == 'editar' and hito %}
+            <input type="hidden" name="nombre_hito_original" value="{{ hito.nombre_hito }}">
+            <input type="hidden" name="nombre_parroquia_original" value="{{ hito.nombre_parroquia }}">
+            <input type="hidden" name="nombre_municipio_original" value="{{ hito.nombre_municipio }}">
+            <input type="hidden" name="nombre_estado_original" value="{{ hito.nombre_estado }}">
+            {% endif %}
+
+            <!-- Sección 1: Identificación y Ubicación -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-map-marker-alt me-1"></i>Identificación y Ubicación</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="nombre_hito" class="form-label">Nombre del Hito <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="nombre_hito" name="nombre_hito" maxlength="150" required
+                                   value="{{ hito.nombre_hito if hito else '' }}">
+                            <div class="invalid-feedback">El nombre es obligatorio (máx. 150 caracteres)</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="descripcion" class="form-label">Descripción</label>
+                            <textarea class="form-control" id="descripcion" name="descripcion" rows="3"
+                                      placeholder="Descripción del hito, historia, características...">{{ hito.descripcion if hito else '' }}</textarea>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="nombre_estado" class="form-label">Estado <span class="text-danger">*</span></label>
+                            <select class="form-select" id="nombre_estado" name="nombre_estado" required>
+                                <option value="">Seleccione...</option>
+                            </select>
+                            <div class="invalid-feedback">Seleccione un estado</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="nombre_municipio" class="form-label">Municipio <span class="text-danger">*</span></label>
+                            <select class="form-select" id="nombre_municipio" name="nombre_municipio" required disabled>
+                                <option value="">Primero seleccione estado</option>
+                            </select>
+                            <div class="invalid-feedback">Seleccione un municipio</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="nombre_parroquia" class="form-label">Parroquia <span class="text-danger">*</span></label>
+                            <select class="form-select" id="nombre_parroquia" name="nombre_parroquia" required disabled>
+                                <option value="">Primero seleccione municipio</option>
+                            </select>
+                            <div class="invalid-feedback">Seleccione una parroquia</div>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="latitud" class="form-label">Latitud <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="latitud" name="latitud" step="0.000001" min="-90" max="90" required
+                                   value="{{ hito.latitud if hito else '' }}" placeholder="Ej: 10.480600">
+                            <div class="invalid-feedback">Latitud entre -90 y 90 (6 decimales)</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="longitud" class="form-label">Longitud <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="longitud" name="longitud" step="0.000001" min="-180" max="180" required
+                                   value="{{ hito.longitud if hito else '' }}" placeholder="Ej: -66.903600">
+                            <div class="invalid-feedback">Longitud entre -180 y 180 (6 decimales)</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="elevacion" class="form-label">Elevación (m) <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="elevacion" name="elevacion" step="0.01" required
+                                   value="{{ hito.elevacion if hito else '' }}" placeholder="Ej: 100.00">
+                            <div class="invalid-feedback">Elevación en metros</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección 2: Estado y Acceso -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-toggle-on me-1"></i>Estado y Tipo de Acceso</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="estado_operativo" class="form-label">Estado Operativo <span class="text-danger">*</span></label>
+                            <select class="form-select" id="estado_operativo" name="estado_operativo" required>
+                                <option value="disponible" {% if hito and hito.estado_operativo == 'disponible' %}selected{% endif %}>Disponible</option>
+                                <option value="en_restauracion" {% if hito and hito.estado_operativo == 'en_restauracion' %}selected{% endif %}>En Restauración</option>
+                                <option value="clausurado_temporalmente" {% if hito and hito.estado_operativo == 'clausurado_temporalmente' %}selected{% endif %}>Clausurado Temporalmente</option>
+                                <option value="cerrado_permanentemente" {% if hito and hito.estado_operativo == 'cerrado_permanentemente' %}selected{% endif %}>Cerrado Permanentemente</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="estado_conservacion" class="form-label">Estado de Conservación <span class="text-danger">*</span></label>
+                            <select class="form-select" id="estado_conservacion" name="estado_conservacion" required>
+                                <option value="excelente" {% if hito and hito.estado_conservacion == 'excelente' %}selected{% endif %}>Excelente</option>
+                                <option value="bueno" {% if hito and hito.estado_conservacion == 'bueno' %}selected{% endif %}>Bueno</option>
+                                <option value="regular" {% if hito and hito.estado_conservacion == 'regular' %}selected{% endif %}>Regular</option>
+                                <option value="deficiente" {% if hito and hito.estado_conservacion == 'deficiente' %}selected{% endif %}>Deficiente</option>
+                                <option value="critico" {% if hito and hito.estado_conservacion == 'critico' %}selected{% endif %}>Crítico</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="form-check form-switch mt-3">
+                                <input class="form-check-input" type="checkbox" id="libre_acceso" name="libre_acceso" 
+                                       {% if hito and hito.libre_acceso %}checked{% endif %}>
+                                <label class="form-check-label fw-bold" for="libre_acceso">
+                                    <i class="fas fa-unlock me-1"></i> Libre Acceso (sin horarios)
+                                </label>
+                                <div class="form-text" id="libre-acceso-help">
+                                    Si se marca, el hito no tendrá horarios de visita (acceso libre 24/7).
+                                    Si se desmarca, <strong>debe definir al menos un horario</strong>.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección 3: Horarios (condicional) -->
+            <div class="card mb-4" id="seccion-horarios" style="{% if hito and hito.libre_acceso %}display:none;{% endif %}">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-clock me-1"></i>Horarios de Visita <span class="text-danger">*</span></h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small">Requerido cuando <strong>Libre Acceso</strong> está desactivado. Agregue al menos un horario.</p>
+                    
+                    <div id="horarios-container">
+                        {% if hito and hito.horarios %}
+                            {% for horario in hito.horarios %}
+                            <div class="horario-item row g-2 mb-2 align-items-end">
+                                <div class="col-md-3">
+                                    <label class="form-label">Día</label>
+                                    <select class="form-select" name="horarios[][dia_semana]" required>
+                                        <option value="lunes" {% if horario.dia_semana == 'lunes' %}selected{% endif %}>Lunes</option>
+                                        <option value="martes" {% if horario.dia_semana == 'martes' %}selected{% endif %}>Martes</option>
+                                        <option value="miercoles" {% if horario.dia_semana == 'miercoles' %}selected{% endif %}>Miércoles</option>
+                                        <option value="jueves" {% if horario.dia_semana == 'jueves' %}selected{% endif %}>Jueves</option>
+                                        <option value="viernes" {% if horario.dia_semana == 'viernes' %}selected{% endif %}>Viernes</option>
+                                        <option value="sabado" {% if horario.dia_semana == 'sabado' %}selected{% endif %}>Sábado</option>
+                                        <option value="domingo" {% if horario.dia_semana == 'domingo' %}selected{% endif %}>Domingo</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Apertura</label>
+                                    <input type="time" class="form-control" name="horarios[][hora_apertura]" required 
+                                           value="{{ horario.hora_apertura[:5] if horario.hora_apertura else '08:00' }}">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Cierre</label>
+                                    <input type="time" class="form-control" name="horarios[][hora_cierre]" required
+                                           value="{{ horario.hora_cierre[:5] if horario.hora_cierre else '18:00' }}">
+                                </div>
+                                <div class="col-md-3 d-flex align-items-end">
+                                    <button type="button" class="btn btn-outline-danger btn-eliminar-horario w-100">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="horario-item row g-2 mb-2 align-items-end">
+                                <div class="col-md-3">
+                                    <label class="form-label">Día</label>
+                                    <select class="form-select" name="horarios[][dia_semana]" required>
+                                        <option value="lunes">Lunes</option>
+                                        <option value="martes">Martes</option>
+                                        <option value="miercoles">Miércoles</option>
+                                        <option value="jueves">Jueves</option>
+                                        <option value="viernes">Viernes</option>
+                                        <option value="sabado">Sábado</option>
+                                        <option value="domingo">Domingo</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Apertura</label>
+                                    <input type="time" class="form-control" name="horarios[][hora_apertura]" required value="08:00">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Cierre</label>
+                                    <input type="time" class="form-control" name="horarios[][hora_cierre]" required value="18:00">
+                                </div>
+                                <div class="col-md-3 d-flex align-items-end">
+                                    <button type="button" class="btn btn-outline-danger btn-eliminar-horario w-100">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="btn-agregar-horario">
+                        <i class="fas fa-plus me-1"></i>Agregar Horario
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sección 4: Categorías -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-tags me-1"></i>Categorías <span class="text-danger">*</span></h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small">Seleccione al menos una categoría (requerido por RN-05).</p>
+                    
+                    <div class="row" id="categorias-container">
+                        {% set categorias_disponibles = ['Natural', 'Cultural', 'Histórico', 'Recreativo', 'Religioso', 'Gastronómico', 'Aventura', 'Científico'] %}
+                        {% set categorias_seleccionadas = hito.categorias if hito else [] %}
+                        {% for cat in categorias_disponibles %}
+                        <div class="col-md-3 mb-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="categorias" value="{{ cat }}" id="cat_{{ cat }}"
+                                       {% if cat in categorias_seleccionadas %}checked{% endif %}>
+                                <label class="form-check-label" for="cat_{{ cat }}">{{ cat }}</label>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="mt-2">
+                        <label class="form-label">Otra categoría</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" name="categoria_otra" placeholder="Nombre de categoría personalizada">
+                            <button type="button" class="btn btn-outline-secondary" id="btn-agregar-categoria">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección 5: Puntos de Anclaje AR (opcional) -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-cube me-1"></i>Puntos de Anclaje AR (Realidad Aumentada)</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small">Opcional. Para experiencias de realidad aumentada en el hito.</p>
+                    
+                    <div id="anclajes-container">
+                        {% if hito and hito.anclajes_ra %}
+                            {% for anclaje in hito.anclajes_ra %}
+                            <div class="anclaje-item card mb-3">
+                                <div class="card-body">
+                                    <div class="row g-3">
+                                        <div class="col-md-2">
+                                            <label class="form-label">N°</label>
+                                            <input type="number" class="form-control" name="anclajes[][nro_anclaje]" min="1" required value="{{ anclaje.nro_anclaje }}">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Latitud</label>
+                                            <input type="number" class="form-control" name="anclajes[][latitud]" step="0.000001" min="-90" max="90" required value="{{ anclaje.latitud }}">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Longitud</label>
+                                            <input type="number" class="form-control" name="anclajes[][longitud]" step="0.000001" min="-180" max="180" required value="{{ anclaje.longitud }}">
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label">Altitud</label>
+                                            <input type="number" class="form-control" name="anclajes[][altitud]" step="0.01" required value="{{ anclaje.altitud }}">
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label">Azimut</label>
+                                            <input type="number" class="form-control" name="anclajes[][azimut]" step="0.01" min="0" max="359.99" required value="{{ anclaje.azimut }}">
+                                        </div>
+                                    </div>
+                                    <div class="row g-3 mt-2">
+                                        <div class="col-md-2">
+                                            <label class="form-label">Inclinación</label>
+                                            <input type="number" class="form-control" name="anclajes[][inclinacion]" step="0.01" min="-90" max="90" required value="{{ anclaje.inclinacion }}">
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label">Rotación</label>
+                                            <input type="number" class="form-control" name="anclajes[][rotacion]" step="0.01" min="0" max="359.99" required value="{{ anclaje.rotacion }}">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Recurso 3D</label>
+                                            <input type="text" class="form-control" name="anclajes[][id_recurso_3d]" maxlength="100" required value="{{ anclaje.id_recurso_3d }}">
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label">Radio (m)</label>
+                                            <input type="number" class="form-control" name="anclajes[][radio_activacion_m]" step="0.01" min="0.01" required value="{{ anclaje.radio_activacion_m }}">
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label">Escala</label>
+                                            <input type="number" class="form-control" name="anclajes[][escala]" step="0.001" min="0.001" required value="{{ anclaje.escala }}">
+                                        </div>
+                                        <div class="col-md-1 d-flex align-items-end">
+                                            <button type="button" class="btn btn-outline-danger btn-eliminar-anclaje w-100">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="btn-agregar-anclaje">
+                        <i class="fas fa-plus me-1"></i>Agregar Punto de Anclaje
+                    </button>
+                </div>
+            </div>
+
+            <!-- Botones de acción -->
+            <div class="card">
+                <div class="card-body d-flex justify-content-end gap-2">
+                    <a href="{{ url_for('hitos_list') }}" class="btn btn-secondary">
+                        <i class="fas fa-times me-1"></i>Cancelar
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-1"></i>{% if modo == 'crear' %}Crear Hito{% else %}Actualizar Hito{% endif %}
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', path='js/hitos-form.js') }}"></script>
+{% endblock %}

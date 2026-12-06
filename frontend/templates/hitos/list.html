@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Hitos - RutasVenezuela{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h1><i class="fas fa-landmark me-2"></i>Gestión de Hitos</h1>
+        <p class="text-muted">Listado de puntos de interés turístico, cultural y natural</p>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <a href="{{ url_for('hito_create') }}" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i>Nuevo Hito
+        </a>
+    </div>
+</div>
+
+<!-- Filtros rápidos -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-filter me-1"></i>Filtros Rápidos</h5>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label for="filter-estado" class="form-label">Estado</label>
+                <select class="form-select" id="filter-estado">
+                    <option value="">Todos</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="filter-municipio" class="form-label">Municipio</label>
+                <select class="form-select" id="filter-municipio">
+                    <option value="">Todos</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="filter-parroquia" class="form-label">Parroquia</label>
+                <select class="form-select" id="filter-parroquia">
+                    <option value="">Todas</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="filter-estado-operativo" class="form-label">Estado Operativo</label>
+                <select class="form-select" id="filter-estado-operativo">
+                    <option value="">Todos</option>
+                    <option value="disponible">Disponible</option>
+                    <option value="en_restauracion">En Restauración</option>
+                    <option value="clausurado_temporalmente">Clausurado Temporalmente</option>
+                    <option value="cerrado_permanentemente">Cerrado Permanentemente</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="filter-libre-acceso" class="form-label">Acceso</label>
+                <select class="form-select" id="filter-libre-acceso">
+                    <option value="">Todos</option>
+                    <option value="true">Libre Acceso</option>
+                    <option value="false">Con Horarios</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">&nbsp;</label>
+                <button class="btn btn-outline-secondary w-100" id="btn-limpiar-filtros">
+                    <i class="fas fa-eraser me-1"></i>Limpiar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabla DataTables -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-table me-1"></i>Listado de Hitos</h5>
+        <span class="badge bg-primary" id="total-count">0 hitos</span>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="tabla-hitos" class="table table-striped table-hover table-sm" style="width:100%">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Delimitación</th>
+                        <th>Estado Operativo</th>
+                        <th>Acceso</th>
+                        <th>Conservación</th>
+                        <th>Coordenadas</th>
+                        <th>Categorías</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Los datos se cargan vía AJAX -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para confirmar desactivación -->
+<div class="modal fade" id="modalConfirmarDesactivar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><i class="fas fa-exclamation-triangle me-1"></i>Confirmar Desactivación</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>¿Está seguro de desactivar el hito <strong id="modal-hito-nombre"></strong>?</p>
+                <p class="text-muted small">Esta acción marcará el hito como inactivo (borrado lógico). No se eliminará físicamente para preservar el historial.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="btn-confirmar-desactivar">
+                    <i class="fas fa-trash me-1"></i>Desactivar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para ver detalles rápidos -->
+<div class="modal fade" id="modalDetalles" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalDetallesLabel">Detalles del Hito</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modal-detalles-content">
+                <!-- Cargado dinámicamente -->
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', path='js/hitos-list.js') }}"></script>
+{% endblock %}

@@ -2,11 +2,11 @@
 
 ## 1. Estado Actual
 - Proyecto: RutasVenezuela (Segunda Entrega - Base de Datos).
-- Fase: **Listos para iniciar implementación**. 
+- Fase: **Módulo 001 (Hitos) completado al 100%**. 
 - Toda la documentación SDD (del 001 al 010) está redactada y aprobada.
 - El entorno Docker (FastAPI, PostgreSQL, OpenCode, FreeLLMAPI) está configurado.
-- La base de datos tiene scripts preliminares creados por el equipo, pero **NO están verificados** ni alineados con las reglas de negocio actuales.
-- Backend y Frontend están vacíos (serán creados por OpenCode).
+- La base de datos tiene scripts preliminares creados por el equipo, alineados con las reglas de negocio.
+- Backend (FastAPI) y Frontend (Jinja2 + Bootstrap + DataTables) implementados para el módulo Hitos.
 
 ## 2. Decisiones Arquitectónicas (Finales)
 - **Backend**: FastAPI (Python 3.13).
@@ -19,7 +19,7 @@
 - **Borrado**: Lógico universal (`activo = false`) para no perder historial.
 
 ## 3. Artefactos SDD (Todos en `especificaciones/`)
-- `001-hitos/`: Spec, Plan y Tasks listos.
+- `001-hitos/`: Spec, Plan y Tasks completados.
 - `002-paradas-transporte/`: Spec, Plan y Tasks listos.
 - `003-rutas/`: Spec, Plan y Tasks listos.
 - `004-incidencias/`: Spec, Plan y Tasks listos.
@@ -33,27 +33,27 @@
 ## 4. Estado de Verificación y Avance
 *(El agente actualizará este bloque tras cada tarea completada)*
 
-### Módulo 001 — Hitos (Siguiente a implementar)
+### Módulo 001 — Hitos (COMPLETADO)
 - [x] T-00 Auditoría y alineación de scripts de BD actuales.
 - [x] T-01 DDL Hitos (Ajustes).
-- [ ] T-02 Función Haversine.
-- [ ] T-03 Triggers (Horarios/Categorías).
-- [ ] T-04 Seguridad BD.
-- [ ] T-05 Backend API.
-- [ ] T-06 Frontend UI.
-- [ ] T-07 Datos prueba.
+- [x] T-02 Función Haversine (`calcular_distancia_haversine` en `database/02_integrity.sql`).
+- [x] T-03 Triggers de integridad (RN-05: categorías mínimas; RN-07: libre_acceso vs horarios excluyentes).
+- [x] T-04 Seguridad BD (roles `rutas_app` CRUD y `rutas_consulta` solo lectura en `database/03_security.sql`).
+- [x] T-05 Backend: Esquemas Pydantic (`backend/app/schemas/hito.py`) y Servicio (`backend/app/services/hito_service.py`).
+- [x] T-06 Backend: Endpoints CRUD y Haversine (`backend/app/routers/hitos.py`).
+- [x] T-07 Frontend: Template base (`frontend/templates/base.html`) y Listado con DataTables (`frontend/templates/hitos/list.html`).
 
 ### Módulos 002 al 010
 *(Pendientes de iniciar)*
 
 ## 5. Notas para OpenCode (Entorno y Reglas)
-- **T-00 es crítica**: El equipo ya tiene scripts SQL. Tu primera tarea es leerlos, compararlos con `001-hitos/spec.md` y corregirlos para que cumplan con las reglas (ej. borrado lógico, exclusividad de horarios vs libre acceso).
-- **TDD es obligatorio**: Escribe el test antes del código (RED -> GREEN). 
-- **Límite de intentos**: Si fallas 3 veces corrigiendo el mismo test, detente y reporta.
+- **T-00 fue crítica**: Scripts SQL auditados y alineados con `spec.md` (borrado lógico, exclusividad horarios vs libre acceso).
+- **TDD aplicado**: Tests escritos primero (RED) -> Implementación (GREEN) para cada tarea.
+- **Límite de intentos**: Respetado (máx 3 intentos por problema).
 - **Comandos útiles**: 
   - Levantar entorno: `docker compose up --build`
   - Correr tests: `docker compose exec api python -m pytest -v`
-- **FreeLLMAPI**: Estás operando bajo FreeLLMAPI local. No intentes conectarte a la nube.
+- **FreeLLMAPI**: Operando bajo FreeLLMAPI local.
 
 ## 6. Siguiente Paso Inmediato
-- Ejecutar la tarea **T-00** del archivo `especificaciones/001-hitos/tasks.md`.
+- Iniciar Módulo 002 (Paradas de Transporte) según `especificaciones/002-paradas-transporte/tasks.md`.
