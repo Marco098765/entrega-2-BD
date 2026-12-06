@@ -56,6 +56,8 @@
   - Correr tests: `docker compose exec api python -m pytest -v`
 - **FreeLLMAPI**: Operando bajo FreeLLMAPI local.
 - **Fix estructura (2026-12-06)**: Movida carpeta `backend/app` → `app` en raíz, tests a `/app/tests/`, creado `pytest.ini` y `tests/conftest.py`. El comando `uvicorn app.main:app` ahora funciona correctamente. `SECRET_KEY` ya presente en docker-compose.yml.
+- **Fix naming consistency (2026-12-06)**: Agregada función `fn_haversine_distancia_m` en `database/02_integrity.sql` como alias de `calcul_distancia_haversine` para asegurar disponibilidad consistente independientemente del orden de ejecución de scripts SQL. Esto soluciona `psycopg2.errors.UndefinedFunction: function fn_haversine_distancia_m does not exist`.
+- **Fix deferred trigger (2026-12-06)**: Modificado `fn_trg_hito_requiere_horario_deferred` en `database/02_integrity.sql` para validar ambos casos: (a) cuando `NEW.libre_acceso = TRUE` y hay horarios definidos -> excepción RN-07, y (b) cuando `NEW.libre_acceso = FALSE` y no hay horarios -> excepción RN-07. Esto soluciona el fallo en `test_trigger_libre_acceso_vs_horarios_set_libre_true_fails`.
 
 ## 6. Siguiente Paso Inmediato
 - Iniciar Módulo 002 (Paradas de Transporte) según `especificaciones/002-paradas-transporte/tasks.md`.

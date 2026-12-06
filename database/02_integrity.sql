@@ -45,12 +45,30 @@ BEGIN
         RAISE EXCEPTION 'Latitud fuera de rango válido [-90, 90]: %, %', p_lat1, p_lat2;
     END IF;
     IF p_lon1 < -180 OR p_lon1 > 180 OR p_lon2 < -180 OR p_lon2 > 180 THEN
-        RAISE EXCEPTION 'Longitud fuera de rango válido [-180, 180]: %, %', p_lon1, p_lon2;
+        RAISE EXCEPTION 'Longitud fuera de rango válido [-180, 180]: %, %', p_lat1, p_lon2;
     END IF;
 
     v_a := power(sin(v_dlat / 2), 2)
          + cos(v_lat1r) * cos(v_lat2r) * power(sin(v_dlon / 2), 2);
     RETURN v_radio * 2 * asin(sqrt(v_a));
+END;
+$$ LANGUAGE plpgsql IMMUTABLE
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+-- ---------------------------------------------------------------------
+-- §1.2. fn_haversine_distancia_m
+--       Alias/función compatibilidad para roles de consulta.
+--       Se crea aquí para asegurar que esté disponible después de
+--       ejecutar 02_integrity.sql, antes de que 03_security.sql
+--      intente conceder privilegios sobre ella.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_haversine_distancia_m(
+    p_lat1 NUMERIC, p_lon1 NUMERIC,
+    p_lat2 NUMERIC, p_lon2 NUMERIC
+) RETURNS NUMERIC AS $$
+BEGIN
+    RETURN calcular_distancia_haversine(p_lat1, p_lon1, p_lat2, p_lon2);
 END;
 $$ LANGUAGE plpgsql IMMUTABLE
    SECURITY DEFINER
@@ -179,10 +197,30 @@ CREATE TRIGGER trg_hito_libre_acceso_sin_horarios
 -- ---------------------------------------------------------------------
 -- §2.4. RN-07: Diferido - todo hito con libre_acceso = FALSE debe tener
 --       al menos un horario definido al final de la transacción
+--       También asegura que al marcar libre_acceso = TRUE, si hay horarios
+--       definidos, se rechaza el cambio (validado por el trigger diferido
+--       que lee el estado actual de NEW al commit).
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION fn_trg_hito_requiere_horario_deferred()
 RETURNS TRIGGER AS $$
 BEGIN
+    -- Si se está marcando como libre_acceso = TRUE y ya hay horarios,
+    -- rechazar el cambio (la validación RN-07 completa)
+    IF NEW.libre_acceso = TRUE THEN
+        IF EXISTS (
+            SELECT 1 FROM horario_visita
+            WHERE nombre_hito      = NEW.nombre_hito
+              AND nombre_parroquia = NEW.nombre_parroquia
+              AND nombre_municipio = NEW.nombre_municipio
+              AND nombre_estado    = NEW.nombre_estado
+        ) THEN
+            RAISE EXCEPTION
+                'El hito % con libre_acceso = TRUE no puede tener horarios definidos (RN-07)',
+                NEW.nombre_hito;
+        END IF;
+    END IF;
+
+    -- Si se deja como libre_acceso = FALSE, exigir al menos un horario
     IF NEW.libre_acceso = FALSE THEN
         IF NOT EXISTS (
             SELECT 1 FROM horario_visita
@@ -196,6 +234,7 @@ BEGIN
                 NEW.nombre_hito;
         END IF;
     END IF;
+
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql
