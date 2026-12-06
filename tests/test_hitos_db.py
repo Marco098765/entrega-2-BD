@@ -3,7 +3,7 @@ import psycopg2
 import pytest
 
 # Usar el puerto 5433 del demonio de pruebas local
-TEST_DB_URL = os.getenv("TEST_DATABASE_URL", "postgresql://postgres@127.0.0.1:5433/rutas_venezuela_test")
+TEST_DB_URL = os.getenv("TEST_DATABASE_URL", "postgresql://rutas_user:rutas_password@127.0.0.1:5433/rutas_venezuela_test")
 
 @pytest.fixture(scope="module")
 def db_conn():

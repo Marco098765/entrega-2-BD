@@ -58,6 +58,7 @@
 - **Fix estructura (2026-12-06)**: Movida carpeta `backend/app` → `app` en raíz, tests a `/app/tests/`, creado `pytest.ini` y `tests/conftest.py`. El comando `uvicorn app.main:app` ahora funciona correctamente. `SECRET_KEY` ya presente en docker-compose.yml.
 - **Fix naming consistency (2026-12-06)**: Agregada función `fn_haversine_distancia_m` en `database/02_integrity.sql` como alias de `calcul_distancia_haversine` para asegurar disponibilidad consistente independientemente del orden de ejecución de scripts SQL. Esto soluciona `psycopg2.errors.UndefinedFunction: function fn_haversine_distancia_m does not exist`.
 - **Fix deferred trigger (2026-12-06)**: Modificado `fn_trg_hito_requiere_horario_deferred` en `database/02_integrity.sql` para validar ambos casos: (a) cuando `NEW.libre_acceso = TRUE` y hay horarios definidos -> excepción RN-07, y (b) cuando `NEW.libre_acceso = FALSE` y no hay horarios -> excepción RN-07. Esto soluciona el fallo en `test_trigger_libre_acceso_vs_horarios_set_libre_true_fails`.
+- **Fix user references (2026-12-06)**: Reemplazadas todas las referencias al rol `postgres` por `current_user` en `database/03_security.sql` y `database/security_roles.sql`. Actualizada la URL por defecto en `tests/test_hitos_db.py` y `tests/test_hitos_api.py` para conectar con `rutas_user` en lugar de `postgres`, alineándose con la configuración del contenedor Docker.
 
 ## 6. Siguiente Paso Inmediato
 - Iniciar Módulo 002 (Paradas de Transporte) según `especificaciones/002-paradas-transporte/tasks.md`.

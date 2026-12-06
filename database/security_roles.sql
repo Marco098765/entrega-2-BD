@@ -3,7 +3,7 @@
 -- Roles, ownership, privilegios, RLS y vistas seguras.
 -- Requiere: ddl.sql + constraints.sql + functions.sql + triggers.sql
 --           + procedures.sql + reportes.sql
--- EJECUTAR COMO SUPERUSUARIO (postgres).
+-- EJECUTAR COMO SUPERUSUARIO (current_user).
 -- Después de este script, seed_data.sql debe correr como superusuario
 -- o como rutas_owner.
 -- =====================================================================

@@ -21,7 +21,7 @@ def override_get_db():
     """Usa la BD de pruebas para los tests de API."""
     import os
     import psycopg2
-    TEST_DB_URL = os.getenv("TEST_DATABASE_URL", "postgresql://postgres@127.0.0.1:5433/rutas_venezuela_test")
+    TEST_DB_URL = os.getenv("TEST_DATABASE_URL", "postgresql://rutas_user:rutas_password@127.0.0.1:5433/rutas_venezuela_test")
     conn = psycopg2.connect(TEST_DB_URL)
     conn.autocommit = True
     try:
@@ -38,7 +38,7 @@ def setup_db():
     """Configura la BD de pruebas antes de cada test."""
     import os
     import psycopg2
-    TEST_DB_URL = os.getenv("TEST_DATABASE_URL", "postgresql://postgres@127.0.0.1:5433/rutas_venezuela_test")
+    TEST_DB_URL = os.getenv("TEST_DATABASE_URL", "postgresql://rutas_user:rutas_password@127.0.0.1:5433/rutas_venezuela_test")
     conn = psycopg2.connect(TEST_DB_URL)
     conn.autocommit = True
     cur = conn.cursor()

@@ -1,7 +1,7 @@
 -- =====================================================================
 -- RutasVenezuela — 03_security.sql
 -- Roles y privilegios de seguridad para el módulo Hitos.
--- Ejecutar COMO SUPERUSUARIO (postgres).
+-- Ejecutar COMO SUPERUSUARIO (current_user).
 -- Requiere: ddl.sql, constraints.sql, 02_integrity.sql
 -- =====================================================================
 
@@ -96,16 +96,16 @@ GRANT EXECUTE ON FUNCTION
 -- =====================================================================
 -- §5. PRIVILEGIOS POR DEFECTO (para objetos futuros)
 -- =====================================================================
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+ALTER DEFAULT PRIVILEGES FOR ROLE current_user IN SCHEMA public
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO rutas_app;
 
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+ALTER DEFAULT PRIVILEGES FOR ROLE current_user IN SCHEMA public
     GRANT SELECT ON TABLES TO rutas_consulta;
 
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+ALTER DEFAULT PRIVILEGES FOR ROLE current_user IN SCHEMA public
     GRANT EXECUTE ON FUNCTIONS TO rutas_app;
 
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+ALTER DEFAULT PRIVILEGES FOR ROLE current_user IN SCHEMA public
     GRANT EXECUTE ON FUNCTIONS TO rutas_consulta;
 
 -- =====================================================================
