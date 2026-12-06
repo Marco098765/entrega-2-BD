@@ -345,6 +345,108 @@ $$ LANGUAGE sql STABLE
    SET search_path = public, pg_temp;
 
 
+-- ---------------------------------------------------------------------
+-- §1.6. Búsqueda de Anclajes RA cercanos en radio 3D (Módulo 3)
+--       Autor: Azael Charco (Grupo 7)
+--       Calcula distancia 3D (Haversine horizontal + diferencia vertical)
+--       usando únicamente valores numéricos decimales primitivos (sin PostGIS).
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_anclajes_ra_cercanos(
+    p_latitud   NUMERIC,
+    p_longitud  NUMERIC,
+    p_elevacion NUMERIC,
+    p_radio_m   NUMERIC DEFAULT 50
+) RETURNS TABLE(
+    nombre_hito             VARCHAR,
+    nombre_parroquia        VARCHAR,
+    nombre_municipio        VARCHAR,
+    nombre_estado           VARCHAR,
+    estado_operativo        VARCHAR,
+    nro_anclaje             INT,
+    id_recurso_3d           VARCHAR,
+    latitud                 NUMERIC,
+    longitud                NUMERIC,
+    altitud                 NUMERIC,
+    azimut                  NUMERIC,
+    inclinacion             NUMERIC,
+    rotacion                NUMERIC,
+    radio_activacion_m      NUMERIC,
+    escala                  NUMERIC,
+    distancia_horizontal_m  NUMERIC,
+    diferencia_altitud_m    NUMERIC,
+    distancia_3d_m          NUMERIC,
+    dentro_radio_activacion BOOLEAN
+) AS $$
+BEGIN
+    IF p_latitud < -90 OR p_latitud > 90 OR p_longitud < -180 OR p_longitud > 180 THEN
+        RAISE EXCEPTION 'Coordenadas de origen fuera de rango válido (latitud: %, longitud: %)',
+            p_latitud, p_longitud;
+    END IF;
+
+    IF p_radio_m IS NULL OR p_radio_m <= 0 THEN
+        RAISE EXCEPTION 'El radio de búsqueda debe ser mayor a 0 metros';
+    END IF;
+
+    RETURN QUERY
+    WITH distancias AS (
+        SELECT
+            a.nombre_hito,
+            a.nombre_parroquia,
+            a.nombre_municipio,
+            a.nombre_estado,
+            h.estado_operativo,
+            a.nro_anclaje,
+            a.id_recurso_3d,
+            a.latitud,
+            a.longitud,
+            a.altitud,
+            a.azimut,
+            a.inclinacion,
+            a.rotacion,
+            a.radio_activacion_m,
+            a.escala,
+            fn_haversine_distancia_m(p_latitud, p_longitud, a.latitud, a.longitud) AS dist_h,
+            ABS(a.altitud - p_elevacion) AS delta_z
+        FROM anclaje_ra a
+        JOIN hito h
+          ON h.nombre_hito      = a.nombre_hito
+         AND h.nombre_parroquia = a.nombre_parroquia
+         AND h.nombre_municipio = a.nombre_municipio
+         AND h.nombre_estado    = a.nombre_estado
+    ),
+    con_3d AS (
+        SELECT
+            d.*,
+            SQRT(POWER(d.dist_h, 2) + POWER(d.delta_z, 2)) AS dist_3d
+        FROM distancias d
+    )
+    SELECT
+        c.nombre_hito,
+        c.nombre_parroquia,
+        c.nombre_municipio,
+        c.nombre_estado,
+        c.estado_operativo,
+        c.nro_anclaje,
+        c.id_recurso_3d,
+        c.latitud,
+        c.longitud,
+        c.altitud,
+        c.azimut,
+        c.inclinacion,
+        c.rotacion,
+        c.radio_activacion_m,
+        c.escala,
+        ROUND(c.dist_h::NUMERIC, 2)  AS distancia_horizontal_m,
+        ROUND(c.delta_z::NUMERIC, 2) AS diferencia_altitud_m,
+        ROUND(c.dist_3d::NUMERIC, 2) AS distancia_3d_m,
+        (c.dist_3d <= c.radio_activacion_m) AS dentro_radio_activacion
+    FROM con_3d c
+    WHERE c.dist_3d <= p_radio_m
+    ORDER BY c.dist_3d ASC, c.nombre_hito ASC, c.nro_anclaje ASC;
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+
 -- =====================================================================
 -- §5. DIAGNÓSTICO DE INCIDENCIAS
 -- =====================================================================
