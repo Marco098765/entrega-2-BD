@@ -7,6 +7,7 @@ import HitosPage from './pages/HitosPage.jsx';
 import ParadasPage from './pages/ParadasPage.jsx';
 import IncidenciasPage from './pages/IncidenciasPage.jsx';
 import ReporteIncidenciasPage from './pages/ReporteIncidenciasPage.jsx';
+import AnclajesRAPage from './pages/AnclajesRAPage.jsx';
 
 const MODULOS = [
   { id: 'acceso', label: 'Acceso y Actores' },
@@ -155,27 +156,11 @@ export default function App() {
         ) : moduloActivo === 'reporte2' ? (
           <ReporteIncidenciasPage sessionInfo={sessionInfo} />
         ) : moduloActivo === 'anclajes' ? (
-          <div className="card shadow-sm">
-            <div className="card-body">
-              <h2 className="h5 mb-2">Anclajes RA (Módulo 3)</h2>
-              {anclajesHito ? (
-                <p className="mb-2">
-                  Hito seleccionado: <strong>{anclajesHito.nombre_hito}</strong>{' '}
-                  <span className="text-muted small">
-                    ({anclajesHito.nombre_parroquia}, {anclajesHito.nombre_municipio},{' '}
-                    {anclajesHito.nombre_estado})
-                  </span>
-                </p>
-              ) : (
-                <p className="text-muted">
-                  Selecciona un hito desde el formulario W-03 para abrir su gestión de anclajes.
-                </p>
-              )}
-              <p className="text-muted mb-0">
-                Pantalla completa programada para el Sprint 5 (RF-CRUD-05 y cercanía 3D &lt; 50 m).
-              </p>
-            </div>
-          </div>
+          <AnclajesRAPage
+            sessionInfo={sessionInfo}
+            hitoSeleccionado={anclajesHito}
+            onLimpiarHito={() => setAnclajesHito(null)}
+          />
         ) : moduloActivo === 'inicio' ? (
           <div className="row g-4">
             <div className="col-12">
