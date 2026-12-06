@@ -1,116 +1,136 @@
--- ============================================================================
--- procedures.sql
--- Procedimientos almacenados.
--- Aquí van: CREATE PROCEDURE ... (operaciones transaccionales reutilizables).
--- ============================================================================
-
 -- =====================================================================
--- RutasVenezuela — Fase 3 — Procedimientos Almacenados
--- Requiere: DDL v5 (Fase 1) + Funciones/Triggers (Fase 2)
+-- RutasVenezuela — procedures.sql
+-- Procedimientos transaccionales (CRUD, autenticación, operaciones).
+-- Requiere: ddl.sql + constraints.sql + functions.sql + triggers.sql.
+-- Ejecutar como superusuario la primera vez (pgcrypto).
 -- =====================================================================
 
--- Extensión necesaria para hashing bcrypt
+-- pgcrypto necesario para bcrypt (crypt/gen_salt)
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 
 -- =====================================================================
 -- §0. DROP re-ejecutable
 -- =====================================================================
-DROP FUNCTION IF EXISTS sp_autenticar CASCADE;
-DROP FUNCTION IF EXISTS sp_cambiar_contrasena CASCADE;
-DROP FUNCTION IF EXISTS sp_visitante_registrar CASCADE;
-DROP FUNCTION IF EXISTS sp_guia_registrar CASCADE;
-DROP FUNCTION IF EXISTS sp_comercio_registrar CASCADE;
-DROP FUNCTION IF EXISTS sp_institucion_registrar CASCADE;
-DROP FUNCTION IF EXISTS sp_hito_crear CASCADE;
-DROP FUNCTION IF EXISTS sp_hito_actualizar CASCADE;
-DROP FUNCTION IF EXISTS sp_hito_eliminar CASCADE;
-DROP FUNCTION IF EXISTS sp_categoria_hito_asignar CASCADE;
-DROP FUNCTION IF EXISTS sp_categoria_hito_desasignar CASCADE;
-DROP FUNCTION IF EXISTS sp_horario_visita_agregar CASCADE;
-DROP FUNCTION IF EXISTS sp_horario_visita_eliminar CASCADE;
-DROP FUNCTION IF EXISTS sp_anclaje_ra_crear CASCADE;
-DROP FUNCTION IF EXISTS sp_anclaje_ra_eliminar CASCADE;
-DROP FUNCTION IF EXISTS sp_parada_crear CASCADE;
-DROP FUNCTION IF EXISTS sp_parada_actualizar CASCADE;
-DROP FUNCTION IF EXISTS sp_parada_eliminar CASCADE;
-DROP FUNCTION IF EXISTS sp_ruta_fija_crear CASCADE;
-DROP FUNCTION IF EXISTS sp_ruta_fija_actualizar CASCADE;
-DROP FUNCTION IF EXISTS sp_ruta_fija_eliminar CASCADE;
-DROP FUNCTION IF EXISTS sp_ruta_dinamica_crear CASCADE;
-DROP FUNCTION IF EXISTS sp_ruta_dinamica_actualizar CASCADE;
-DROP FUNCTION IF EXISTS sp_ruta_dinamica_eliminar CASCADE;
-DROP FUNCTION IF EXISTS sp_paso_ruta_agregar CASCADE;
-DROP FUNCTION IF EXISTS sp_paso_ruta_actualizar CASCADE;
-DROP FUNCTION IF EXISTS sp_paso_ruta_eliminar CASCADE;
-DROP FUNCTION IF EXISTS sp_guia_adscribir_ruta CASCADE;
-DROP FUNCTION IF EXISTS sp_guia_desadscribir_ruta CASCADE;
-DROP FUNCTION IF EXISTS sp_experiencia_crear CASCADE;
-DROP FUNCTION IF EXISTS sp_experiencia_actualizar CASCADE;
-DROP FUNCTION IF EXISTS sp_experiencia_eliminar CASCADE;
-DROP FUNCTION IF EXISTS sp_credencial_adquirir CASCADE;
-DROP FUNCTION IF EXISTS sp_credencial_canjear CASCADE;
-DROP FUNCTION IF EXISTS sp_credencial_cancelar CASCADE;
-DROP FUNCTION IF EXISTS sp_credencial_vencer_expiradas CASCADE;
-DROP FUNCTION IF EXISTS sp_recorrido_iniciar CASCADE;
-DROP FUNCTION IF EXISTS sp_recorrido_finalizar CASCADE;
-DROP FUNCTION IF EXISTS sp_visita_hito_registrar CASCADE;
-DROP FUNCTION IF EXISTS sp_incidencia_reportar CASCADE;
-DROP FUNCTION IF EXISTS sp_incidencia_confirmar CASCADE;
-DROP FUNCTION IF EXISTS sp_incidencia_prorroga_registrar CASCADE;
-DROP FUNCTION IF EXISTS sp_incidencia_cerrar CASCADE;
-DROP FUNCTION IF EXISTS sp_incidencia_rechazar CASCADE;
-DROP FUNCTION IF EXISTS sp_evaluacion_registrar CASCADE;
-DROP FUNCTION IF EXISTS sp_billetera_movimiento_registrar CASCADE;
-DROP FUNCTION IF EXISTS sp_visitante_acreditar_nivel CASCADE;
-DROP FUNCTION IF EXISTS fn_hito_listar CASCADE;
-DROP FUNCTION IF EXISTS fn_incidencia_listar CASCADE;
-DROP FUNCTION IF EXISTS fn_ruta_listar CASCADE;
-DROP FUNCTION IF EXISTS fn_credencial_listar CASCADE;
-DROP FUNCTION IF EXISTS fn_evaluacion_listar CASCADE;
-DROP FUNCTION IF EXISTS fn_experiencia_listar CASCADE;
-DROP FUNCTION IF EXISTS sp_reporte_afluencia CASCADE;
-DROP FUNCTION IF EXISTS sp_reporte_incidencias CASCADE;
-DROP FUNCTION IF EXISTS sp_reporte_calidad CASCADE;
+DROP FUNCTION IF EXISTS sp_autenticar(VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_cambiar_contrasena(INT, VARCHAR, VARCHAR) CASCADE;
+
+DROP FUNCTION IF EXISTS sp_visitante_registrar(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_visitante_actualizar(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_visitante_eliminar(VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_guia_registrar(VARCHAR, VARCHAR, VARCHAR, INT, NUMERIC, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_guia_actualizar(VARCHAR, VARCHAR, VARCHAR, INT, NUMERIC, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_guia_eliminar(VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_comercio_registrar(VARCHAR, VARCHAR, VARCHAR, INT, VARCHAR, VARCHAR, NUMERIC, NUMERIC, NUMERIC, VARCHAR, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_comercio_actualizar(VARCHAR, VARCHAR, VARCHAR, INT, VARCHAR, VARCHAR, NUMERIC, NUMERIC, NUMERIC, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_comercio_eliminar(VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_institucion_registrar(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_institucion_actualizar(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_institucion_eliminar(VARCHAR) CASCADE;
+
+DROP FUNCTION IF EXISTS sp_hito_crear(VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, VARCHAR, BOOLEAN, VARCHAR, NUMERIC, NUMERIC, NUMERIC) CASCADE;
+DROP FUNCTION IF EXISTS sp_hito_actualizar(VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, VARCHAR, BOOLEAN, VARCHAR, NUMERIC, NUMERIC, NUMERIC) CASCADE;
+DROP FUNCTION IF EXISTS sp_hito_eliminar(VARCHAR, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_categoria_hito_crear(VARCHAR, TEXT) CASCADE;
+DROP FUNCTION IF EXISTS sp_categoria_hito_actualizar(VARCHAR, TEXT) CASCADE;
+DROP FUNCTION IF EXISTS sp_categoria_hito_eliminar(VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_hito_categoria_asignar(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_hito_categoria_desasignar(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_horario_visita_agregar(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TIME, TIME) CASCADE;
+DROP FUNCTION IF EXISTS sp_horario_visita_eliminar(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TIME) CASCADE;
+DROP FUNCTION IF EXISTS sp_anclaje_ra_crear(VARCHAR, VARCHAR, VARCHAR, VARCHAR, INT, NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC, VARCHAR, NUMERIC, NUMERIC) CASCADE;
+DROP FUNCTION IF EXISTS sp_anclaje_ra_eliminar(VARCHAR, VARCHAR, VARCHAR, VARCHAR, INT) CASCADE;
+
+DROP FUNCTION IF EXISTS sp_via_crear(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_via_actualizar_estado(VARCHAR, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_via_eliminar(VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_tramo_via_crear(VARCHAR, VARCHAR, VARCHAR, INT, NUMERIC, VARCHAR, BOOLEAN, NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_tramo_via_eliminar(VARCHAR, VARCHAR, VARCHAR, INT) CASCADE;
+DROP FUNCTION IF EXISTS sp_tramo_via_modo_agregar(VARCHAR, VARCHAR, VARCHAR, INT, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_tramo_via_modo_eliminar(VARCHAR, VARCHAR, VARCHAR, INT, VARCHAR) CASCADE;
+
+DROP FUNCTION IF EXISTS sp_parada_crear(VARCHAR, VARCHAR, VARCHAR, NUMERIC, VARCHAR, VARCHAR, INT, INT, NUMERIC, NUMERIC, NUMERIC, TIME, TIME, BOOLEAN, BOOLEAN, BOOLEAN, BOOLEAN, BOOLEAN, BOOLEAN) CASCADE;
+DROP FUNCTION IF EXISTS sp_parada_actualizar(VARCHAR, VARCHAR, VARCHAR, NUMERIC, VARCHAR, VARCHAR, INT, INT, NUMERIC, NUMERIC, NUMERIC, TIME, TIME, BOOLEAN, BOOLEAN, BOOLEAN, BOOLEAN, BOOLEAN, BOOLEAN) CASCADE;
+DROP FUNCTION IF EXISTS sp_parada_eliminar(VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_parada_via_agregar(VARCHAR, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_parada_hito_agregar(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+
+DROP FUNCTION IF EXISTS sp_ruta_fija_crear(VARCHAR, VARCHAR, VARCHAR, TEXT, TIME, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_ruta_fija_actualizar(VARCHAR, VARCHAR, VARCHAR, TEXT, TIME, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_ruta_fija_eliminar(VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_ruta_dinamica_crear(VARCHAR, VARCHAR, VARCHAR, TEXT, TIME, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_ruta_dinamica_actualizar(VARCHAR, VARCHAR, VARCHAR, TEXT, TIME, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_ruta_dinamica_eliminar(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_paso_ruta_agregar(VARCHAR, VARCHAR, VARCHAR, INT, VARCHAR, INT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_paso_ruta_actualizar(VARCHAR, VARCHAR, VARCHAR, INT, VARCHAR, INT) CASCADE;
+DROP FUNCTION IF EXISTS sp_paso_ruta_eliminar(VARCHAR, VARCHAR, VARCHAR, INT) CASCADE;
+DROP FUNCTION IF EXISTS sp_paso_ruta_tramo_agregar(VARCHAR, VARCHAR, VARCHAR, INT, VARCHAR, VARCHAR, VARCHAR, INT, INT) CASCADE;
+DROP FUNCTION IF EXISTS sp_guia_ruta_adscribir(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_guia_ruta_desadscribir(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+
+DROP FUNCTION IF EXISTS sp_experiencia_crear(VARCHAR, DATE, TEXT, NUMERIC, INT, NUMERIC, DATE, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_experiencia_actualizar(VARCHAR, DATE, TEXT, NUMERIC, INT, NUMERIC, DATE) CASCADE;
+DROP FUNCTION IF EXISTS sp_experiencia_eliminar(VARCHAR, DATE) CASCADE;
+DROP FUNCTION IF EXISTS sp_experiencia_hito_agregar(VARCHAR, DATE, VARCHAR, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_experiencia_servicio_agregar(VARCHAR, DATE, VARCHAR) CASCADE;
+
+DROP FUNCTION IF EXISTS sp_credencial_adquirir(VARCHAR, VARCHAR, TIMESTAMP, NUMERIC, INT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, INT) CASCADE;
+DROP FUNCTION IF EXISTS sp_credencial_canjear(VARCHAR, INT) CASCADE;
+DROP FUNCTION IF EXISTS sp_credencial_cancelar(VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_credencial_vencer_expiradas() CASCADE;
+
+DROP FUNCTION IF EXISTS sp_recorrido_iniciar(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_recorrido_finalizar(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TIMESTAMP) CASCADE;
+DROP FUNCTION IF EXISTS sp_visita_hito_registrar(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, BOOLEAN) CASCADE;
+
+DROP FUNCTION IF EXISTS sp_incidencia_reportar(INT, DATE, TEXT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, INT) CASCADE;
+DROP FUNCTION IF EXISTS sp_incidencia_confirmar(INT, VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_incidencia_prorroga_registrar(INT, DATE, TEXT) CASCADE;
+DROP FUNCTION IF EXISTS sp_incidencia_cerrar(INT, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_incidencia_rechazar(INT, VARCHAR) CASCADE;
+
+DROP FUNCTION IF EXISTS sp_evaluacion_registrar(VARCHAR, VARCHAR, SMALLINT, SMALLINT, TEXT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR) CASCADE;
+
+DROP FUNCTION IF EXISTS sp_billetera_movimiento_registrar(VARCHAR, VARCHAR, NUMERIC, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_visitante_acreditar_puntos(VARCHAR, VARCHAR, INT) CASCADE;
+DROP FUNCTION IF EXISTS sp_visitante_acreditar_nivel(VARCHAR, VARCHAR) CASCADE;
+DROP FUNCTION IF EXISTS sp_visitante_otorgar_insignia(VARCHAR, VARCHAR, VARCHAR) CASCADE;
 
 
 -- =====================================================================
--- §1. SEGURIDAD Y AUTENTICACIÓN
+-- §1. AUTENTICACIÓN
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
--- §1.1. Autenticar con identificador (cédula/RTN/RIF) + contraseña
---       Devuelve id_cuenta, tipo_miembro y datos básicos.
+-- §1.1. Autenticar por identificador (cédula, RTN, RIF) + contraseña
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_autenticar(
     p_identificador VARCHAR,
     p_contrasena    VARCHAR
 ) RETURNS TABLE(
-    id_cuenta     INT,
-    tipo_miembro  VARCHAR,
+    id_cuenta      INT,
+    tipo_miembro   VARCHAR,
     nombre_visible VARCHAR
 ) AS $$
 DECLARE
     v_id_cuenta INT;
 BEGIN
-    -- Buscar la cuenta por cualquiera de los identificadores posibles
     SELECT c.id_cuenta INTO v_id_cuenta
     FROM cuenta c
     LEFT JOIN visitante   v  ON v.id_cuenta  = c.id_cuenta
     LEFT JOIN guia        g  ON g.id_cuenta  = c.id_cuenta
     LEFT JOIN comercio    co ON co.id_cuenta = c.id_cuenta
     LEFT JOIN institucion i  ON i.id_cuenta  = c.id_cuenta
-    WHERE v.numero_documento   = p_identificador
-       OR g.nro_rtn            = p_identificador
-       OR co.rif               = p_identificador
-       OR i.rif_institucional  = p_identificador
+    WHERE v.numero_documento  = p_identificador
+       OR g.nro_rtn           = p_identificador
+       OR co.rif              = p_identificador
+       OR i.rif_institucional = p_identificador
     LIMIT 1;
 
     IF v_id_cuenta IS NULL THEN
         RAISE EXCEPTION 'Credenciales inválidas';
     END IF;
 
-    -- Verificar contraseña con bcrypt
     IF NOT EXISTS (
         SELECT 1 FROM cuenta
         WHERE id_cuenta = v_id_cuenta
@@ -120,26 +140,26 @@ BEGIN
     END IF;
 
     RETURN QUERY
-    SELECT
-        c.id_cuenta,
-        c.tipo_miembro,
+    SELECT c.id_cuenta, c.tipo_miembro,
         COALESCE(
             (SELECT v.nombres || ' ' || v.apellidos FROM visitante v WHERE v.id_cuenta = c.id_cuenta),
-            (SELECT g.nro_rtn FROM guia g WHERE g.id_cuenta = c.id_cuenta),
-            (SELECT co.razon_social FROM comercio co WHERE co.id_cuenta = c.id_cuenta),
+            (SELECT g.nro_rtn              FROM guia g       WHERE g.id_cuenta = c.id_cuenta),
+            (SELECT co.razon_social        FROM comercio co  WHERE co.id_cuenta = c.id_cuenta),
             (SELECT i.denominacion_oficial FROM institucion i WHERE i.id_cuenta = c.id_cuenta)
-        )::VARCHAR AS nombre_visible
+        )::VARCHAR
     FROM cuenta c
     WHERE c.id_cuenta = v_id_cuenta;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql STABLE
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
 -- ---------------------------------------------------------------------
--- §1.2. Cambiar contraseña verificando la actual (RF-CRUD-21)
+-- §1.2. Cambio de contraseña verificando la actual (RF-CRUD-21)
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_cambiar_contrasena(
-    p_id_cuenta     INT,
+    p_id_cuenta         INT,
     p_contrasena_actual VARCHAR,
     p_contrasena_nueva  VARCHAR
 ) RETURNS BOOLEAN AS $$
@@ -162,26 +182,28 @@ BEGIN
 
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
 -- =====================================================================
--- §2. REGISTRO ATÓMICO DE ACTORES (cuenta + subtipo en una sola tx)
+-- §2. CRUD DE ACTORES (registro atómico cuenta + subtipo + prestador)
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
--- §2.1. Registrar visitante (RF-CRUD-22)
+-- §2.1. VISITANTE (RF-CRUD-22)
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_visitante_registrar(
-    p_tipo_documento     VARCHAR,
-    p_numero_documento   VARCHAR,
-    p_nombres            VARCHAR,
-    p_apellidos          VARCHAR,
-    p_pais_origen        VARCHAR,
-    p_idioma_nativo      VARCHAR,
+    p_tipo_documento      VARCHAR,
+    p_numero_documento    VARCHAR,
+    p_nombres             VARCHAR,
+    p_apellidos           VARCHAR,
+    p_pais_origen         VARCHAR,
+    p_idioma_nativo       VARCHAR,
     p_telefono_emergencia VARCHAR,
-    p_grupo_sanguineo    VARCHAR,
-    p_contrasena         VARCHAR
+    p_grupo_sanguineo     VARCHAR,
+    p_contrasena          VARCHAR
 ) RETURNS INT AS $$
 DECLARE
     v_id_cuenta INT;
@@ -202,11 +224,78 @@ BEGIN
 
     RETURN v_id_cuenta;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_visitante_actualizar(
+    p_tipo_documento      VARCHAR,
+    p_numero_documento    VARCHAR,
+    p_nombres             VARCHAR,
+    p_apellidos           VARCHAR,
+    p_pais_origen         VARCHAR,
+    p_idioma_nativo       VARCHAR,
+    p_telefono_emergencia VARCHAR,
+    p_grupo_sanguineo     VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    UPDATE visitante
+       SET nombres             = p_nombres,
+           apellidos           = p_apellidos,
+           pais_origen         = p_pais_origen,
+           idioma_nativo       = p_idioma_nativo,
+           telefono_emergencia = p_telefono_emergencia,
+           grupo_sanguineo     = p_grupo_sanguineo
+     WHERE tipo_documento   = p_tipo_documento
+       AND numero_documento = p_numero_documento;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Visitante %-% no encontrado',
+            p_tipo_documento, p_numero_documento;
+    END IF;
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_visitante_eliminar(
+    p_tipo_documento   VARCHAR,
+    p_numero_documento VARCHAR
+) RETURNS BOOLEAN AS $$
+DECLARE
+    v_id_cuenta INT;
+BEGIN
+    SELECT id_cuenta INTO v_id_cuenta
+    FROM visitante
+    WHERE tipo_documento = p_tipo_documento
+      AND numero_documento = p_numero_documento;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Visitante no encontrado';
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM incidencia WHERE id_cuenta_genera = v_id_cuenta) THEN
+        RAISE EXCEPTION
+            'No se puede eliminar el visitante: tiene incidencias asociadas';
+    END IF;
+
+    DELETE FROM visitante
+    WHERE tipo_documento = p_tipo_documento AND numero_documento = p_numero_documento;
+
+    DELETE FROM cuenta WHERE id_cuenta = v_id_cuenta;
+
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
 -- ---------------------------------------------------------------------
--- §2.2. Registrar guía (RF-CRUD-23)
+-- §2.2. GUÍA (RF-CRUD-23)
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_guia_registrar(
     p_nro_rtn              VARCHAR,
@@ -240,11 +329,71 @@ BEGIN
 
     RETURN v_id_cuenta;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_guia_actualizar(
+    p_nro_rtn              VARCHAR,
+    p_codigo_licencia      VARCHAR,
+    p_acreditacion_oficial VARCHAR,
+    p_anios_trayectoria    INT,
+    p_tarifa_horaria       NUMERIC,
+    p_zona_geografica      VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    UPDATE guia
+       SET acreditacion_oficial     = p_acreditacion_oficial,
+           anios_trayectoria        = p_anios_trayectoria,
+           tarifa_horaria           = p_tarifa_horaria,
+           zona_geografica_asignada = p_zona_geografica
+     WHERE nro_rtn = p_nro_rtn AND codigo_licencia = p_codigo_licencia;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Guía %-% no encontrado', p_nro_rtn, p_codigo_licencia;
+    END IF;
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_guia_eliminar(
+    p_nro_rtn         VARCHAR,
+    p_codigo_licencia VARCHAR
+) RETURNS BOOLEAN AS $$
+DECLARE
+    v_id_cuenta    INT;
+    v_id_prestador INT;
+BEGIN
+    SELECT id_cuenta, id_prestador INTO v_id_cuenta, v_id_prestador
+    FROM guia
+    WHERE nro_rtn = p_nro_rtn AND codigo_licencia = p_codigo_licencia;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Guía no encontrado';
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM incidencia WHERE id_cuenta_genera = v_id_cuenta) THEN
+        RAISE EXCEPTION 'No se puede eliminar el guía: tiene incidencias asociadas';
+    END IF;
+
+    DELETE FROM guia
+    WHERE nro_rtn = p_nro_rtn AND codigo_licencia = p_codigo_licencia;
+    DELETE FROM prestador WHERE id_prestador = v_id_prestador;
+    DELETE FROM cuenta    WHERE id_cuenta    = v_id_cuenta;
+
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
 -- ---------------------------------------------------------------------
--- §2.3. Registrar comercio (RF-CRUD-24)
+-- §2.3. COMERCIO (RF-CRUD-24)
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_comercio_registrar(
     p_rif                   VARCHAR,
@@ -288,11 +437,76 @@ BEGIN
 
     RETURN v_id_cuenta;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_comercio_actualizar(
+    p_rif                   VARCHAR,
+    p_razon_social          VARCHAR,
+    p_categoria_comercial   VARCHAR,
+    p_aforo                 INT,
+    p_nro_permiso_sanitario VARCHAR,
+    p_cuenta_bancaria       VARCHAR,
+    p_latitud               NUMERIC,
+    p_longitud              NUMERIC,
+    p_elevacion             NUMERIC,
+    p_nombre_parroquia      VARCHAR,
+    p_nombre_municipio      VARCHAR,
+    p_nombre_estado         VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    UPDATE comercio
+       SET razon_social          = p_razon_social,
+           categoria_comercial   = p_categoria_comercial,
+           aforo                 = p_aforo,
+           nro_permiso_sanitario = p_nro_permiso_sanitario,
+           cuenta_bancaria       = p_cuenta_bancaria,
+           latitud               = p_latitud,
+           longitud              = p_longitud,
+           elevacion             = p_elevacion,
+           nombre_parroquia      = p_nombre_parroquia,
+           nombre_municipio      = p_nombre_municipio,
+           nombre_estado         = p_nombre_estado
+     WHERE rif = p_rif;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Comercio % no encontrado', p_rif;
+    END IF;
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_comercio_eliminar(p_rif VARCHAR)
+RETURNS BOOLEAN AS $$
+DECLARE
+    v_id_cuenta    INT;
+    v_id_prestador INT;
+BEGIN
+    SELECT id_cuenta, id_prestador INTO v_id_cuenta, v_id_prestador
+    FROM comercio WHERE rif = p_rif;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Comercio % no encontrado', p_rif;
+    END IF;
+
+    DELETE FROM comercio   WHERE rif          = p_rif;
+    DELETE FROM prestador  WHERE id_prestador = v_id_prestador;
+    DELETE FROM cuenta     WHERE id_cuenta    = v_id_cuenta;
+
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
 -- ---------------------------------------------------------------------
--- §2.4. Registrar institución (RF-CRUD-25)
+-- §2.4. INSTITUCIÓN (RF-CRUD-25)
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_institucion_registrar(
     p_rif_institucional    VARCHAR,
@@ -319,29 +533,78 @@ BEGIN
 
     RETURN v_id_cuenta;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_institucion_actualizar(
+    p_rif_institucional    VARCHAR,
+    p_denominacion_oficial VARCHAR,
+    p_nivel_territorial    VARCHAR,
+    p_funcionario_enlace   VARCHAR,
+    p_decreto_adscripcion  VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    UPDATE institucion
+       SET denominacion_oficial = p_denominacion_oficial,
+           nivel_territorial    = p_nivel_territorial,
+           funcionario_enlace   = p_funcionario_enlace,
+           decreto_adscripcion  = p_decreto_adscripcion
+     WHERE rif_institucional = p_rif_institucional;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Institución % no encontrada', p_rif_institucional;
+    END IF;
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_institucion_eliminar(p_rif_institucional VARCHAR)
+RETURNS BOOLEAN AS $$
+DECLARE
+    v_id_cuenta INT;
+BEGIN
+    SELECT id_cuenta INTO v_id_cuenta
+    FROM institucion WHERE rif_institucional = p_rif_institucional;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Institución % no encontrada', p_rif_institucional;
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM incidencia WHERE id_cuenta_genera = v_id_cuenta) THEN
+        RAISE EXCEPTION 'No se puede eliminar la institución: tiene incidencias asociadas';
+    END IF;
+
+    DELETE FROM institucion WHERE rif_institucional = p_rif_institucional;
+    DELETE FROM cuenta      WHERE id_cuenta         = v_id_cuenta;
+
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
 -- =====================================================================
 -- §3. CRUD DE HITOS Y CATÁLOGO
 -- =====================================================================
 
--- ---------------------------------------------------------------------
--- §3.1. Crear hito (RF-CRUD-01, 02). Si libre_acceso=FALSE, el caller
---       debe agregar horarios en la misma transacción.
--- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_hito_crear(
-    p_nombre_hito        VARCHAR,
-    p_nombre_parroquia   VARCHAR,
-    p_nombre_municipio   VARCHAR,
-    p_nombre_estado      VARCHAR,
-    p_descripcion        TEXT,
-    p_estado_operativo   VARCHAR,
-    p_libre_acceso       BOOLEAN,
+    p_nombre_hito         VARCHAR,
+    p_nombre_parroquia    VARCHAR,
+    p_nombre_municipio    VARCHAR,
+    p_nombre_estado       VARCHAR,
+    p_descripcion         TEXT,
+    p_estado_operativo    VARCHAR,
+    p_libre_acceso        BOOLEAN,
     p_estado_conservacion VARCHAR,
-    p_latitud            NUMERIC,
-    p_longitud           NUMERIC,
-    p_elevacion          NUMERIC
+    p_latitud             NUMERIC,
+    p_longitud            NUMERIC,
+    p_elevacion           NUMERIC
 ) RETURNS BOOLEAN AS $$
 BEGIN
     INSERT INTO hito (
@@ -355,34 +618,33 @@ BEGIN
     );
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
--- ---------------------------------------------------------------------
--- §3.2. Actualizar hito
--- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_hito_actualizar(
-    p_nombre_hito        VARCHAR,
-    p_nombre_parroquia   VARCHAR,
-    p_nombre_municipio   VARCHAR,
-    p_nombre_estado      VARCHAR,
-    p_descripcion        TEXT,
-    p_estado_operativo   VARCHAR,
-    p_libre_acceso       BOOLEAN,
+    p_nombre_hito         VARCHAR,
+    p_nombre_parroquia    VARCHAR,
+    p_nombre_municipio    VARCHAR,
+    p_nombre_estado       VARCHAR,
+    p_descripcion         TEXT,
+    p_estado_operativo    VARCHAR,
+    p_libre_acceso        BOOLEAN,
     p_estado_conservacion VARCHAR,
-    p_latitud            NUMERIC,
-    p_longitud           NUMERIC,
-    p_elevacion          NUMERIC
+    p_latitud             NUMERIC,
+    p_longitud            NUMERIC,
+    p_elevacion           NUMERIC
 ) RETURNS BOOLEAN AS $$
 BEGIN
     UPDATE hito
-       SET descripcion        = p_descripcion,
-           estado_operativo   = p_estado_operativo,
-           libre_acceso       = p_libre_acceso,
+       SET descripcion         = p_descripcion,
+           estado_operativo    = p_estado_operativo,
+           libre_acceso        = p_libre_acceso,
            estado_conservacion = p_estado_conservacion,
-           latitud            = p_latitud,
-           longitud           = p_longitud,
-           elevacion          = p_elevacion
+           latitud             = p_latitud,
+           longitud            = p_longitud,
+           elevacion           = p_elevacion
      WHERE nombre_hito      = p_nombre_hito
        AND nombre_parroquia = p_nombre_parroquia
        AND nombre_municipio = p_nombre_municipio
@@ -393,12 +655,11 @@ BEGIN
     END IF;
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
--- ---------------------------------------------------------------------
--- §3.3. Eliminar hito
--- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_hito_eliminar(
     p_nombre_hito      VARCHAR,
     p_nombre_parroquia VARCHAR,
@@ -417,13 +678,58 @@ BEGIN
     END IF;
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
--- ---------------------------------------------------------------------
--- §3.4. Asignar / desasignar categoría (RF-CRUD-04)
--- ---------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION sp_categoria_hito_asignar(
+CREATE OR REPLACE FUNCTION sp_categoria_hito_crear(
+    p_nombre_categoria VARCHAR,
+    p_descripcion      TEXT
+) RETURNS BOOLEAN AS $$
+BEGIN
+    INSERT INTO categoria_hito (nombre_categoria, descripcion)
+    VALUES (p_nombre_categoria, p_descripcion);
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_categoria_hito_actualizar(
+    p_nombre_categoria VARCHAR,
+    p_descripcion      TEXT
+) RETURNS BOOLEAN AS $$
+BEGIN
+    UPDATE categoria_hito
+       SET descripcion = p_descripcion
+     WHERE nombre_categoria = p_nombre_categoria;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Categoría % no encontrada', p_nombre_categoria;
+    END IF;
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_categoria_hito_eliminar(p_nombre_categoria VARCHAR)
+RETURNS BOOLEAN AS $$
+BEGIN
+    DELETE FROM categoria_hito WHERE nombre_categoria = p_nombre_categoria;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Categoría % no encontrada', p_nombre_categoria;
+    END IF;
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_hito_categoria_asignar(
     p_nombre_hito      VARCHAR,
     p_nombre_parroquia VARCHAR,
     p_nombre_municipio VARCHAR,
@@ -438,9 +744,12 @@ BEGIN
     );
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
-CREATE OR REPLACE FUNCTION sp_categoria_hito_desasignar(
+
+CREATE OR REPLACE FUNCTION sp_hito_categoria_desasignar(
     p_nombre_hito      VARCHAR,
     p_nombre_parroquia VARCHAR,
     p_nombre_municipio VARCHAR,
@@ -454,18 +763,16 @@ BEGIN
        AND nombre_municipio = p_nombre_municipio
        AND nombre_estado    = p_nombre_estado
        AND nombre_categoria = p_nombre_categoria;
-
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Relación hito-categoría no encontrada';
     END IF;
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
--- ---------------------------------------------------------------------
--- §3.5. Horarios de visita (RF-CRUD-03)
--- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_horario_visita_agregar(
     p_nombre_hito      VARCHAR,
     p_nombre_parroquia VARCHAR,
@@ -485,7 +792,10 @@ BEGIN
     );
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
 
 CREATE OR REPLACE FUNCTION sp_horario_visita_eliminar(
     p_nombre_hito      VARCHAR,
@@ -503,18 +813,16 @@ BEGIN
        AND nombre_estado    = p_nombre_estado
        AND dia_semana       = p_dia_semana
        AND hora_apertura    = p_hora_apertura;
-
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Horario no encontrado';
     END IF;
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
--- ---------------------------------------------------------------------
--- §3.6. Anclajes RA (RF-CRUD-05)
--- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_anclaje_ra_crear(
     p_nombre_hito      VARCHAR,
     p_nombre_parroquia VARCHAR,
@@ -545,7 +853,10 @@ BEGIN
     );
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
 
 CREATE OR REPLACE FUNCTION sp_anclaje_ra_eliminar(
     p_nombre_hito      VARCHAR,
@@ -566,24 +877,348 @@ BEGIN
     END IF;
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
 -- =====================================================================
--- §4. CRUD DE RUTAS Y VÍAS
+-- §4. CRUD DE VÍAS Y TRAMOS
 -- =====================================================================
 
--- ---------------------------------------------------------------------
--- §4.1. Crear ruta fija (RF-CRUD-08)
--- ---------------------------------------------------------------------
+-- NOTA: sp_via_crear debe ir acompañado de al menos un tramo con
+-- nro_tramo=1 (regla R-J). El llamador debe invocar ambos en la misma
+-- transacción.
+
+CREATE OR REPLACE FUNCTION sp_via_crear(
+    p_nombre_via       VARCHAR,
+    p_nombre_municipio VARCHAR,
+    p_nombre_estado    VARCHAR,
+    p_tipo_via         VARCHAR,
+    p_estado_operativo VARCHAR DEFAULT 'operativa'
+) RETURNS BOOLEAN AS $$
+BEGIN
+    INSERT INTO via (nombre_via, nombre_municipio, nombre_estado,
+                     tipo_via, estado_operativo)
+    VALUES (p_nombre_via, p_nombre_municipio, p_nombre_estado,
+            p_tipo_via, p_estado_operativo);
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_via_actualizar_estado(
+    p_nombre_via       VARCHAR,
+    p_nombre_municipio VARCHAR,
+    p_nombre_estado    VARCHAR,
+    p_estado_operativo VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    UPDATE via
+       SET estado_operativo = p_estado_operativo
+     WHERE nombre_via       = p_nombre_via
+       AND nombre_municipio = p_nombre_municipio
+       AND nombre_estado    = p_nombre_estado;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Vía % no encontrada', p_nombre_via;
+    END IF;
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_via_eliminar(
+    p_nombre_via       VARCHAR,
+    p_nombre_municipio VARCHAR,
+    p_nombre_estado    VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    DELETE FROM via
+     WHERE nombre_via       = p_nombre_via
+       AND nombre_municipio = p_nombre_municipio
+       AND nombre_estado    = p_nombre_estado;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Vía % no encontrada', p_nombre_via;
+    END IF;
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_tramo_via_crear(
+    p_nombre_via               VARCHAR,
+    p_nombre_municipio_via     VARCHAR,
+    p_nombre_estado_via        VARCHAR,
+    p_nro_tramo                INT,
+    p_longitud_m               NUMERIC,
+    p_condicion_terreno        VARCHAR,
+    p_tiene_escalinata         BOOLEAN,
+    p_origen_latitud           NUMERIC,
+    p_origen_longitud          NUMERIC,
+    p_origen_elevacion         NUMERIC,
+    p_destino_latitud          NUMERIC,
+    p_destino_longitud         NUMERIC,
+    p_destino_elevacion        NUMERIC,
+    p_nombre_parroquia         VARCHAR,
+    p_nombre_municipio_parroquia VARCHAR,
+    p_nombre_estado_parroquia  VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    INSERT INTO tramo_via (
+        nombre_via, nombre_municipio_via, nombre_estado_via, nro_tramo,
+        longitud_m, condicion_terreno, tiene_escalinata,
+        origen_latitud, origen_longitud, origen_elevacion,
+        destino_latitud, destino_longitud, destino_elevacion,
+        nombre_parroquia, nombre_municipio_parroquia, nombre_estado_parroquia
+    ) VALUES (
+        p_nombre_via, p_nombre_municipio_via, p_nombre_estado_via, p_nro_tramo,
+        p_longitud_m, p_condicion_terreno, p_tiene_escalinata,
+        p_origen_latitud, p_origen_longitud, p_origen_elevacion,
+        p_destino_latitud, p_destino_longitud, p_destino_elevacion,
+        p_nombre_parroquia, p_nombre_municipio_parroquia, p_nombre_estado_parroquia
+    );
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_tramo_via_eliminar(
+    p_nombre_via           VARCHAR,
+    p_nombre_municipio_via VARCHAR,
+    p_nombre_estado_via    VARCHAR,
+    p_nro_tramo            INT
+) RETURNS BOOLEAN AS $$
+BEGIN
+    DELETE FROM tramo_via
+     WHERE nombre_via           = p_nombre_via
+       AND nombre_municipio_via = p_nombre_municipio_via
+       AND nombre_estado_via    = p_nombre_estado_via
+       AND nro_tramo            = p_nro_tramo;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Tramo % de la vía % no encontrado', p_nro_tramo, p_nombre_via;
+    END IF;
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_tramo_via_modo_agregar(
+    p_nombre_via           VARCHAR,
+    p_nombre_municipio_via VARCHAR,
+    p_nombre_estado_via    VARCHAR,
+    p_nro_tramo            INT,
+    p_modo_permitido       VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    INSERT INTO tramo_via_modo (
+        nombre_via, nombre_municipio_via, nombre_estado_via, nro_tramo, modo_permitido
+    ) VALUES (
+        p_nombre_via, p_nombre_municipio_via, p_nombre_estado_via, p_nro_tramo, p_modo_permitido
+    );
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_tramo_via_modo_eliminar(
+    p_nombre_via           VARCHAR,
+    p_nombre_municipio_via VARCHAR,
+    p_nombre_estado_via    VARCHAR,
+    p_nro_tramo            INT,
+    p_modo_permitido       VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    DELETE FROM tramo_via_modo
+     WHERE nombre_via           = p_nombre_via
+       AND nombre_municipio_via = p_nombre_municipio_via
+       AND nombre_estado_via    = p_nombre_estado_via
+       AND nro_tramo            = p_nro_tramo
+       AND modo_permitido       = p_modo_permitido;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Modo % no encontrado para el tramo %', p_modo_permitido, p_nro_tramo;
+    END IF;
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+-- =====================================================================
+-- §5. CRUD DE PARADAS DE TRANSPORTE
+-- =====================================================================
+
+CREATE OR REPLACE FUNCTION sp_parada_crear(
+    p_cod_terminal              VARCHAR,
+    p_nombre                    VARCHAR,
+    p_modalidad                 VARCHAR,
+    p_tarifa_basica             NUMERIC,
+    p_nivel_accesibilidad       VARCHAR,
+    p_estado_disponibilidad     VARCHAR,
+    p_frecuencia_paso_min       INT,
+    p_aforo_maximo              INT,
+    p_latitud                   NUMERIC,
+    p_longitud                  NUMERIC,
+    p_elevacion                 NUMERIC,
+    p_hora_apertura             TIME,
+    p_hora_cierre               TIME,
+    p_tiene_techo               BOOLEAN,
+    p_tiene_iluminacion         BOOLEAN,
+    p_tiene_taquilla            BOOLEAN,
+    p_tiene_vigilancia          BOOLEAN,
+    p_tiene_estacionamiento     BOOLEAN,
+    p_tiene_resguardo_bicicletas BOOLEAN
+) RETURNS BOOLEAN AS $$
+BEGIN
+    INSERT INTO parada_transporte (
+        cod_terminal, nombre, modalidad, tarifa_basica,
+        nivel_accesibilidad, estado_disponibilidad,
+        frecuencia_paso_min, aforo_maximo,
+        latitud, longitud, elevacion,
+        hora_apertura, hora_cierre,
+        tiene_techo, tiene_iluminacion, tiene_taquilla,
+        tiene_vigilancia, tiene_estacionamiento, tiene_resguardo_bicicletas
+    ) VALUES (
+        p_cod_terminal, p_nombre, p_modalidad, p_tarifa_basica,
+        p_nivel_accesibilidad, p_estado_disponibilidad,
+        p_frecuencia_paso_min, p_aforo_maximo,
+        p_latitud, p_longitud, p_elevacion,
+        p_hora_apertura, p_hora_cierre,
+        p_tiene_techo, p_tiene_iluminacion, p_tiene_taquilla,
+        p_tiene_vigilancia, p_tiene_estacionamiento, p_tiene_resguardo_bicicletas
+    );
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_parada_actualizar(
+    p_cod_terminal              VARCHAR,
+    p_nombre                    VARCHAR,
+    p_modalidad                 VARCHAR,
+    p_tarifa_basica             NUMERIC,
+    p_nivel_accesibilidad       VARCHAR,
+    p_estado_disponibilidad     VARCHAR,
+    p_frecuencia_paso_min       INT,
+    p_aforo_maximo              INT,
+    p_latitud                   NUMERIC,
+    p_longitud                  NUMERIC,
+    p_elevacion                 NUMERIC,
+    p_hora_apertura             TIME,
+    p_hora_cierre               TIME,
+    p_tiene_techo               BOOLEAN,
+    p_tiene_iluminacion         BOOLEAN,
+    p_tiene_taquilla            BOOLEAN,
+    p_tiene_vigilancia          BOOLEAN,
+    p_tiene_estacionamiento     BOOLEAN,
+    p_tiene_resguardo_bicicletas BOOLEAN
+) RETURNS BOOLEAN AS $$
+BEGIN
+    UPDATE parada_transporte
+       SET nombre                     = p_nombre,
+           modalidad                  = p_modalidad,
+           tarifa_basica              = p_tarifa_basica,
+           nivel_accesibilidad        = p_nivel_accesibilidad,
+           estado_disponibilidad      = p_estado_disponibilidad,
+           frecuencia_paso_min        = p_frecuencia_paso_min,
+           aforo_maximo               = p_aforo_maximo,
+           latitud                    = p_latitud,
+           longitud                   = p_longitud,
+           elevacion                  = p_elevacion,
+           hora_apertura              = p_hora_apertura,
+           hora_cierre                = p_hora_cierre,
+           tiene_techo                = p_tiene_techo,
+           tiene_iluminacion          = p_tiene_iluminacion,
+           tiene_taquilla             = p_tiene_taquilla,
+           tiene_vigilancia           = p_tiene_vigilancia,
+           tiene_estacionamiento      = p_tiene_estacionamiento,
+           tiene_resguardo_bicicletas = p_tiene_resguardo_bicicletas
+     WHERE cod_terminal = p_cod_terminal;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Parada % no encontrada', p_cod_terminal;
+    END IF;
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_parada_eliminar(p_cod_terminal VARCHAR)
+RETURNS BOOLEAN AS $$
+BEGIN
+    DELETE FROM parada_transporte WHERE cod_terminal = p_cod_terminal;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Parada % no encontrada', p_cod_terminal;
+    END IF;
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_parada_via_agregar(
+    p_cod_terminal     VARCHAR,
+    p_nombre_via       VARCHAR,
+    p_nombre_municipio VARCHAR,
+    p_nombre_estado    VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    INSERT INTO parada_via (cod_terminal, nombre_via, nombre_municipio, nombre_estado)
+    VALUES (p_cod_terminal, p_nombre_via, p_nombre_municipio, p_nombre_estado);
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_parada_hito_agregar(
+    p_cod_terminal     VARCHAR,
+    p_nombre_hito      VARCHAR,
+    p_nombre_parroquia VARCHAR,
+    p_nombre_municipio VARCHAR,
+    p_nombre_estado    VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    INSERT INTO parada_hito (cod_terminal, nombre_hito, nombre_parroquia,
+                             nombre_municipio, nombre_estado)
+    VALUES (p_cod_terminal, p_nombre_hito, p_nombre_parroquia,
+            p_nombre_municipio, p_nombre_estado);
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+-- =====================================================================
+-- §6. CRUD DE RUTAS
+-- =====================================================================
+
 CREATE OR REPLACE FUNCTION sp_ruta_fija_crear(
-    p_nombre_ruta        VARCHAR,
-    p_nombre_municipio   VARCHAR,
-    p_nombre_estado      VARCHAR,
-    p_descripcion        TEXT,
-    p_mejor_horario      TIME,
-    p_nivel_dificultad   VARCHAR,
-    p_rif_institucion    VARCHAR
+    p_nombre_ruta      VARCHAR,
+    p_nombre_municipio VARCHAR,
+    p_nombre_estado    VARCHAR,
+    p_descripcion      TEXT,
+    p_mejor_horario    TIME,
+    p_nivel_dificultad VARCHAR,
+    p_rif_institucion  VARCHAR
 ) RETURNS BOOLEAN AS $$
 BEGIN
     INSERT INTO ruta (nombre_ruta, nombre_municipio, nombre_estado,
@@ -596,31 +1231,36 @@ BEGIN
     VALUES (p_nombre_ruta, p_nombre_municipio, p_nombre_estado, p_rif_institucion);
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
 
 CREATE OR REPLACE FUNCTION sp_ruta_fija_actualizar(
-    p_nombre_ruta        VARCHAR,
-    p_nombre_municipio   VARCHAR,
-    p_nombre_estado      VARCHAR,
-    p_descripcion        TEXT,
-    p_mejor_horario      TIME,
-    p_nivel_dificultad   VARCHAR
+    p_nombre_ruta      VARCHAR,
+    p_nombre_municipio VARCHAR,
+    p_nombre_estado    VARCHAR,
+    p_descripcion      TEXT,
+    p_mejor_horario    TIME,
+    p_nivel_dificultad VARCHAR
 ) RETURNS BOOLEAN AS $$
 BEGIN
     UPDATE ruta
-       SET descripcion         = p_descripcion,
+       SET descripcion          = p_descripcion,
            mejor_horario_inicio = p_mejor_horario,
-           nivel_dificultad    = p_nivel_dificultad
+           nivel_dificultad     = p_nivel_dificultad
      WHERE nombre_ruta      = p_nombre_ruta
        AND nombre_municipio = p_nombre_municipio
        AND nombre_estado    = p_nombre_estado;
-
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Ruta % no encontrada', p_nombre_ruta;
     END IF;
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
 
 CREATE OR REPLACE FUNCTION sp_ruta_fija_eliminar(
     p_nombre_ruta      VARCHAR,
@@ -637,21 +1277,20 @@ BEGIN
     END IF;
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
--- ---------------------------------------------------------------------
--- §4.2. Crear ruta dinámica (RF-CRUD-09)
--- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_ruta_dinamica_crear(
-    p_nombre_ruta        VARCHAR,
-    p_nombre_municipio   VARCHAR,
-    p_nombre_estado      VARCHAR,
-    p_descripcion        TEXT,
-    p_mejor_horario      TIME,
-    p_nivel_dificultad   VARCHAR,
-    p_tipo_documento     VARCHAR,
-    p_numero_documento   VARCHAR
+    p_nombre_ruta      VARCHAR,
+    p_nombre_municipio VARCHAR,
+    p_nombre_estado    VARCHAR,
+    p_descripcion      TEXT,
+    p_mejor_horario    TIME,
+    p_nivel_dificultad VARCHAR,
+    p_tipo_documento   VARCHAR,
+    p_numero_documento VARCHAR
 ) RETURNS BOOLEAN AS $$
 BEGIN
     INSERT INTO ruta (nombre_ruta, nombre_municipio, nombre_estado,
@@ -665,39 +1304,46 @@ BEGIN
             CURRENT_TIMESTAMP, p_tipo_documento, p_numero_documento);
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
 
 CREATE OR REPLACE FUNCTION sp_ruta_dinamica_actualizar(
-    p_nombre_ruta        VARCHAR,
-    p_nombre_municipio   VARCHAR,
-    p_nombre_estado      VARCHAR,
-    p_descripcion        TEXT,
-    p_mejor_horario      TIME,
-    p_nivel_dificultad   VARCHAR
+    p_nombre_ruta      VARCHAR,
+    p_nombre_municipio VARCHAR,
+    p_nombre_estado    VARCHAR,
+    p_descripcion      TEXT,
+    p_mejor_horario    TIME,
+    p_nivel_dificultad VARCHAR,
+    p_tipo_documento   VARCHAR,
+    p_numero_documento VARCHAR
 ) RETURNS BOOLEAN AS $$
 BEGIN
-    -- Solo se puede actualizar la ruta dinámica (no la fija)
-    IF EXISTS (SELECT 1 FROM ruta_fija
-               WHERE nombre_ruta = p_nombre_ruta
-                 AND nombre_municipio = p_nombre_municipio
-                 AND nombre_estado = p_nombre_estado) THEN
-        RAISE EXCEPTION 'No se puede modificar una ruta fija con este procedimiento';
+    IF NOT EXISTS (
+        SELECT 1 FROM ruta_dinamica
+        WHERE nombre_ruta      = p_nombre_ruta
+          AND nombre_municipio = p_nombre_municipio
+          AND nombre_estado    = p_nombre_estado
+          AND tipo_documento   = p_tipo_documento
+          AND numero_documento = p_numero_documento
+    ) THEN
+        RAISE EXCEPTION 'Ruta dinámica no encontrada o no pertenece al autor';
     END IF;
 
     UPDATE ruta
-       SET descripcion         = p_descripcion,
+       SET descripcion          = p_descripcion,
            mejor_horario_inicio = p_mejor_horario,
-           nivel_dificultad    = p_nivel_dificultad
+           nivel_dificultad     = p_nivel_dificultad
      WHERE nombre_ruta      = p_nombre_ruta
        AND nombre_municipio = p_nombre_municipio
        AND nombre_estado    = p_nombre_estado;
-
-    IF NOT FOUND THEN
-        RAISE EXCEPTION 'Ruta % no encontrada', p_nombre_ruta;
-    END IF;
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
 
 CREATE OR REPLACE FUNCTION sp_ruta_dinamica_eliminar(
     p_nombre_ruta      VARCHAR,
@@ -709,27 +1355,26 @@ CREATE OR REPLACE FUNCTION sp_ruta_dinamica_eliminar(
 BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM ruta_dinamica
-        WHERE nombre_ruta = p_nombre_ruta
+        WHERE nombre_ruta      = p_nombre_ruta
           AND nombre_municipio = p_nombre_municipio
-          AND nombre_estado = p_nombre_estado
-          AND tipo_documento = p_tipo_documento
+          AND nombre_estado    = p_nombre_estado
+          AND tipo_documento   = p_tipo_documento
           AND numero_documento = p_numero_documento
     ) THEN
         RAISE EXCEPTION 'Ruta dinámica no encontrada o no pertenece al autor';
     END IF;
 
     DELETE FROM ruta
-     WHERE nombre_ruta = p_nombre_ruta
+     WHERE nombre_ruta      = p_nombre_ruta
        AND nombre_municipio = p_nombre_municipio
-       AND nombre_estado = p_nombre_estado;
+       AND nombre_estado    = p_nombre_estado;
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
--- ---------------------------------------------------------------------
--- §4.3. Pasos de la ruta (RF-CRUD-10) — XOR hito/parada
--- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_paso_ruta_agregar(
     p_nombre_ruta         VARCHAR,
     p_nombre_municipio    VARCHAR,
@@ -757,7 +1402,10 @@ BEGIN
     );
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
 
 CREATE OR REPLACE FUNCTION sp_paso_ruta_actualizar(
     p_nombre_ruta         VARCHAR,
@@ -775,13 +1423,15 @@ BEGIN
        AND nombre_municipio_ruta = p_nombre_municipio
        AND nombre_estado_ruta    = p_nombre_estado
        AND nro_orden             = p_nro_orden;
-
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Paso % de la ruta % no encontrado', p_nro_orden, p_nombre_ruta;
     END IF;
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
 
 CREATE OR REPLACE FUNCTION sp_paso_ruta_eliminar(
     p_nombre_ruta      VARCHAR,
@@ -800,13 +1450,40 @@ BEGIN
     END IF;
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
--- ---------------------------------------------------------------------
--- §4.4. Adscripción de guías (RF-CRUD-12)
--- ---------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION sp_guia_adscribir_ruta(
+CREATE OR REPLACE FUNCTION sp_paso_ruta_tramo_agregar(
+    p_nombre_ruta         VARCHAR,
+    p_nombre_municipio    VARCHAR,
+    p_nombre_estado       VARCHAR,
+    p_nro_orden           INT,
+    p_nombre_via          VARCHAR,
+    p_nombre_municipio_via VARCHAR,
+    p_nombre_estado_via   VARCHAR,
+    p_nro_tramo           INT,
+    p_orden_tramo         INT
+) RETURNS BOOLEAN AS $$
+BEGIN
+    INSERT INTO paso_ruta_tramo (
+        nombre_ruta, nombre_municipio_ruta, nombre_estado_ruta, nro_orden,
+        nombre_via, nombre_municipio_via, nombre_estado_via, nro_tramo,
+        orden_tramo
+    ) VALUES (
+        p_nombre_ruta, p_nombre_municipio, p_nombre_estado, p_nro_orden,
+        p_nombre_via, p_nombre_municipio_via, p_nombre_estado_via, p_nro_tramo,
+        p_orden_tramo
+    );
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_guia_ruta_adscribir(
     p_nro_rtn         VARCHAR,
     p_codigo_licencia VARCHAR,
     p_nombre_ruta     VARCHAR,
@@ -815,14 +1492,17 @@ CREATE OR REPLACE FUNCTION sp_guia_adscribir_ruta(
 ) RETURNS BOOLEAN AS $$
 BEGIN
     INSERT INTO guia_ruta (nro_rtn, codigo_licencia, nombre_ruta,
-                          nombre_municipio, nombre_estado)
+                           nombre_municipio, nombre_estado)
     VALUES (p_nro_rtn, p_codigo_licencia, p_nombre_ruta,
             p_nombre_municipio, p_nombre_estado);
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
-CREATE OR REPLACE FUNCTION sp_guia_desadscribir_ruta(
+
+CREATE OR REPLACE FUNCTION sp_guia_ruta_desadscribir(
     p_nro_rtn         VARCHAR,
     p_codigo_licencia VARCHAR,
     p_nombre_ruta     VARCHAR,
@@ -841,11 +1521,13 @@ BEGIN
     END IF;
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
 -- =====================================================================
--- §5. EXPERIENCIAS PROMOCIONALES (RF-CRUD-17, 18)
+-- §7. EXPERIENCIAS PROMOCIONALES (RF-CRUD-17, 18)
 -- =====================================================================
 
 CREATE OR REPLACE FUNCTION sp_experiencia_crear(
@@ -878,7 +1560,10 @@ BEGIN
     );
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
 
 CREATE OR REPLACE FUNCTION sp_experiencia_actualizar(
     p_titulo             VARCHAR,
@@ -898,13 +1583,15 @@ BEGIN
            fecha_vencimiento    = p_fecha_vencimiento
      WHERE titulo           = p_titulo
        AND fecha_activacion = p_fecha_activacion;
-
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Experiencia no encontrada';
     END IF;
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
 
 CREATE OR REPLACE FUNCTION sp_experiencia_eliminar(
     p_titulo           VARCHAR,
@@ -918,15 +1605,58 @@ BEGIN
     END IF;
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_experiencia_hito_agregar(
+    p_titulo           VARCHAR,
+    p_fecha_activacion DATE,
+    p_nombre_hito      VARCHAR,
+    p_nombre_parroquia VARCHAR,
+    p_nombre_municipio VARCHAR,
+    p_nombre_estado    VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    INSERT INTO experiencia_hito (
+        titulo, fecha_activacion, nombre_hito, nombre_parroquia,
+        nombre_municipio, nombre_estado
+    ) VALUES (
+        p_titulo, p_fecha_activacion, p_nombre_hito, p_nombre_parroquia,
+        p_nombre_municipio, p_nombre_estado
+    );
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+CREATE OR REPLACE FUNCTION sp_experiencia_servicio_agregar(
+    p_titulo           VARCHAR,
+    p_fecha_activacion DATE,
+    p_rif_comercio     VARCHAR
+) RETURNS BOOLEAN AS $$
+BEGIN
+    INSERT INTO experiencia_servicio (titulo, fecha_activacion, rif_comercio)
+    VALUES (p_titulo, p_fecha_activacion, p_rif_comercio);
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
 -- =====================================================================
--- §6. CREDENCIALES DIGITALES (RF-CRUD-19, 20)
+-- §8. CREDENCIALES DIGITALES (RF-CRUD-19, 20)
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
--- §6.1. Adquirir credencial. Genera código único.
+-- §8.1. Adquirir credencial.
+--       - Si es para un comercio: id_prestador se auto-resuelve.
+--       - Si es para un hito: el llamador debe proveer p_id_prestador
+--         (guía o institución validadora).
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_credencial_adquirir(
     p_tipo_documento    VARCHAR,
@@ -934,16 +1664,31 @@ CREATE OR REPLACE FUNCTION sp_credencial_adquirir(
     p_fecha_hora_visita TIMESTAMP,
     p_monto             NUMERIC,
     p_beneficiarios     INT,
-    p_id_prestador      INT,
     p_nombre_hito       VARCHAR DEFAULT NULL,
     p_nombre_parroquia  VARCHAR DEFAULT NULL,
     p_nombre_municipio  VARCHAR DEFAULT NULL,
     p_nombre_estado     VARCHAR DEFAULT NULL,
-    p_rif_comercio      VARCHAR DEFAULT NULL
+    p_rif_comercio      VARCHAR DEFAULT NULL,
+    p_id_prestador      INT     DEFAULT NULL
 ) RETURNS VARCHAR AS $$
 DECLARE
-    v_codigo VARCHAR(30);
+    v_codigo       VARCHAR(30);
+    v_id_prestador INT;
 BEGIN
+    -- Auto-resolución del prestador cuando es un comercio
+    IF p_rif_comercio IS NOT NULL THEN
+        SELECT id_prestador INTO v_id_prestador
+        FROM comercio WHERE rif = p_rif_comercio;
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'Comercio % no existe', p_rif_comercio;
+        END IF;
+    ELSE
+        IF p_id_prestador IS NULL THEN
+            RAISE EXCEPTION 'Debe proveer id_prestador cuando la credencial es para un hito';
+        END IF;
+        v_id_prestador := p_id_prestador;
+    END IF;
+
     v_codigo := 'CRED-' || UPPER(SUBSTR(
         MD5(random()::text || clock_timestamp()::text || p_numero_documento),
         1, 12));
@@ -959,26 +1704,27 @@ BEGIN
         p_beneficiarios, 'emitido',
         p_tipo_documento, p_numero_documento,
         p_nombre_hito, p_nombre_parroquia, p_nombre_municipio, p_nombre_estado,
-        p_rif_comercio, p_id_prestador
+        p_rif_comercio, v_id_prestador
     );
 
     RETURN v_codigo;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
 -- ---------------------------------------------------------------------
--- §6.2. Canjear credencial (RF-CRUD-20). El trigger valida el horario.
+-- §8.2. Canjear credencial. El trigger valida el horario.
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_credencial_canjear(
-    p_codigo_verificacion VARCHAR,
+    p_codigo_verificacion    VARCHAR,
     p_id_prestador_validador INT
 ) RETURNS TIMESTAMP AS $$
 DECLARE
-    v_estado     VARCHAR(15);
-    v_momento    TIMESTAMP := CURRENT_TIMESTAMP;
+    v_estado  VARCHAR(15);
+    v_momento TIMESTAMP := CURRENT_TIMESTAMP;
 BEGIN
-    -- Lock pesimista
     SELECT estado_pase INTO v_estado
     FROM credencial_digital
     WHERE codigo_verificacion = p_codigo_verificacion
@@ -992,30 +1738,28 @@ BEGIN
         RAISE EXCEPTION 'Credencial en estado %, no se puede canjear', v_estado;
     END IF;
 
-    -- Validar que el prestador coincida
     IF NOT EXISTS (
         SELECT 1 FROM credencial_digital
         WHERE codigo_verificacion = p_codigo_verificacion
           AND id_prestador = p_id_prestador_validador
     ) THEN
-        RAISE EXCEPTION 'El prestador % no es el validador autorizado de esta credencial',
+        RAISE EXCEPTION
+            'El prestador % no es el validador autorizado de esta credencial',
             p_id_prestador_validador;
     END IF;
 
-    -- El trigger trg_credencial_canje_horario valida el horario
     UPDATE credencial_digital
-       SET estado_pase = 'canjeado',
+       SET estado_pase      = 'canjeado',
            fecha_hora_canje = v_momento
      WHERE codigo_verificacion = p_codigo_verificacion;
 
     RETURN v_momento;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
--- ---------------------------------------------------------------------
--- §6.3. Cancelar credencial
--- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_credencial_cancelar(
     p_codigo_verificacion VARCHAR
 ) RETURNS BOOLEAN AS $$
@@ -1024,17 +1768,21 @@ BEGIN
        SET estado_pase = 'cancelado'
      WHERE codigo_verificacion = p_codigo_verificacion
        AND estado_pase = 'emitido';
-
     IF NOT FOUND THEN
-        RAISE EXCEPTION 'Credencial % no encontrada o ya canjeada/cancelada', p_codigo_verificacion;
+        RAISE EXCEPTION
+            'Credencial % no encontrada o ya canjeada/cancelada',
+            p_codigo_verificacion;
     END IF;
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
 -- ---------------------------------------------------------------------
--- §6.4. Marcar como vencidas las credenciales no usadas (job)
+-- §8.3. Marcar vencidas las credenciales emitidas no canjeadas
+--       (para ejecutar desde un job programado)
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_credencial_vencer_expiradas()
 RETURNS INT AS $$
@@ -1048,16 +1796,15 @@ BEGIN
     GET DIAGNOSTICS v_count = ROW_COUNT;
     RETURN v_count;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
 -- =====================================================================
--- §7. RECORRIDOS Y VISITAS (RF-CRUD-11, 15, 16)
+-- §9. RECORRIDOS Y VISITAS (RF-CRUD-11)
 -- =====================================================================
 
--- ---------------------------------------------------------------------
--- §7.1. Iniciar un recorrido
--- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_recorrido_iniciar(
     p_tipo_documento   VARCHAR,
     p_numero_documento VARCHAR,
@@ -1079,20 +1826,21 @@ BEGIN
     );
     RETURN v_momento;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
--- ---------------------------------------------------------------------
--- §7.2. Finalizar un recorrido (marcar completado)
--- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_recorrido_finalizar(
-    p_tipo_documento   VARCHAR,
-    p_numero_documento VARCHAR,
-    p_nombre_ruta      VARCHAR,
-    p_nombre_municipio VARCHAR,
-    p_nombre_estado    VARCHAR,
+    p_tipo_documento    VARCHAR,
+    p_numero_documento  VARCHAR,
+    p_nombre_ruta       VARCHAR,
+    p_nombre_municipio  VARCHAR,
+    p_nombre_estado     VARCHAR,
     p_fecha_hora_inicio TIMESTAMP
 ) RETURNS BOOLEAN AS $$
+DECLARE
+    v_id_cuenta INT;
 BEGIN
     UPDATE recorrido
        SET fecha_hora_fin = CURRENT_TIMESTAMP,
@@ -1102,19 +1850,26 @@ BEGIN
        AND nombre_ruta       = p_nombre_ruta
        AND nombre_municipio  = p_nombre_municipio
        AND nombre_estado     = p_nombre_estado
-       AND fecha_hora_inicio = p_fecha_hora_inicio;
+       AND fecha_hora_inicio = p_fecha_hora_inicio
+       AND fecha_hora_fin IS NULL;
 
     IF NOT FOUND THEN
-        RAISE EXCEPTION 'Recorrido no encontrado';
+        RAISE EXCEPTION
+            'Recorrido no encontrado o ya completado (inicio: %)',
+            p_fecha_hora_inicio;
     END IF;
+
+    -- Gamificación: +10 puntos al completar por primera vez
+    PERFORM sp_visitante_acreditar_puntos(
+        p_tipo_documento, p_numero_documento, 10);
+
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
--- ---------------------------------------------------------------------
--- §7.3. Registrar visita a un hito
--- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_visita_hito_registrar(
     p_tipo_documento   VARCHAR,
     p_numero_documento VARCHAR,
@@ -1126,7 +1881,18 @@ CREATE OR REPLACE FUNCTION sp_visita_hito_registrar(
 ) RETURNS TIMESTAMP AS $$
 DECLARE
     v_momento TIMESTAMP := CURRENT_TIMESTAMP;
+    v_primera_visita BOOLEAN;
 BEGIN
+    SELECT NOT EXISTS (
+        SELECT 1 FROM visita_hito
+        WHERE tipo_documento   = p_tipo_documento
+          AND numero_documento = p_numero_documento
+          AND nombre_hito      = p_nombre_hito
+          AND nombre_parroquia = p_nombre_parroquia
+          AND nombre_municipio = p_nombre_municipio
+          AND nombre_estado    = p_nombre_estado
+    ) INTO v_primera_visita;
+
     INSERT INTO visita_hito (
         tipo_documento, numero_documento,
         nombre_hito, nombre_parroquia, nombre_municipio, nombre_estado,
@@ -1136,33 +1902,38 @@ BEGIN
         p_nombre_hito, p_nombre_parroquia, p_nombre_municipio, p_nombre_estado,
         v_momento, p_completada
     );
+
+    -- Gamificación: +5 puntos solo en la primera visita al hito
+    IF v_primera_visita THEN
+        PERFORM sp_visitante_acreditar_puntos(
+            p_tipo_documento, p_numero_documento, 5);
+    END IF;
+
     RETURN v_momento;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
 -- =====================================================================
--- §8. INCIDENCIAS (RF-CRUD-13, 14)
+-- §10. INCIDENCIAS (RF-CRUD-13, 14)
 -- =====================================================================
 
--- ---------------------------------------------------------------------
--- §8.1. Reportar incidencia (RF-CRUD-13).
---       El trigger valida que la cuenta sea reportante y estado preliminar.
--- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_incidencia_reportar(
-    p_id_cuenta_genera       INT,
+    p_id_cuenta_genera          INT,
     p_fecha_estimada_resolucion DATE,
-    p_descripcion            TEXT,
-    p_tipo_incidencia        VARCHAR,
-    p_nivel_severidad        VARCHAR,
-    p_nombre_hito            VARCHAR DEFAULT NULL,
-    p_nombre_parroquia       VARCHAR DEFAULT NULL,
-    p_nombre_municipio       VARCHAR DEFAULT NULL,
-    p_nombre_estado          VARCHAR DEFAULT NULL,
-    p_nombre_via             VARCHAR DEFAULT NULL,
-    p_nombre_municipio_via   VARCHAR DEFAULT NULL,
-    p_nombre_estado_via      VARCHAR DEFAULT NULL,
-    p_nro_tramo              INT DEFAULT NULL
+    p_descripcion               TEXT,
+    p_tipo_incidencia           VARCHAR,
+    p_nivel_severidad           VARCHAR,
+    p_nombre_hito               VARCHAR DEFAULT NULL,
+    p_nombre_parroquia          VARCHAR DEFAULT NULL,
+    p_nombre_municipio          VARCHAR DEFAULT NULL,
+    p_nombre_estado             VARCHAR DEFAULT NULL,
+    p_nombre_via                VARCHAR DEFAULT NULL,
+    p_nombre_municipio_via      VARCHAR DEFAULT NULL,
+    p_nombre_estado_via         VARCHAR DEFAULT NULL,
+    p_nro_tramo                 INT     DEFAULT NULL
 ) RETURNS INT AS $$
 DECLARE
     v_numero INT;
@@ -1171,57 +1942,60 @@ BEGIN
         fecha_hora_deteccion, fecha_estimada_resolucion,
         descripcion, tipo_incidencia, estado_reporte, nivel_severidad,
         id_cuenta_genera,
-        nombre_hito, nombre_parroquia_hito, nombre_municipio_hito, nombre_estado_hito,
+        nombre_hito, nombre_parroquia_hito,
+        nombre_municipio_hito, nombre_estado_hito,
         nombre_via, nombre_municipio_via, nombre_estado_via, nro_tramo
     ) VALUES (
         CURRENT_TIMESTAMP, p_fecha_estimada_resolucion,
         p_descripcion, p_tipo_incidencia, 'preliminar', p_nivel_severidad,
         p_id_cuenta_genera,
-        p_nombre_hito, p_nombre_parroquia, p_nombre_municipio, p_nombre_estado,
+        p_nombre_hito, p_nombre_parroquia,
+        p_nombre_municipio, p_nombre_estado,
         p_nombre_via, p_nombre_municipio_via, p_nombre_estado_via, p_nro_tramo
     ) RETURNING numero_reporte INTO v_numero;
-
     RETURN v_numero;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
--- ---------------------------------------------------------------------
--- §8.2. Institución confirma incidencia (preliminar → activo)
--- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_incidencia_confirmar(
-    p_numero_reporte   INT,
-    p_rif_institucion  VARCHAR,
-    p_nivel_severidad  VARCHAR DEFAULT NULL
+    p_numero_reporte  INT,
+    p_rif_institucion VARCHAR,
+    p_nivel_severidad VARCHAR DEFAULT NULL
 ) RETURNS BOOLEAN AS $$
 BEGIN
     UPDATE incidencia
-       SET estado_reporte            = 'activo',
-           rif_institucion_confirma  = p_rif_institucion,
-           fecha_hora_confirmacion   = CURRENT_TIMESTAMP,
-           nivel_severidad           = COALESCE(p_nivel_severidad, nivel_severidad)
+       SET estado_reporte           = 'activo',
+           rif_institucion_confirma = p_rif_institucion,
+           fecha_hora_confirmacion  = CURRENT_TIMESTAMP,
+           nivel_severidad          = COALESCE(p_nivel_severidad, nivel_severidad)
      WHERE numero_reporte = p_numero_reporte
        AND estado_reporte = 'preliminar';
-
     IF NOT FOUND THEN
-        RAISE EXCEPTION 'Incidencia % no encontrada o no está en estado preliminar', p_numero_reporte;
+        RAISE EXCEPTION
+            'Incidencia % no encontrada o no está en estado preliminar',
+            p_numero_reporte;
     END IF;
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
--- ---------------------------------------------------------------------
--- §8.3. Registrar prórroga
--- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_incidencia_prorroga_registrar(
-    p_numero_reporte       INT,
+    p_numero_reporte         INT,
     p_nueva_fecha_resolucion DATE,
-    p_justificacion        TEXT
+    p_justificacion          TEXT
 ) RETURNS BOOLEAN AS $$
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM incidencia WHERE numero_reporte = p_numero_reporte
-                   AND estado_reporte IN ('preliminar','activo')) THEN
+    IF NOT EXISTS (
+        SELECT 1 FROM incidencia
+        WHERE numero_reporte = p_numero_reporte
+          AND estado_reporte IN ('preliminar','activo')
+    ) THEN
         RAISE EXCEPTION 'Incidencia no encontrada o ya cerrada';
     END IF;
 
@@ -1232,12 +2006,11 @@ BEGIN
     );
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
--- ---------------------------------------------------------------------
--- §8.4. Cierre formal (activo → resuelto)
--- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_incidencia_cerrar(
     p_numero_reporte  INT,
     p_rif_institucion VARCHAR
@@ -1249,18 +2022,18 @@ BEGIN
            fecha_hora_cierre      = CURRENT_TIMESTAMP
      WHERE numero_reporte = p_numero_reporte
        AND estado_reporte = 'activo';
-
     IF NOT FOUND THEN
-        RAISE EXCEPTION 'Incidencia % no encontrada o no está activa', p_numero_reporte;
+        RAISE EXCEPTION
+            'Incidencia % no encontrada o no está activa',
+            p_numero_reporte;
     END IF;
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
--- ---------------------------------------------------------------------
--- §8.5. Rechazo de incidencia
--- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_incidencia_rechazar(
     p_numero_reporte  INT,
     p_rif_institucion VARCHAR
@@ -1272,32 +2045,32 @@ BEGIN
            fecha_hora_cierre      = CURRENT_TIMESTAMP
      WHERE numero_reporte = p_numero_reporte
        AND estado_reporte = 'preliminar';
-
     IF NOT FOUND THEN
-        RAISE EXCEPTION 'Incidencia % no encontrada o no está preliminar', p_numero_reporte;
+        RAISE EXCEPTION
+            'Incidencia % no encontrada o no está preliminar',
+            p_numero_reporte;
     END IF;
     RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
 -- =====================================================================
--- §9. EVALUACIONES (RF-CRUD-15, 16)
+-- §11. EVALUACIONES (RF-CRUD-15, 16)
 -- =====================================================================
 
--- ---------------------------------------------------------------------
--- §9.1. Registrar evaluación. El trigger valida R-E (recorrido/visita).
--- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_evaluacion_registrar(
-    p_tipo_documento   VARCHAR,
-    p_numero_documento VARCHAR,
-    p_calificacion     SMALLINT,
-    p_indice_seguridad SMALLINT,
-    p_opinion          TEXT,
-    p_nombre_ruta      VARCHAR DEFAULT NULL,
+    p_tipo_documento        VARCHAR,
+    p_numero_documento      VARCHAR,
+    p_calificacion          SMALLINT,
+    p_indice_seguridad      SMALLINT,
+    p_opinion               TEXT,
+    p_nombre_ruta           VARCHAR DEFAULT NULL,
     p_nombre_municipio_ruta VARCHAR DEFAULT NULL,
     p_nombre_estado_ruta    VARCHAR DEFAULT NULL,
-    p_nombre_hito      VARCHAR DEFAULT NULL,
+    p_nombre_hito           VARCHAR DEFAULT NULL,
     p_nombre_parroquia_hito VARCHAR DEFAULT NULL,
     p_nombre_municipio_hito VARCHAR DEFAULT NULL,
     p_nombre_estado_hito    VARCHAR DEFAULT NULL
@@ -1305,42 +2078,45 @@ CREATE OR REPLACE FUNCTION sp_evaluacion_registrar(
 DECLARE
     v_codigo VARCHAR(20);
 BEGIN
-    v_codigo := 'EV-' || UPPER(SUBSTR(MD5(random()::text || clock_timestamp()::text), 1, 10));
+    v_codigo := 'EV-' || UPPER(SUBSTR(
+        MD5(random()::text || clock_timestamp()::text), 1, 10));
 
     INSERT INTO evaluacion (
-        codigo_resena, calificacion, indice_seguridad, fecha_emision, opinion, verificada,
+        codigo_resena, calificacion, indice_seguridad,
+        fecha_emision, opinion, verificada,
         tipo_documento, numero_documento,
         nombre_ruta, nombre_municipio_ruta, nombre_estado_ruta,
-        nombre_hito, nombre_parroquia_hito, nombre_municipio_hito, nombre_estado_hito
+        nombre_hito, nombre_parroquia_hito,
+        nombre_municipio_hito, nombre_estado_hito
     ) VALUES (
-        v_codigo, p_calificacion, p_indice_seguridad, CURRENT_DATE, p_opinion, TRUE,
+        v_codigo, p_calificacion, p_indice_seguridad,
+        CURRENT_DATE, p_opinion, TRUE,
         p_tipo_documento, p_numero_documento,
         p_nombre_ruta, p_nombre_municipio_ruta, p_nombre_estado_ruta,
-        p_nombre_hito, p_nombre_parroquia_hito, p_nombre_municipio_hito, p_nombre_estado_hito
+        p_nombre_hito, p_nombre_parroquia_hito,
+        p_nombre_municipio_hito, p_nombre_estado_hito
     );
 
     RETURN v_codigo;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
 -- =====================================================================
--- §10. BILLETERA Y GAMIFICACIÓN
+-- §12. BILLETERA Y GAMIFICACIÓN
 -- =====================================================================
 
--- ---------------------------------------------------------------------
--- §10.1. Registrar movimiento y actualizar saldo
--- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION sp_billetera_movimiento_registrar(
     p_tipo_documento   VARCHAR,
     p_numero_documento VARCHAR,
     p_monto            NUMERIC,
-    p_tipo_movimiento  VARCHAR,
-    p_descripcion      TEXT DEFAULT NULL
+    p_tipo_movimiento  VARCHAR
 ) RETURNS INT AS $$
 DECLARE
-    v_nro INT;
-    v_saldo_actual NUMERIC;
+    v_nro           INT;
+    v_saldo_actual  NUMERIC;
 BEGIN
     -- Asegurar que existe la billetera
     INSERT INTO billetera (tipo_documento, numero_documento, saldo)
@@ -1349,13 +2125,13 @@ BEGIN
 
     SELECT saldo INTO v_saldo_actual
     FROM billetera
-    WHERE tipo_documento = p_tipo_documento
+    WHERE tipo_documento   = p_tipo_documento
       AND numero_documento = p_numero_documento
     FOR UPDATE;
 
-    -- Para pagos, validar saldo suficiente
     IF p_tipo_movimiento = 'pago' AND v_saldo_actual < p_monto THEN
-        RAISE EXCEPTION 'Saldo insuficiente. Disponible: %, requerido: %',
+        RAISE EXCEPTION
+            'Saldo insuficiente. Disponible: %, requerido: %',
             v_saldo_actual, p_monto;
     END IF;
 
@@ -1365,24 +2141,47 @@ BEGIN
         p_tipo_documento, p_numero_documento, p_monto, p_tipo_movimiento, CURRENT_TIMESTAMP
     ) RETURNING nro_movimiento INTO v_nro;
 
-    -- Actualizar saldo
     UPDATE billetera
        SET saldo = CASE
-           WHEN p_tipo_movimiento IN ('recarga','reembolso','premio') THEN saldo + p_monto
-           WHEN p_tipo_movimiento = 'pago' THEN saldo - p_monto
+           WHEN p_tipo_movimiento IN ('recarga','reembolso','premio')
+               THEN saldo + p_monto
+           WHEN p_tipo_movimiento = 'pago'
+               THEN saldo - p_monto
            ELSE saldo
        END
-     WHERE tipo_documento = p_tipo_documento
+     WHERE tipo_documento   = p_tipo_documento
        AND numero_documento = p_numero_documento;
 
     RETURN v_nro;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
--- ---------------------------------------------------------------------
--- §10.2. Acreditar nivel al visitante si cumple los puntos
--- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION sp_visitante_acreditar_puntos(
+    p_tipo_documento   VARCHAR,
+    p_numero_documento VARCHAR,
+    p_puntos           INT
+) RETURNS BOOLEAN AS $$
+BEGIN
+    UPDATE visitante
+       SET puntos_experiencia = puntos_experiencia + p_puntos
+     WHERE tipo_documento   = p_tipo_documento
+       AND numero_documento = p_numero_documento;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Visitante no encontrado';
+    END IF;
+
+    -- Auto-acreditar nivel en base a los nuevos puntos
+    PERFORM sp_visitante_acreditar_nivel(p_tipo_documento, p_numero_documento);
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
 CREATE OR REPLACE FUNCTION sp_visitante_acreditar_nivel(
     p_tipo_documento   VARCHAR,
     p_numero_documento VARCHAR
@@ -1393,368 +2192,57 @@ DECLARE
 BEGIN
     SELECT puntos_experiencia INTO v_puntos
     FROM visitante
-    WHERE tipo_documento = p_tipo_documento
+    WHERE tipo_documento   = p_tipo_documento
       AND numero_documento = p_numero_documento;
 
     IF v_puntos IS NULL THEN
         RAISE EXCEPTION 'Visitante no encontrado';
     END IF;
 
-    INSERT INTO visitante_nivel (tipo_documento, numero_documento, nombre_nivel, fecha_obtencion)
+    INSERT INTO visitante_nivel (
+        tipo_documento, numero_documento, nombre_nivel, fecha_obtencion
+    )
     SELECT p_tipo_documento, p_numero_documento, n.nombre_nivel, CURRENT_TIMESTAMP
     FROM nivel n
     WHERE n.puntos_requeridos <= v_puntos
       AND NOT EXISTS (
           SELECT 1 FROM visitante_nivel vn
-          WHERE vn.tipo_documento = p_tipo_documento
+          WHERE vn.tipo_documento   = p_tipo_documento
             AND vn.numero_documento = p_numero_documento
-            AND vn.nombre_nivel = n.nombre_nivel
+            AND vn.nombre_nivel     = n.nombre_nivel
       );
-
     GET DIAGNOSTICS v_count = ROW_COUNT;
     RETURN v_count;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
--- =====================================================================
--- §11. LISTADOS CON PAGINACIÓN, BÚSQUEDA Y ORDENAMIENTO
---      (requisito obligatorio de la entrega)
--- =====================================================================
-
--- ---------------------------------------------------------------------
--- §11.1. Listar hitos (paginado + búsqueda + orden)
--- ---------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION fn_hito_listar(
-    p_busqueda   TEXT DEFAULT NULL,
-    p_orden_col  TEXT DEFAULT 'nombre_hito',
-    p_orden_dir  TEXT DEFAULT 'ASC',
-    p_pagina     INT  DEFAULT 1,
-    p_tamano     INT  DEFAULT 20
-) RETURNS TABLE(
-    nombre_hito        VARCHAR,
-    nombre_parroquia   VARCHAR,
-    nombre_municipio   VARCHAR,
-    nombre_estado      VARCHAR,
-    descripcion        TEXT,
-    estado_operativo   VARCHAR,
-    estado_conservacion VARCHAR,
-    libre_acceso       BOOLEAN,
-    latitud            NUMERIC,
-    longitud           NUMERIC,
-    total              BIGINT
-) AS $$
-DECLARE
-    v_offset INT := GREATEST(0, (p_pagina - 1) * p_tamano);
-    v_dir    TEXT := CASE WHEN UPPER(p_orden_dir) = 'DESC' THEN 'DESC' ELSE 'ASC' END;
-BEGIN
-    RETURN QUERY
-    SELECT h.nombre_hito, h.nombre_parroquia, h.nombre_municipio, h.nombre_estado,
-           h.descripcion, h.estado_operativo, h.estado_conservacion,
-           h.libre_acceso, h.latitud, h.longitud,
-           COUNT(*) OVER() AS total
-    FROM hito h
-    WHERE p_busqueda IS NULL
-       OR h.nombre_hito ILIKE '%' || p_busqueda || '%'
-       OR h.descripcion ILIKE '%' || p_busqueda || '%'
-    ORDER BY
-        CASE WHEN p_orden_col = 'nombre_hito' AND v_dir = 'ASC'  THEN h.nombre_hito   END ASC,
-        CASE WHEN p_orden_col = 'nombre_hito' AND v_dir = 'DESC' THEN h.nombre_hito   END DESC,
-        CASE WHEN p_orden_col = 'estado_operativo' AND v_dir = 'ASC'  THEN h.estado_operativo END ASC,
-        CASE WHEN p_orden_col = 'estado_operativo' AND v_dir = 'DESC' THEN h.estado_operativo END DESC,
-        CASE WHEN p_orden_col = 'nombre_estado' AND v_dir = 'ASC'  THEN h.nombre_estado END ASC,
-        CASE WHEN p_orden_col = 'nombre_estado' AND v_dir = 'DESC' THEN h.nombre_estado END DESC
-    LIMIT p_tamano OFFSET v_offset;
-END;
-$$ LANGUAGE plpgsql STABLE;
-
-
--- ---------------------------------------------------------------------
--- §11.2. Listar incidencias
--- ---------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION fn_incidencia_listar(
-    p_busqueda   TEXT DEFAULT NULL,
-    p_estado     TEXT DEFAULT NULL,
-    p_orden_col  TEXT DEFAULT 'fecha_hora_deteccion',
-    p_orden_dir  TEXT DEFAULT 'DESC',
-    p_pagina     INT  DEFAULT 1,
-    p_tamano     INT  DEFAULT 20
-) RETURNS TABLE(
-    numero_reporte          INT,
-    descripcion             TEXT,
-    tipo_incidencia         VARCHAR,
-    estado_reporte          VARCHAR,
-    nivel_severidad         VARCHAR,
-    fecha_hora_deteccion    TIMESTAMP,
-    fecha_estimada_resolucion DATE,
-    total                   BIGINT
-) AS $$
-DECLARE
-    v_offset INT := GREATEST(0, (p_pagina - 1) * p_tamano);
-    v_dir    TEXT := CASE WHEN UPPER(p_orden_dir) = 'DESC' THEN 'DESC' ELSE 'ASC' END;
-BEGIN
-    RETURN QUERY
-    SELECT i.numero_reporte, i.descripcion, i.tipo_incidencia,
-           i.estado_reporte, i.nivel_severidad,
-           i.fecha_hora_deteccion, i.fecha_estimada_resolucion,
-           COUNT(*) OVER() AS total
-    FROM incidencia i
-    WHERE (p_busqueda IS NULL OR i.descripcion ILIKE '%' || p_busqueda || '%')
-      AND (p_estado IS NULL OR i.estado_reporte = p_estado)
-    ORDER BY
-        CASE WHEN p_orden_col = 'fecha_hora_deteccion' AND v_dir = 'ASC'  THEN i.fecha_hora_deteccion END ASC,
-        CASE WHEN p_orden_col = 'fecha_hora_deteccion' AND v_dir = 'DESC' THEN i.fecha_hora_deteccion END DESC,
-        CASE WHEN p_orden_col = 'nivel_severidad' AND v_dir = 'ASC'  THEN i.nivel_severidad END ASC,
-        CASE WHEN p_orden_col = 'nivel_severidad' AND v_dir = 'DESC' THEN i.nivel_severidad END DESC,
-        CASE WHEN p_orden_col = 'estado_reporte' AND v_dir = 'ASC'  THEN i.estado_reporte END ASC,
-        CASE WHEN p_orden_col = 'estado_reporte' AND v_dir = 'DESC' THEN i.estado_reporte END DESC
-    LIMIT p_tamano OFFSET v_offset;
-END;
-$$ LANGUAGE plpgsql STABLE;
-
-
--- ---------------------------------------------------------------------
--- §11.3. Listar rutas
--- ---------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION fn_ruta_listar(
-    p_busqueda   TEXT DEFAULT NULL,
-    p_orden_col  TEXT DEFAULT 'nombre_ruta',
-    p_orden_dir  TEXT DEFAULT 'ASC',
-    p_pagina     INT  DEFAULT 1,
-    p_tamano     INT  DEFAULT 20
-) RETURNS TABLE(
-    nombre_ruta       VARCHAR,
-    nombre_municipio  VARCHAR,
-    nombre_estado     VARCHAR,
-    descripcion       TEXT,
-    nivel_dificultad  VARCHAR,
-    es_fija           BOOLEAN,
-    total             BIGINT
-) AS $$
-DECLARE
-    v_offset INT := GREATEST(0, (p_pagina - 1) * p_tamano);
-    v_dir    TEXT := CASE WHEN UPPER(p_orden_dir) = 'DESC' THEN 'DESC' ELSE 'ASC' END;
-BEGIN
-    RETURN QUERY
-    SELECT r.nombre_ruta, r.nombre_municipio, r.nombre_estado,
-           r.descripcion, r.nivel_dificultad,
-           EXISTS (SELECT 1 FROM ruta_fija rf
-                   WHERE rf.nombre_ruta = r.nombre_ruta
-                     AND rf.nombre_municipio = r.nombre_municipio
-                     AND rf.nombre_estado = r.nombre_estado) AS es_fija,
-           COUNT(*) OVER() AS total
-    FROM ruta r
-    WHERE p_busqueda IS NULL
-       OR r.nombre_ruta ILIKE '%' || p_busqueda || '%'
-       OR r.descripcion ILIKE '%' || p_busqueda || '%'
-    ORDER BY
-        CASE WHEN p_orden_col = 'nombre_ruta' AND v_dir = 'ASC'  THEN r.nombre_ruta END ASC,
-        CASE WHEN p_orden_col = 'nombre_ruta' AND v_dir = 'DESC' THEN r.nombre_ruta END DESC,
-        CASE WHEN p_orden_col = 'nivel_dificultad' AND v_dir = 'ASC'  THEN r.nivel_dificultad END ASC,
-        CASE WHEN p_orden_col = 'nivel_dificultad' AND v_dir = 'DESC' THEN r.nivel_dificultad END DESC
-    LIMIT p_tamano OFFSET v_offset;
-END;
-$$ LANGUAGE plpgsql STABLE;
-
-
--- ---------------------------------------------------------------------
--- §11.4. Listar credenciales de un visitante
--- ---------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION fn_credencial_listar(
+CREATE OR REPLACE FUNCTION sp_visitante_otorgar_insignia(
     p_tipo_documento   VARCHAR,
     p_numero_documento VARCHAR,
-    p_estado           TEXT DEFAULT NULL,
-    p_pagina           INT DEFAULT 1,
-    p_tamano           INT DEFAULT 20
-) RETURNS TABLE(
-    codigo_verificacion VARCHAR,
-    fecha_hora_visita   TIMESTAMP,
-    monto_abonado       NUMERIC,
-    cantidad_beneficiarios INT,
-    estado_pase         VARCHAR,
-    fecha_hora_canje    TIMESTAMP,
-    destino             TEXT,
-    total               BIGINT
-) AS $$
-DECLARE
-    v_offset INT := GREATEST(0, (p_pagina - 1) * p_tamano);
+    p_nombre_insignia  VARCHAR
+) RETURNS BOOLEAN AS $$
 BEGIN
-    RETURN QUERY
-    SELECT c.codigo_verificacion, c.fecha_hora_visita, c.monto_abonado,
-           c.cantidad_beneficiarios, c.estado_pase, c.fecha_hora_canje,
-           COALESCE(c.nombre_hito, c.rif_comercio)::TEXT AS destino,
-           COUNT(*) OVER() AS total
-    FROM credencial_digital c
-    WHERE c.tipo_documento   = p_tipo_documento
-      AND c.numero_documento = p_numero_documento
-      AND (p_estado IS NULL OR c.estado_pase = p_estado)
-    ORDER BY c.fecha_hora_visita DESC
-    LIMIT p_tamano OFFSET v_offset;
+    INSERT INTO visitante_insignia (
+        tipo_documento, numero_documento, nombre_insignia, fecha_obtencion
+    ) VALUES (
+        p_tipo_documento, p_numero_documento, p_nombre_insignia, CURRENT_TIMESTAMP
+    )
+    ON CONFLICT DO NOTHING;
+    RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql STABLE;
-
-
--- ---------------------------------------------------------------------
--- §11.5. Listar evaluaciones
--- ---------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION fn_evaluacion_listar(
-    p_tipo_destino VARCHAR,      -- 'RUTA' o 'HITO'
-    p_nombre_ruta  VARCHAR DEFAULT NULL,
-    p_municipio_ruta VARCHAR DEFAULT NULL,
-    p_estado_ruta  VARCHAR DEFAULT NULL,
-    p_nombre_hito  VARCHAR DEFAULT NULL,
-    p_parroquia_hito VARCHAR DEFAULT NULL,
-    p_municipio_hito VARCHAR DEFAULT NULL,
-    p_estado_hito  VARCHAR DEFAULT NULL,
-    p_pagina       INT DEFAULT 1,
-    p_tamano       INT DEFAULT 20
-) RETURNS TABLE(
-    codigo_resena    VARCHAR,
-    calificacion     SMALLINT,
-    indice_seguridad SMALLINT,
-    fecha_emision    DATE,
-    opinion          TEXT,
-    total            BIGINT
-) AS $$
-DECLARE
-    v_offset INT := GREATEST(0, (p_pagina - 1) * p_tamano);
-BEGIN
-    IF UPPER(p_tipo_destino) = 'RUTA' THEN
-        RETURN QUERY
-        SELECT e.codigo_resena, e.calificacion, e.indice_seguridad,
-               e.fecha_emision, e.opinion, COUNT(*) OVER()
-        FROM evaluacion e
-        WHERE e.nombre_ruta = p_nombre_ruta
-          AND e.nombre_municipio_ruta = p_municipio_ruta
-          AND e.nombre_estado_ruta = p_estado_ruta
-        ORDER BY e.fecha_emision DESC
-        LIMIT p_tamano OFFSET v_offset;
-    ELSE
-        RETURN QUERY
-        SELECT e.codigo_resena, e.calificacion, e.indice_seguridad,
-               e.fecha_emision, e.opinion, COUNT(*) OVER()
-        FROM evaluacion e
-        WHERE e.nombre_hito = p_nombre_hito
-          AND e.nombre_parroquia_hito = p_parroquia_hito
-          AND e.nombre_municipio_hito = p_municipio_hito
-          AND e.nombre_estado_hito = p_estado_hito
-        ORDER BY e.fecha_emision DESC
-        LIMIT p_tamano OFFSET v_offset;
-    END IF;
-END;
-$$ LANGUAGE plpgsql STABLE;
-
-
--- ---------------------------------------------------------------------
--- §11.6. Listar experiencias promocionales vigentes
--- ---------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION fn_experiencia_listar(
-    p_solo_vigentes BOOLEAN DEFAULT TRUE,
-    p_pagina        INT DEFAULT 1,
-    p_tamano        INT DEFAULT 20
-) RETURNS TABLE(
-    titulo               VARCHAR,
-    fecha_activacion     DATE,
-    fecha_vencimiento    DATE,
-    precio_total         NUMERIC,
-    cupo_maximo          INT,
-    porcentaje_descuento NUMERIC,
-    codigo_promocional   VARCHAR,
-    rif_comercio         VARCHAR,
-    total                BIGINT
-) AS $$
-DECLARE
-    v_offset INT := GREATEST(0, (p_pagina - 1) * p_tamano);
-BEGIN
-    RETURN QUERY
-    SELECT e.titulo, e.fecha_activacion, e.fecha_vencimiento,
-           e.precio_total, e.cupo_maximo, e.porcentaje_descuento,
-           e.codigo_promocional, e.rif_comercio,
-           COUNT(*) OVER()
-    FROM experiencia_promocional e
-    WHERE NOT p_solo_vigentes
-       OR (CURRENT_DATE BETWEEN e.fecha_activacion AND e.fecha_vencimiento)
-    ORDER BY e.fecha_vencimiento ASC
-    LIMIT p_tamano OFFSET v_offset;
-END;
-$$ LANGUAGE plpgsql STABLE;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
 
 
 -- =====================================================================
--- §12. WRAPPERS DE REPORTES
+-- §13. VERIFICACIÓN
 -- =====================================================================
-
--- ---------------------------------------------------------------------
--- §12.1. Reporte 1 — Afluencia y demanda
--- ---------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION sp_reporte_afluencia(
-    p_desde DATE,
-    p_hasta DATE
-) RETURNS TABLE(
-    nombre_parroquia VARCHAR,
-    nombre_municipio VARCHAR,
-    nombre_estado    VARCHAR,
-    total_visitas    BIGINT,
-    nivel_demanda    TEXT
-) AS $$
-BEGIN
-    IF p_desde > p_hasta THEN
-        RAISE EXCEPTION 'Rango de fechas inválido';
-    END IF;
-    RETURN QUERY SELECT * FROM fn_reporte_afluencia_parroquia(p_desde, p_hasta);
-END;
-$$ LANGUAGE plpgsql STABLE;
-
-
--- ---------------------------------------------------------------------
--- §12.2. Reporte 2 — Incidencias y tiempos de respuesta
--- ---------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION sp_reporte_incidencias()
-RETURNS TABLE(
-    nivel_severidad            VARCHAR,
-    total_incidencias          BIGINT,
-    total_resueltas            BIGINT,
-    tiempo_promedio_resolucion INTERVAL
-) AS $$
-BEGIN
-    RETURN QUERY SELECT * FROM fn_reporte_incidencias_por_severidad();
-END;
-$$ LANGUAGE plpgsql STABLE;
-
-
--- ---------------------------------------------------------------------
--- §12.3. Reporte 3 — Calidad turística
--- ---------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION sp_reporte_calidad(
-    p_tipo_destino  VARCHAR,   -- 'RUTA' o 'HITO'
-    p_nombre_ruta   VARCHAR DEFAULT NULL,
-    p_municipio_ruta VARCHAR DEFAULT NULL,
-    p_estado_ruta   VARCHAR DEFAULT NULL,
-    p_nombre_hito   VARCHAR DEFAULT NULL,
-    p_parroquia_hito VARCHAR DEFAULT NULL,
-    p_municipio_hito VARCHAR DEFAULT NULL,
-    p_estado_hito   VARCHAR DEFAULT NULL
-) RETURNS TABLE(
-    codigo_resena    VARCHAR,
-    calificacion     SMALLINT,
-    indice_seguridad SMALLINT,
-    opinion          TEXT,
-    fecha_emision    DATE
-) AS $$
-BEGIN
-    IF UPPER(p_tipo_destino) = 'RUTA' THEN
-        RETURN QUERY SELECT * FROM fn_reporte_calidad_ruta(
-            p_nombre_ruta, p_municipio_ruta, p_estado_ruta);
-    ELSIF UPPER(p_tipo_destino) = 'HITO' THEN
-        RETURN QUERY SELECT * FROM fn_reporte_calidad_hito(
-            p_nombre_hito, p_parroquia_hito, p_municipio_hito, p_estado_hito);
-    ELSE
-        RAISE EXCEPTION 'Tipo de destino debe ser RUTA o HITO';
-    END IF;
-END;
-$$ LANGUAGE plpgsql STABLE;
-
-
--- =====================================================================
--- FIN DE LA FASE 3
--- =====================================================================
+SELECT proname, pg_get_function_arguments(p.oid) AS argumentos
+FROM pg_proc p
+WHERE pronamespace = 'public'::regnamespace
+  AND proname LIKE 'sp\_%' ESCAPE '\'
+ORDER BY proname;

@@ -1,0 +1,61 @@
+# ==========================================
+# 1. Especificaciones SDD (Locales)
+# ==========================================
+# No subimos la carpeta de especificaciones como pediste.
+especificaciones/
+
+# ==========================================
+# 2. Secretos y Entorno Local (NUNCA SUBIR)
+# ==========================================
+# El .env real contiene tus contraseñas y claves de FreeLLMAPI.
+.env
+.env.*
+!.env.example
+
+# Carpeta local de FreeLLMAPI (contiene proveedores y claves)
+freellmapi-data/
+
+# ==========================================
+# 3. Python / FastAPI
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# ==========================================
+# 4. Herramientas de IA / OpenCode
+# ==========================================
+# Ignoramos configuraciones locales de la herramienta, 
+# pero mantenemos opencode.json y AGENTS.md (son útiles para el equipo).
+.opencode/
+.cursor/
+.aider*
+
+# ==========================================
+# 5. Archivos temporales y generados
+# ==========================================
+# PDFs generados en runtime (las plantillas HTML de reportes SÍ se suben)
+*.pdf
+*.log
+*.tmp
+*.swp
+*~
+
+# ==========================================
+# 6. Editores y Sistema Operativo
+# ==========================================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
