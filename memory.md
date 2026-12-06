@@ -7,6 +7,7 @@
 - El entorno Docker (FastAPI, PostgreSQL, OpenCode, FreeLLMAPI) está configurado.
 - La base de datos tiene scripts preliminares creados por el equipo, alineados con las reglas de negocio.
 - Backend (FastAPI) y Frontend (Jinja2 + Bootstrap + DataTables) implementados para el módulo Hitos.
+- **Estructura de proyecto corregida**: `/app/app/main.py` (estándar FastAPI), tests en `/app/tests/`, pytest.ini y conftest.py en raíz.
 
 ## 2. Decisiones Arquitectónicas (Finales)
 - **Backend**: FastAPI (Python 3.13).
@@ -39,8 +40,8 @@
 - [x] T-02 Función Haversine (`calcular_distancia_haversine` en `database/02_integrity.sql`).
 - [x] T-03 Triggers de integridad (RN-05: categorías mínimas; RN-07: libre_acceso vs horarios excluyentes).
 - [x] T-04 Seguridad BD (roles `rutas_app` CRUD y `rutas_consulta` solo lectura en `database/03_security.sql`).
-- [x] T-05 Backend: Esquemas Pydantic (`backend/app/schemas/hito.py`) y Servicio (`backend/app/services/hito_service.py`).
-- [x] T-06 Backend: Endpoints CRUD y Haversine (`backend/app/routers/hitos.py`).
+- [x] T-05 Backend: Esquemas Pydantic (`app/schemas/hito.py`) y Servicio (`app/services/hito_service.py`).
+- [x] T-06 Backend: Endpoints CRUD y Haversine (`app/routers/hitos.py`).
 - [x] T-07 Frontend: Template base (`frontend/templates/base.html`) y Listado con DataTables (`frontend/templates/hitos/list.html`).
 
 ### Módulos 002 al 010
@@ -54,6 +55,7 @@
   - Levantar entorno: `docker compose up --build`
   - Correr tests: `docker compose exec api python -m pytest -v`
 - **FreeLLMAPI**: Operando bajo FreeLLMAPI local.
+- **Fix estructura (2026-12-06)**: Movida carpeta `backend/app` → `app` en raíz, tests a `/app/tests/`, creado `pytest.ini` y `tests/conftest.py`. El comando `uvicorn app.main:app` ahora funciona correctamente. `SECRET_KEY` ya presente en docker-compose.yml.
 
 ## 6. Siguiente Paso Inmediato
 - Iniciar Módulo 002 (Paradas de Transporte) según `especificaciones/002-paradas-transporte/tasks.md`.
