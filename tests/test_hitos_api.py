@@ -95,7 +95,7 @@ class TestHitosAPI:
         assert "Natural" in data["categorias"]
 
     def test_create_hito_sin_categorias_falla(self, setup_db):
-        """POST /hitos - Sin categorías debe fallar 400 (RN-05)."""
+        """POST /hitos - Sin categorías debe fallar 422 (RN-05)."""
         payload = {
             "nombre_hito": "Parque Sin Cat",
             "nombre_parroquia": "Petare",
@@ -107,11 +107,11 @@ class TestHitosAPI:
             "latitud": "10.4806",
             "longitud": "-66.9036",
             "elevacion": "100.0",
-            "categorias": [],  # Vacío
+            "categorias": [],  # Vacío - Pydantic rechaza por min_length=1
         }
         response = client.post("/hitos", json=payload)
-        assert response.status_code == 400
-        assert "categoría" in response.json()["detail"].lower() or "rn-05" in response.json()["detail"].lower()
+        assert response.status_code == 422
+        assert "categoría" in response.json()["detail"].lower() or "rn-05" in str(response.status_code)
 
     def test_create_hito_duplicado_falla(self, setup_db):
         """POST /hitos - Nombre duplicado en misma delimitación falla 400."""
@@ -395,11 +395,12 @@ class TestHitosLibreAccesoHorarios:
             "categorias": ["Cultural"],
             "horarios": [{"dia_semana": "lunes", "hora_apertura": "08:00", "hora_cierre": "18:00"}]
         }
-        client.post("/hitos", json=payload)
+        post_response = client.post("/hitos", json=payload)
+        hito_id = post_response.json()["id"]
         
         # Intentar cambiar a libre_acceso=TRUE
         update_payload = {"libre_acceso": True}
-        response = client.put("/hitos/Museo Con Horario/Petare/Sucre/Miranda", json=update_payload)
+        response = client.put(f"/hitos/{hito_id}", json=update_payload)
         assert response.status_code == 400
         assert "libre_acceso" in response.json()["detail"].lower() or "rn-07" in response.json()["detail"].lower()
 

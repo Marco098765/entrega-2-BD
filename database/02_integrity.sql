@@ -204,9 +204,9 @@ CREATE TRIGGER trg_hito_libre_acceso_sin_horarios
 CREATE OR REPLACE FUNCTION fn_trg_hito_requiere_horario_deferred()
 RETURNS TRIGGER AS $$
 BEGIN
-    -- Si se está marcando como libre_acceso = TRUE y ya hay horarios,
-    -- rechazar el cambio (la validación RN-07 completa)
-    IF NEW.libre_acceso = TRUE THEN
+    -- Caso especial: transición de FALSE a TRUE con horarios existentes
+    -- Esto atrapa el UPDATE que intenta poner libre_acceso=TRUE cuando ya hay horarios
+    IF OLD.libre_acceso = FALSE AND NEW.libre_acceso = TRUE THEN
         IF EXISTS (
             SELECT 1 FROM horario_visita
             WHERE nombre_hito      = NEW.nombre_hito
@@ -215,12 +215,12 @@ BEGIN
               AND nombre_estado    = NEW.nombre_estado
         ) THEN
             RAISE EXCEPTION
-                'El hito % con libre_acceso = TRUE no puede tener horarios definidos (RN-07)',
+                'El hito % no puede tener libre_acceso = TRUE si tiene horarios definidos (RN-07)',
                 NEW.nombre_hito;
         END IF;
     END IF;
 
-    -- Si se deja como libre_acceso = FALSE, exigir al menos un horario
+    -- Si al final de la transacción queda libre_acceso = FALSE, exigir horario
     IF NEW.libre_acceso = FALSE THEN
         IF NOT EXISTS (
             SELECT 1 FROM horario_visita
@@ -231,6 +231,21 @@ BEGIN
         ) THEN
             RAISE EXCEPTION
                 'El hito % con libre_acceso = FALSE requiere al menos un horario definido (RN-07)',
+                NEW.nombre_hito;
+        END IF;
+    END IF;
+
+    -- Si al final de la transacción queda libre_acceso = TRUE, asegurar que no hay horarios
+    IF NEW.libre_acceso = TRUE THEN
+        IF EXISTS (
+            SELECT 1 FROM horario_visita
+            WHERE nombre_hito      = NEW.nombre_hito
+              AND nombre_parroquia = NEW.nombre_parroquia
+              AND nombre_municipio = NEW.nombre_municipio
+              AND nombre_estado    = NEW.nombre_estado
+        ) THEN
+            RAISE EXCEPTION
+                'El hito % con libre_acceso = TRUE no puede tener horarios definidos (RN-07)',
                 NEW.nombre_hito;
         END IF;
     END IF;
