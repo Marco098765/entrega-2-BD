@@ -8,6 +8,7 @@ import paradasRoutes from './paradasRoutes.js';
 import viasRoutes from './viasRoutes.js';
 import incidenciasRoutes from './incidenciasRoutes.js';
 import reportesRoutes from './reportesRoutes.js';
+import anclajesRoutes from './anclajesRoutes.js';
 
 const router = Router();
 
@@ -44,6 +45,7 @@ router.use('/paradas', paradasRoutes);
 router.use('/vias', viasRoutes);
 router.use('/incidencias', incidenciasRoutes);
 router.use('/reportes', reportesRoutes);
+router.use('/anclajes-ra', anclajesRoutes);
 router.use('/', actoresRoutes);
 
 export default router;

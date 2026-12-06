@@ -607,7 +607,7 @@ export default function HitoFormPage({ editing, onSaved, onCancel, onGoAnclajes 
                   className="btn btn-outline-dark"
                   onClick={() => onGoAnclajes?.(editing.hito)}
                 >
-                  Gestionar Anclajes RA (Sprint 5)
+                  Gestionar Anclajes RA
                 </button>
               )}
             </div>
