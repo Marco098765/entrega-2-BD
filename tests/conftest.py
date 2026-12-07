@@ -10,7 +10,7 @@ sys.path.insert(0, str(ROOT_DIR))
 
 # Configuración de variables de entorno para tests
 import os
-os.environ.setdefault("TEST_DATABASE_URL", "postgresql://rutas_user:rutas_password@localhost:5432/rutas_venezuela_test")
+os.environ.setdefault("TEST_DATABASE_URL", "postgresql://rutas_user:rutas_password@localhost/rutas_venezuela_test")
 os.environ.setdefault("DATABASE_URL", "postgresql://rutas_user:rutas_password@localhost:5432/rutas_venezuela")
 os.environ.setdefault("SECRET_KEY", "test-secret-key-for-testing")
 os.environ.setdefault("JWT_SECRET_KEY", "test-jwt-secret-key-for-testing")

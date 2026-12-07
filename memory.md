@@ -44,8 +44,13 @@
 - [x] T-06 Backend: Endpoints CRUD y Haversine (`app/routers/hitos.py`).
 - [x] T-07 Frontend: Template base (`frontend/templates/base.html`) y Listado con DataTables (`frontend/templates/hitos/list.html`).
 
-### Módulos 002 al 010
-*(Pendientes de iniciar)*
+### Módulo 002 — Paradas de Transporte (COMPLETADO)
+- [x] T-01 DDL Tablas (database/05_schema_paradas.sql) — via, parada_transporte, equipamiento_parada.
+- [x] T-02 Trigger de Vía Cerrada (database/06_integrity_paradas.sql) — fn_trg_parada_via_cerrada.
+- [x] T-03 Backend: Esquemas Pydantic (app/schemas/parada.py) y Servicio (app/services/parada_service.py).
+- [x] T-04 Backend: Endpoints API CRUD (app/routers/paradas.py).
+- [x] T-05 Frontend: Templates list.html y form.html con DataTables.
+- [x] T-06 Datos de prueba (database/08_inserts_paradas.sql).
 
 ## 5. Notas para OpenCode (Entorno y Reglas)
 - **T-00 fue crítica**: Scripts SQL auditados y alineados con `spec.md` (borrado lógico, exclusividad horarios vs libre acceso).

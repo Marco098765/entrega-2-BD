@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.db import init_db_pool, close_db_pool
-from app.routers import hitos
+from app.routers import hitos, paradas
 
 
 @asynccontextmanager
@@ -40,6 +40,7 @@ app.add_middleware(
 
 # Routers
 app.include_router(hitos.router)
+app.include_router(paradas.router)
 
 # Templates (para servir frontend Jinja2)
 templates = Jinja2Templates(directory="frontend/templates")

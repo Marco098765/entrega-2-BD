@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+
+{% block title %}{% if modo == 'crear' %}Nueva Parada{% else %}Editar Parada{% endif %} - RutasVenezuela{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-xl-10">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1><i class="fas fa-{% if modo == 'crear' %}plus{% else %}edit{% endif %} me-2"></i>{% if modo == 'crear' %}Nueva Parada de Transporte{% else %}Editar Parada{% endif %}</h1>
+                <p class="text-muted">{% if modo == 'crear' %}Registrar una nueva parada, estación o terminal{% else %}Modificar datos de la parada{% endif %}</p>
+            </div>
+            <a href="{{ url_for('paradas_list') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Volver al listado
+            </a>
+        </div>
+
+        <!-- Formulario -->
+        <form id="form-parada" novalidate>
+            <input type="hidden" name="modo" value="{{ modo }}">
+
+            <!-- Sección 1: Identificación y Código -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-id-card me-1"></i>Identificación</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="codigo_oficial" class="form-label">Código Oficial <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="codigo_oficial" name="codigo_oficial" maxlength="20" required
+                                   value="{{ parada.codigo_oficial if parada else '' }}" placeholder="Ej: P-METRO-001">
+                            <div class="invalid-feedback">Código oficial obligatorio (máx. 20 caracteres)</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="nombre" class="form-label">Nombre de la Parada <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="nombre" name="nombre" maxlength="150" required
+                                   value="{{ parada.nombre if parada else '' }}" placeholder="Ej: Estación Metro Chacaíto">
+                            <div class="invalid-feedback">El nombre es obligatorio (máx. 150 caracteres)</div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="modalidad" class="form-label">Modalidad de Transporte <span class="text-danger">*</span></label>
+                            <select class="form-select" id="modalidad" name="modalidad" required>
+                                <option value="metro" {% if parada and parada.modalidad == 'metro' %}selected{% endif %}>Metro</option>
+                                <option value="autobus_urbano" {% if parada and parada.modalidad == 'autobus_urbano' %}selected{% endif %}>Autobús Urbano</option>
+                                <option value="autobus_interurbano" {% if parada and parada.modalidad == 'autobus_interurbano' %}selected{% endif %}>Autobús Interurbano</option>
+                                <option value="embarcader" {% if parada and parada.modalidad == 'embarcader' %}selected{% endif %}>Embarcadero</option>
+                                <option value="teleferico" {% if parada and parada.modalidad == 'teleferico' %}selected{% endif %}>Teleférico</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="via_id" class="form-label">Vía Asociada <span class="text-danger">*</span></label>
+                            <select class="form-select" id="via_id" name="via_id" required>
+                                <option value="">Seleccione una vía...</option>
+                            </select>
+                            <div class="invalid-feedback">Seleccione una vía operativa</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección 2: Ubicación -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-map-marker-alt me-1"></i>Ubicación</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="lat" class="form-label">Latitud <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="lat" name="lat" step="0.000001" min="-90" max="90" required
+                                   value="{{ parada.lat if parada else '' }}" placeholder="Ej: 10.500000">
+                            <div class="invalid-feedback">Latitud entre -90 y 90 (6 decimales)</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="long" class="form-label">Longitud <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="long" name="long" step="0.000001" min="-180" max="180" required
+                                   value="{{ parada.long if parada else '' }}" placeholder="Ej: -66.900000">
+                            <div class="invalid-feedback">Longitud entre -180 y 180 (6 decimales)</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="elev" class="form-label">Elevación (m) <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="elev" name="elev" step="0.01" required
+                                   value="{{ parada.elev if parada else '' }}" placeholder="Ej: 850.00">
+                            <div class="invalid-feedback">Elevación en metros</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección 3: Tarifa y Aforo -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-money-bill-wave me-1"></i>Tarifa y Capacidad</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="tarifa_basica" class="form-label">Tarifa Básica <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="tarifa_basica" name="tarifa_basica" step="0.01" min="0" required
+                                   value="{{ parada.tarifa_basica if parada else '' }}" placeholder="Ej: 0.50">
+                            <div class="invalid-feedback">Tarifa mayor o igual a 0</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="frecuencia" class="form-label">Frecuencia (min) <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="frecuencia" name="frecuencia" min="1" required
+                                   value="{{ parada.frecuencia if parada else '' }}" placeholder="Ej: 10">
+                            <div class="invalid-feedback">Frecuencia debe ser mayor a 0</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="aforo_maximo" class="form-label">Aforo Máximo <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="aforo_maximo" name="aforo_maximo" min="1" required
+                                   value="{{ parada.aforo_maximo if parada else '' }}" placeholder="Ej: 40">
+                            <div class="invalid-feedback">Aforo debe ser mayor a 0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección 4: Horario y Estado -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-clock me-1"></i>Horario y Estado Operativo</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label for="hora_apertura" class="form-label">Hora Apertura <span class="text-danger">*</span></label>
+                            <input type="time" class="form-control" id="hora_apertura" name="hora_apertura" required
+                                   value="{{ parada.hora_apertura[:5] if parada and parada.hora_apertura else '05:00' }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="hora_cierre" class="form-label">Hora Cierre <span class="text-danger">*</span></label>
+                            <input type="time" class="form-control" id="hora_cierre" name="hora_cierre" required
+                                   value="{{ parada.hora_cierre[:5] if parada and parada.hora_cierre else '23:00' }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="estado_operativo" class="form-label">Estado Operativo <span class="text-danger">*</span></label>
+                            <select class="form-select" id="estado_operativo" name="estado_operativo" required>
+                                <option value="activa" {% if parada and parada.estado_operativo == 'activa' %}selected{% endif %}>Activa</option>
+                                <option value="en_mantenimiento" {% if parada and parada.estado_operativo == 'en_mantenimiento' %}selected{% endif %}>En Mantenimiento</option>
+                                <option value="fuera_de_servicio" {% if parada and parada.estado_operativo == 'fuera_de_servicio' %}selected{% endif %}>Fuera de Servicio</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-check form-switch mt-6">
+                                <input class="form-check-input" type="checkbox" id="accesible" name="accesible"
+                                       {% if parada and parada.accesible %}checked{% endif %}>
+                                <label class="form-check-label fw-bold" for="accesible">
+                                    <i class="fas fa-wheelchair me-1"></i> Accesible
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección 5: Equipamiento -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-tools me-1"></i>Equipamiento</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small">Marque los servicios disponibles en la parada.</p>
+                    <div class="row g-3">
+                        <div class="col-md-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="tiene_techo" id="tiene_techo"
+                                       {% if parada and parada.equipamiento and parada.equipamiento.tiene_techo %}checked{% endif %}>
+                                <label class="form-check-label" for="tiene_techo">Techo</label>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="tiene_iluminacion" id="tiene_iluminacion"
+                                       {% if parada and parada.equipamiento and parada.equipamiento.tiene_iluminacion %}checked{% endif %}>
+                                <label class="form-check-label" for="tiene_iluminacion">Iluminación</label>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="tiene_taquilla" id="tiene_taquilla"
+                                       {% if parada and parada.equipamiento and parada.equipamiento.tiene_taquilla %}checked{% endif %}>
+                                <label class="form-check-label" for="tiene_taquilla">Taquilla</label>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="tiene_vigilancia" id="tiene_vigilancia"
+                                       {% if parada and parada.equipamiento and parada.equipamiento.tiene_vigilancia %}checked{% endif %}>
+                                <label class="form-check-label" for="tiene_vigilancia">Vigilancia</label>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="tiene_estacionamiento" id="tiene_estacionamiento"
+                                       {% if parada and parada.equipamiento and parada.equipamiento.tiene_estacionamiento %}checked{% endif %}>
+                                <label class="form-check-label" for="tiene_estacionamiento">Estacionamiento</label>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="tiene_bicicletero" id="tiene_bicicletero"
+                                       {% if parada and parada.equipamiento and parada.equipamiento.tiene_bicicletero %}checked{% endif %}>
+                                <label class="form-check-label" for="tiene_bicicletero">Bicicletero</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botones de acción -->
+            <div class="card">
+                <div class="card-body d-flex justify-content-end gap-2">
+                    <a href="{{ url_for('paradas_list') }}" class="btn btn-secondary">
+                        <i class="fas fa-times me-1"></i>Cancelar
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-1"></i>{% if modo == 'crear' %}Crear Parada{% else %}Actualizar Parada{% endif %}
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', path='js/paradas-form.js') }}"></script>
+{% endblock %}
