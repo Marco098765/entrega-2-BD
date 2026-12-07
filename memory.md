@@ -52,6 +52,14 @@
 - [x] T-05 Frontend: Templates list.html y form.html con DataTables.
 - [x] T-06 Datos de prueba (database/08_inserts_paradas.sql).
 
+### Módulo 003 — Rutas Turísticas (COMPLETADO)
+- [x] T-01 DDL Tablas (database/09_schema_rutas.sql) — ruta, ruta_paso, guia_ruta, historial_recorrido + tablas mínimas temporales para FKs (municipio, hito, guia, visitante, parada_transporte).
+- [x] T-02 Trigger de secuencia de pasos (database/10_integrity_rutas.sql) — fn_trg_ruta_secuencia_pasos (RN-02: >=2 pasos; RN-03: sin saltos en nro_orden). Trigger STATEMENT con tablas de transición NEW_TABLE/OLD_TABLE.
+- [x] T-03 Backend: Esquemas y Servicio (app/schemas/ruta.py, app/services/ruta_service.py) — transacción atómica ruta+pasos, paginación/búsqueda/orden.
+- [x] T-04 Backend: Endpoints API (app/routers/rutas.py) — CRUD, adscripción/desadscripción de guías (RN-05), historial de recorridos (RN-06), borrado lógico (RN-07).
+- [x] T-05 Frontend: Listado/DataTables (rutas/list.html), Formulario con orden numérico de pasos (rutas/form.html), Detalle con pasos y guías (rutas/detalle.html). Rutas frontend registradas en app/main.py.
+- [x] T-06 Datos de Prueba y Verificación Final (database/12_inserts_rutas.sql) — "Ruta del Cacao", "Ruta Histórica Caracas", "Ruta Ávila Dinámica" (3 rutas, >=2 pasos cada una), guías adscritos, historial de recorridos.
+
 ## 5. Notas para OpenCode (Entorno y Reglas)
 - **T-00 fue crítica**: Scripts SQL auditados y alineados con `spec.md` (borrado lógico, exclusividad horarios vs libre acceso).
 - **TDD aplicado**: Tests escritos primero (RED) -> Implementación (GREEN) para cada tarea.
@@ -69,4 +77,7 @@
   - `test_actualizar_hito_a_libre_acceso_con_horarios_falla`: Corregido setup para capturar el ID del hito creado vía POST y usarlo en la petición PUT (`/hitos/{id}`) en lugar de URLs con parámetros nombre, solucionando el 404 Not Found.
 
 ## 6. Siguiente Paso Inmediato
-- Iniciar Módulo 002 (Paradas de Transporte) según `especificaciones/002-paradas-transporte/tasks.md`.
+- Módulo 003 (Rutas Turísticas) completado al 100%. Pasar a Módulo 004 (Incidencias) según `especificaciones/004-incidencias/tasks.md`.
+
+## 7. Decisiones de Módulo 003 (Rutas Turísticas)
+- **T-01 (Tablas temporales mínimas)**: Las FK de `ruta` (municipio_origen_id), `ruta_paso` (hito_id), `guia_ruta` (guia_id) y `historial_recorrido` (visitante_id) apuntan a tablas del Módulo 008 (municipio, hito, guia, visitante) que aún no existen con PK simple. En `database/09_schema_rutas.sql` se crean versiones mínimas y temporales de esas tablas con solo su `id` (Llave Primaria) para que las FK no fallen, siguiendo el patrón de `05_schema_paradas.sql` (que redefine `via`/`parada_transporte` con IDs simples en aislamiento). Se documenta para que, al implementarse el Módulo 008, estas tablas mínimas se sustituyan por las definitivas con sus PK compuestas reales.

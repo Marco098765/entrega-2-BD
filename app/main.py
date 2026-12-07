@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.db import init_db_pool, close_db_pool
-from app.routers import hitos, paradas
+from app.routers import hitos, paradas, rutas
 
 
 @asynccontextmanager
@@ -41,6 +41,7 @@ app.add_middleware(
 # Routers
 app.include_router(hitos.router)
 app.include_router(paradas.router)
+app.include_router(rutas.router)
 
 # Templates (para servir frontend Jinja2)
 templates = Jinja2Templates(directory="frontend/templates")
@@ -132,3 +133,38 @@ def api_parroquias(estado: str, municipio: str):
 def health_check():
     """Endpoint de salud para monitoring."""
     return {"status": "ok"}
+
+
+# ============================================================
+# RUTAS FRONTEND (Jinja2) - Rutas Turísticas (Módulo 003)
+# ============================================================
+
+@app.get("/rutas", response_class=HTMLResponse, tags=["frontend"])
+def rutas_list(request: Request):
+    """Listado de rutas con DataTables."""
+    return templates.TemplateResponse("rutas/list.html", {"request": request})
+
+
+@app.get("/rutas/crear", response_class=HTMLResponse, tags=["frontend"])
+def ruta_create(request: Request):
+    """Formulario para crear nueva ruta."""
+    return templates.TemplateResponse("rutas/form.html", {"request": request, "ruta": None, "modo": "crear"})
+
+
+@app.get("/rutas/editar/{ruta_id}", response_class=HTMLResponse, tags=["frontend"])
+def ruta_edit(request: Request, ruta_id: int):
+    """Formulario para editar ruta existente."""
+    return templates.TemplateResponse("rutas/form.html", {
+        "request": request,
+        "ruta": {"id": ruta_id},
+        "modo": "editar"
+    })
+
+
+@app.get("/rutas/{ruta_id}", response_class=HTMLResponse, tags=["frontend"])
+def ruta_detalle(request: Request, ruta_id: int):
+    """Ficha de detalle de una ruta."""
+    return templates.TemplateResponse("rutas/detalle.html", {
+        "request": request,
+        "ruta": {"id": ruta_id}
+    })
