@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar Sesión - RutasVenezuela</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', path='css/custom.css') }}">
+    
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-card {
+            max-width: 420px;
+            width: 100%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            border: none;
+            border-radius: 16px;
+        }
+        .login-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 16px 16px 0 0;
+            padding: 2rem;
+            text-align: center;
+        }
+        .login-body {
+            padding: 2.5rem;
+        }
+        .form-floating > label {
+            color: #6c757d;
+        }
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.25rem rgba(102, 126, 234, 0.25);
+        }
+        .btn-login {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 0.75rem;
+            font-weight: 600;
+            border-radius: 8px;
+        }
+        .btn-login:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+        .input-group-text {
+            background: #f8f9fa;
+            border-right: none;
+        }
+        .form-control {
+            border-left: none;
+        }
+        .input-group .form-control:focus {
+            z-index: 3;
+        }
+        .role-badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-10 col-lg-6 col-xl-5">
+                <div class="card login-card">
+                    <!-- Header -->
+                    <div class="login-header">
+                        <i class="fas fa-map-marked-alt fa-3x mb-3"></i>
+                        <h2 class="mb-1">RutasVenezuela</h2>
+                        <p class="mb-0 opacity-75">Sistema de Gestión de Rutas Turísticas</p>
+                    </div>
+                    
+                    <!-- Body -->
+                    <div class="login-body">
+                        <h4 class="text-center mb-4"><i class="fas fa-sign-in-alt me-2"></i>Iniciar Sesión</h4>
+                        
+                        <!-- Alertas -->
+                        <div id="alert-container"></div>
+                        
+                        <!-- Formulario -->
+                        <form id="form-login" novalidate>
+                            <!-- Tipo de actor / Rol -->
+                            <div class="mb-3">
+                                <label class="form-label"><i class="fas fa-user-tag me-1"></i>Tipo de Cuenta <span class="text-danger">*</span></label>
+                                <select class="form-select" id="rol" name="rol" required>
+                                    <option value="">Seleccione tipo de cuenta...</option>
+                                    <option value="visitante">🧭 Visitante / Turista</option>
+                                    <option value="guia">🎒 Guía Turístico</option>
+                                    <option value="comercio">🏪 Comercio / Establecimiento</option>
+                                    <option value="institucion">🏛️ Institución / Ente Público</option>
+                                </select>
+                                <div class="invalid-feedback">Seleccione un tipo de cuenta</div>
+                                <div class="form-text">Su identificador varía según el tipo de cuenta (ver ejemplos abajo)</div>
+                            </div>
+                            
+                            <!-- Identificador -->
+                            <div class="mb-3">
+                                <label for="identificador" class="form-label"><i class="fas fa-id-card me-1"></i>Identificador <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text" id="identificador-prefix"><i class="fas fa-user"></i></span>
+                                    <input type="text" class="form-control" id="identificador" name="identificador" required 
+                                           placeholder="Ej: cedula:V-12345678"
+                                           aria-describedby="identificador-help identificador-prefix">
+                                </div>
+                                <div id="identificador-help" class="form-text">El formato depende del tipo de cuenta seleccionado</div>
+                                <div class="invalid-feedback">Ingrese su identificador</div>
+                            </div>
+                            
+                            <!-- Contraseña -->
+                            <div class="mb-4">
+                                <label for="password" class="form-label"><i class="fas fa-lock me-1"></i>Contraseña <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                                    <input type="password" class="form-control" id="password" name="password" required 
+                                           placeholder="Su contraseña"
+                                           aria-describedby="password-help">
+                                    <button class="btn btn-outline-secondary" type="button" id="toggle-password" aria-label="Mostrar/ocultar contraseña">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                <div id="password-help" class="form-text">Mínimo 8 caracteres</div>
+                                <div class="invalid-feedback">Ingrese su contraseña</div>
+                            </div>
+                            
+                            <!-- Recordar sesión -->
+                            <div class="mb-4 form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="remember" name="remember">
+                                <label class="form-check-label" for="remember">Recordar sesión</label>
+                            </div>
+                            
+                            <!-- Botón Login -->
+                            <button type="submit" class="btn btn-primary btn-login w-100 mb-3" id="btn-login">
+                                <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                                <i class="fas fa-sign-in-alt me-2"></i>Iniciar Sesión
+                            </button>
+                        </form>
+                        
+                        <!-- Divisor -->
+                        <div class="text-center text-muted mb-3 position-relative">
+                            <hr class="my-3">
+                            <span class="px-2 bg-white">Ejemplos de identificadores</span>
+                        </div>
+                        
+                        <!-- Ejemplos por rol -->
+                        <div class="row g-2 mb-4" id="ejemplos-container">
+                            <div class="col-6">
+                                <div class="card border-secondary h-100">
+                                    <div class="card-body py-2 px-3">
+                                        <div class="d-flex align-items-center">
+                                            <span class="badge bg-info text-dark role-badge me-2">Visitante</span>
+                                            <small class="fw-bold">cedula:V-12345678</small>
+                                        </div>
+                                        <small class="text-muted d-block">pasaporte:P1234567</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="card border-secondary h-100">
+                                    <div class="card-body py-2 px-3">
+                                        <div class="d-flex align-items-center">
+                                            <span class="badge bg-success role-badge me-2">Guía</span>
+                                            <small class="fw-bold">GU-001:LIC-001</small>
+                                        </div>
+                                        <small class="text-muted d-block">RTN:Licencia</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="card border-secondary h-100">
+                                    <div class="card-body py-2 px-3">
+                                        <div class="d-flex align-items-center">
+                                            <span class="badge bg-warning text-dark role-badge me-2">Comercio</span>
+                                            <small class="fw-bold">J-12345678</small>
+                                        </div>
+                                        <small class="text-muted d-block">RIF</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="card border-secondary h-100">
+                                    <div class="card-body py-2 px-3">
+                                        <div class="d-flex align-items-center">
+                                            <span class="badge bg-danger role-badge me-2">Institución</span>
+                                            <small class="fw-bold">G-99999999</small>
+                                        </div>
+                                        <small class="text-muted d-block">RIF Institucional</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Enlaces -->
+                        <div class="text-center">
+                            <a href="#" class="text-decoration-none" id="link-registrar">
+                                <i class="fas fa-user-plus me-1"></i>Registrarse
+                            </a>
+                            <span class="mx-2 text-muted">|</span>
+                            <a href="#" class="text-decoration-none" id="link-olvido">
+                                <i class="fas fa-key me-1"></i>¿Olvidó contraseña?
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Footer -->
+                <div class="text-center text-white-50 mt-4 small">
+                    <p class="mb-1">RutasVenezuela &copy; 2026</p>
+                    <p class="mb-0">Sistema de Gestión de Rutas Turísticas de Venezuela</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Configuración de prefijos por rol
+        const rolePrefixes = {
+            'visitante': { prefix: 'cedula:', placeholder: 'cedula:V-12345678', icon: 'fa-id-card' },
+            'guia': { prefix: '', placeholder: 'GU-001:LIC-001', icon: 'fa-id-badge' },
+            'comercio': { prefix: '', placeholder: 'J-12345678', icon: 'fa-store' },
+            'institucion': { prefix: '', placeholder: 'G-99999999', icon: 'fa-building-columns' }
+        };
+
+        // Elementos DOM
+        const form = document.getElementById('form-login');
+        const rolSelect = document.getElementById('rol');
+        const identificadorInput = document.getElementById('identificador');
+        const identificadorPrefix = document.getElementById('identificador-prefix');
+        const identificadorHelp = document.getElementById('identificador-help');
+        const passwordInput = document.getElementById('password');
+        const togglePasswordBtn = document.getElementById('toggle-password');
+        const btnLogin = document.getElementById('btn-login');
+        const alertContainer = document.getElementById('alert-container');
+
+        // Mostrar/ocultar contraseña
+        togglePasswordBtn.addEventListener('click', () => {
+            const type = passwordInput.type === 'password' ? 'text' : 'password';
+            passwordInput.type = type;
+            togglePasswordBtn.innerHTML = type === 'password' ? '<i class="fas fa-eye"></i>' : '<i class="fas fa-eye-slash"></i>';
+        });
+
+        // Actualizar prefijo y placeholder según rol
+        rolSelect.addEventListener('change', () => {
+            const role = rolSelect.value;
+            if (role && rolePrefixes[role]) {
+                const config = rolePrefixes[role];
+                identificadorPrefix.innerHTML = `<i class="fas ${config.icon}"></i>`;
+                identificadorInput.placeholder = config.placeholder;
+                identificadorHelp.textContent = `Formato: ${config.placeholder}`;
+            } else {
+                identificadorPrefix.innerHTML = '<i class="fas fa-user"></i>';
+                identificadorInput.placeholder = 'Ej: cedula:V-12345678';
+                identificadorHelp.textContent = 'El formato depende del tipo de cuenta seleccionado';
+            }
+            clearAlert();
+        });
+
+        // Mostrar alerta
+        function showAlert(message, type = 'danger') {
+            alertContainer.innerHTML = `
+                <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+        }
+
+        function clearAlert() {
+            alertContainer.innerHTML = '';
+        }
+
+        // Validar formulario
+        function validateForm() {
+            if (!rolSelect.value) {
+                showAlert('Seleccione un tipo de cuenta');
+                rolSelect.focus();
+                return false;
+            }
+            if (!identificadorInput.value.trim()) {
+                showAlert('Ingrese su identificador');
+                identificadorInput.focus();
+                return false;
+            }
+            if (!passwordInput.value) {
+                showAlert('Ingrese su contraseña');
+                passwordInput.focus();
+                return false;
+            }
+            return true;
+        }
+
+        // Submit login
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            clearAlert();
+
+            if (!validateForm()) return;
+
+            // UI loading
+            btnLogin.disabled = true;
+            btnLogin.querySelector('.spinner-border').classList.remove('d-none');
+            btnLogin.querySelector('i').classList.add('d-none');
+            btnLogin.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Iniciando...';
+
+            try {
+                const formData = new FormData();
+                formData.append('identificador', identificadorInput.value.trim());
+                formData.append('password', passwordInput.value);
+
+                const response = await fetch('/auth/login', {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    showAlert(`¡Bienvenido! Redirigiendo como ${data.rol}...`, 'success');
+                    
+                    // Redirigir según rol
+                    setTimeout(() => {
+                        switch (data.rol) {
+                            case 'visitante':
+                                window.location.href = '/visitante/dashboard';
+                                break;
+                            case 'guia':
+                                window.location.href = '/guia/dashboard';
+                                break;
+                            case 'comercio':
+                                window.location.href = '/comercio/dashboard';
+                                break;
+                            case 'institucion':
+                                window.location.href = '/institucion/dashboard';
+                                break;
+                            default:
+                                window.location.href = '/';
+                        }
+                    }, 1000);
+                } else {
+                    showAlert(data.detail || 'Credenciales inválidas');
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                showAlert('Error de conexión. Intente nuevamente.');
+            } finally {
+                btnLogin.disabled = false;
+                btnLogin.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Iniciar Sesión';
+            }
+        });
+
+        // Enter key en identificador enfoca password
+        identificadorInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                passwordInput.focus();
+            }
+        });
+
+        // Enter key en password envía formulario
+        passwordInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                form.dispatchEvent(new Event('submit'));
+            }
+        });
+    </script>
+</body>
+</html>

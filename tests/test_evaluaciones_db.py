@@ -1,7 +1,11 @@
 import os
 import psycopg2
+import pytest
 
 TEST_DB_URL = os.getenv("TEST_DATABASE_URL", "postgresql://rutas_user:rutas_password@127.0.0.1:5433/rutas_venezuela_test")
+
+# Hash de prueba para contrasena "test123" usando bcrypt
+TEST_PASSWORD_HASH = "$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj/RK.PZvO.S"
 
 @pytest.fixture(scope="module")
 def db_conn():
@@ -43,7 +47,7 @@ def test_ddl_evaluacion_table_exists(db_conn):
 
 
 def test_trigger_rango_calificacion_fails(db_conn):
-    """Test que evaluar con calificación 6 falla (RN-1)."""
+    """Test que evaluar con calificacion 6 falla (RN-1)."""
     cursor = db_conn.cursor()
     # Ejecutar scripts necesarios
     with open("database/ddl.sql", "r", encoding="utf-8") as f:
@@ -59,11 +63,11 @@ def test_trigger_rango_calificacion_fails(db_conn):
     # Insertar visitante y hito de prueba si no existen
     cursor.execute("""
         INSERT INTO visitante (tipo_documento, numero_documento, nombres, apellidos,
-                             pais_origen, idioma_nativo, telefono_emergencia, grupo_sanguineo)
-        VALUES ('cedula', 'V-99999999', 'Test', 'Usuario', 'Venezuela', 'español',
-                '0424-5555555', 'O+')
+                             pais_origen, idioma_nativo, telefono_emergencia, grupo_sanguineo, password_hash)
+        VALUES ('cedula', 'V-99999999', 'Test', 'Usuario', 'Venezuela', 'espanol',
+                '0424-5555555', 'O+', %s)
         ON CONFLICT DO NOTHING;
-    """)
+    """, (TEST_PASSWORD_HASH,))
     cursor.execute("""
         INSERT INTO hito (nombre_hito, nombre_parroquia, nombre_municipio, nombre_estado, descripcion,
                           estado_operativo, libre_acceso, estado_conservacion, latitud, longitud, elevacion)
@@ -72,17 +76,18 @@ def test_trigger_rango_calificacion_fails(db_conn):
         ON CONFLICT DO NOTHING;
     """)
 
-    # Intentar insertar evaluación con calificación 6 (debe fallar)
+    # Intentar insertar evaluacion con calificacion 6 (debe fallar)
     try:
         cursor.execute("""
             INSERT INTO evaluacion (codigo_resena, calificacion, indice_seguridad, visitante_id, hito_id, activo)
             VALUES ('TEST-001', 6, 3, (SELECT id FROM visitante WHERE numero_documento = 'V-99999999'), 
                     (SELECT id FROM hito WHERE nombre_hito = 'Hito Prueba'), TRUE);
-        assert False, "Se esperaba excepción por calificación fuera de rango";
+        """)
+        assert False, "Se esperaba excepcion por calificacion fuera de rango"
     except Exception as e:
-        # El trigger o la restricción CHECK debe lanzar la excepción
+        # El trigger o la restriccion CHECK debe lanzar la excepcion
         assert "calificacion" in str(e).lower() or "rango" in str(e).lower() or "1 and 5" in str(e) or "RN-1" in str(e), \
-            f"Excepción inesperada para calificación 6: {e}"
+            f"Excepcion inesperada para calificacion 6: {e}"
 
     cursor.close()
 
@@ -104,11 +109,11 @@ def test_trigger_rango_indice_seguridad_fails(db_conn):
     # Insertar visitante y hito de prueba
     cursor.execute("""
         INSERT INTO visitante (tipo_documento, numero_documento, nombres, apellidos,
-                             pais_origen, idioma_nativo, telefono_emergencia, grupo_sanguineo)
-        VALUES ('cedula', 'V-99999901', 'Test', 'User2', 'Venezuela', 'español',
-                '0424-5555555', 'O+')
+                             pais_origen, idioma_nativo, telefono_emergencia, grupo_sanguineo, password_hash)
+        VALUES ('cedula', 'V-99999901', 'Test', 'User2', 'Venezuela', 'espanol',
+                '0424-5555555', 'O+', %s)
         ON CONFLICT DO NOTHING;
-    """)
+    """, (TEST_PASSWORD_HASH,))
     cursor.execute("""
         INSERT INTO hito (nombre_hito, nombre_parroquia, nombre_municipio, nombre_estado, descripcion,
                           estado_operativo, libre_acceso, estado_conservacion, latitud, longitud, elevacion)
@@ -123,16 +128,17 @@ def test_trigger_rango_indice_seguridad_fails(db_conn):
                 (SELECT id FROM hito WHERE nombre_hito = 'Hito Prueba2'), CURRENT_TIMESTAMP);
     """)
 
-    # Intentar insertar evaluación con indice_seguridad 0 (debe fallar)
+    # Intentar insertar evaluacion con indice_seguridad 0 (debe fallar)
     try:
         cursor.execute("""
             INSERT INTO evaluacion (codigo_resena, calificacion, indice_seguridad, visitante_id, hito_id, activo)
             VALUES ('TEST-002', 3, 0, (SELECT id FROM visitante WHERE numero_documento = 'V-99999901'),
                     (SELECT id FROM hito WHERE nombre_hito = 'Hito Prueba2'), TRUE);
-        assert False, "Se esperaba excepción por indice_seguridad fuera de rango";
+        """)
+        assert False, "Se esperaba excepcion por indice_seguridad fuera de rango"
     except Exception as e:
         assert "indice_seguridad" in str(e).lower() or "rango" in str(e).lower() or "1 and 5" in str(e) or "RN-1" in str(e), \
-            f"Excepción inesperada para indice_seguridad 0: {e}"
+            f"Excepcion inesperada para indice_seguridad 0: {e}"
 
     cursor.close()
 
@@ -154,11 +160,11 @@ def test_trigger_exclusividad_ruta_hito_fails(db_conn):
     # Insertar visitante y ruta de prueba
     cursor.execute("""
         INSERT INTO visitante (tipo_documento, numero_documento, nombres, apellidos,
-                             pais_origen, idioma_nativo, telefono_emergencia, grupo_sanguineo)
-        VALUES ('cedula', 'V-99999903', 'Test', 'User3', 'Venezuela', 'español',
-                '0424-5555555', 'O+')
+                             pais_origen, idioma_nativo, telefono_emergencia, grupo_sanguineo, password_hash)
+        VALUES ('cedula', 'V-99999903', 'Test', 'User3', 'Venezuela', 'espanol',
+                '0424-5555555', 'O+', %s)
         ON CONFLICT DO NOTHING;
-    """)
+    """, (TEST_PASSWORD_HASH,))
     cursor.execute("""
         INSERT INTO ruta (nombre, municipio_origen_id, tipo, duracion_estimada, nivel_dificultad, activo)
         VALUES ('Ruta Prueba', 1, 'fija', 120, 'baja', TRUE)
@@ -171,16 +177,17 @@ def test_trigger_exclusividad_ruta_hito_fails(db_conn):
                 (SELECT id FROM ruta WHERE nombre = 'Ruta Prueba'), CURRENT_TIMESTAMP, TRUE);
     """)
 
-    # Intentar insertar evaluación con ambos ruta_id y hito_id (debe fallar)
+    # Intentar insertar evaluacion con ambos ruta_id y hito_id (debe fallar)
     try:
         cursor.execute("""
             INSERT INTO evaluacion (codigo_resena, calificacion, indice_seguridad, visitante_id, ruta_id, hito_id, activo)
             VALUES ('TEST-003', 3, 3, (SELECT id FROM visitante WHERE numero_documento = 'V-99999903'),
                     (SELECT id FROM ruta WHERE nombre = 'Ruta Prueba'), NULL, TRUE);
-        assert False, "Se esperaba excepción por evaluar ruta y hito a la vez";
+        """)
+        assert False, "Se esperaba excepcion por evaluar ruta y hito a la vez"
     except Exception as e:
         assert "exclusividad" in str(e).lower() or "ruta y hito" in str(e).lower() or "RN-2" in str(e), \
-            f"Excepción inesperada para exclusividad ruta/hito: {e}"
+            f"Excepcion inesperada para exclusividad ruta/hito: {e}"
 
     cursor.close()
 
@@ -210,22 +217,23 @@ def test_trigger_sin_visita_fails(db_conn):
     # Insertar visitante SIN registro en visita_hito para este hito
     cursor.execute("""
         INSERT INTO visitante (tipo_documento, numero_documento, nombres, apellidos,
-                             pais_origen, idioma_nativo, telefono_emergencia, grupo_sanguineo)
-        VALUES ('cedula', 'V-99999904', 'Test', 'User4', 'Venezuela', 'español',
-                '0424-5555555', 'O+')
+                             pais_origen, idioma_nativo, telefono_emergencia, grupo_sanguineo, password_hash)
+        VALUES ('cedula', 'V-99999904', 'Test', 'User4', 'Venezuela', 'espanol',
+                '0424-5555555', 'O+', %s)
         ON CONFLICT DO NOTHING;
-    """)
+    """, (TEST_PASSWORD_HASH,))
 
-    # Intentar insertar evaluación para hito sin visita previa (debe fallar)
+    # Intentar insertar evaluacion para hito sin visita previa (debe fallar)
     try:
         cursor.execute("""
             INSERT INTO evaluacion (codigo_resena, calificacion, indice_seguridad, visitante_id, hito_id, activo)
             VALUES ('TEST-004', 3, 3, (SELECT id FROM visitante WHERE numero_documento = 'V-99999904'),
                     (SELECT id FROM hito WHERE nombre_hito = 'Hito Sin Visita'), TRUE);
-        assert False, "Se esperaba excepción por falta de visita previa";
+        """)
+        assert False, "Se esperaba excepcion por falta de visita previa"
     except Exception as e:
         assert "visita" in str(e).lower() or "RN-3" in str(e) or "historical" in str(e).lower() or "completado" in str(e).lower(), \
-            f"Excepción inesperada sin visita: {e}"
+            f"Excepcion inesperada sin visita: {e}"
 
     cursor.close()
 
@@ -261,11 +269,11 @@ def test_trigger_duplicada_fails(db_conn):
     # Insertar visitante
     cursor.execute("""
         INSERT INTO visitante (tipo_documento, numero_documento, nombres, apellidos,
-                             pais_origen, idioma_nativo, telefono_emergencia, grupo_sanguineo)
-        VALUES ('cedula', 'V-99999905', 'Test', 'User5', 'Venezuela', 'español',
-                '0424-5555555', 'O+')
+                             pais_origen, idioma_nativo, telefono_emergencia, grupo_sanguineo, password_hash)
+        VALUES ('cedula', 'V-99999905', 'Test', 'User5', 'Venezuela', 'espanol',
+                '0424-5555555', 'O+', %s)
         ON CONFLICT DO NOTHING;
-    """)
+    """, (TEST_PASSWORD_HASH,))
 
     # Insertar registro de visita en visita_hito
     cursor.execute("""
@@ -274,23 +282,23 @@ def test_trigger_duplicada_fails(db_conn):
                 (SELECT id FROM hito WHERE nombre_hito = 'Hito Duplicado'), CURRENT_TIMESTAMP);
     """)
 
-    # Insertar primera evaluación exitosa
+    # Insertar primera evaluacion exitosa
     cursor.execute("""
         INSERT INTO evaluacion (codigo_resena, calificacion, indice_seguridad, visitante_id, hito_id, activo)
         VALUES ('TEST-005-1', 4, 4, (SELECT id FROM visitante WHERE numero_documento = 'V-99999905'),
                 (SELECT id FROM hito WHERE nombre_hito = 'Hito Duplicado'), TRUE);
     """)
 
-    # Intentar insertar segunda evaluación para el mismo hito (debe fallar)
+    # Intentar insertar segunda evaluacion para el mismo hito (debe fallar)
     try:
         cursor.execute("""
             INSERT INTO evaluacion (codigo_resena, calificacion, indice_seguridad, visitante_id, hito_id, activo)
             VALUES ('TEST-005-2', 2, 2, (SELECT id FROM visitante WHERE numero_documento = 'V-99999905'),
                     (SELECT id FROM hito WHERE nombre_hito = 'Hito Duplicado'), TRUE);
         """)
-        assert False, "Se esperaba excepción por evaluación duplicada";
+        assert False, "Se esperaba excepcion por evaluacion duplicada";
     except Exception as e:
-        assert "única" in str(e).lower() or "duplic" in str(e).lower() or "RN-4" in str(e) or "ya ha dejado" in str(e).lower(), \
-            f"Excepción inesperada para evaluación duplicada: {e}"
+        assert "unica" in str(e).lower() or "duplic" in str(e).lower() or "RN-4" in str(e) or "ya ha dejado" in str(e).lower(), \
+            f"Excepcion inesperada para evaluacion duplicada: {e}"
 
     cursor.close()

@@ -49,17 +49,25 @@ ALTER TABLE prestador          DROP CONSTRAINT IF EXISTS ck_prestador_tipo_miemb
 ALTER TABLE visitante          DROP CONSTRAINT IF EXISTS ck_visitante_tipo_documento;
 ALTER TABLE visitante          DROP CONSTRAINT IF EXISTS ck_visitante_grupo_sanguineo;
 ALTER TABLE visitante          DROP CONSTRAINT IF EXISTS ck_visitante_puntos;
+ALTER TABLE visitante          DROP CONSTRAINT IF EXISTS ck_visitante_password_hash;
+ALTER TABLE visitante          DROP CONSTRAINT IF EXISTS ck_visitante_activo;
 
 ALTER TABLE guia               DROP CONSTRAINT IF EXISTS ck_guia_valores;
+ALTER TABLE guia               DROP CONSTRAINT IF EXISTS ck_guia_password_hash;
+ALTER TABLE guia               DROP CONSTRAINT IF EXISTS ck_guia_activo;
 
 ALTER TABLE comercio           DROP CONSTRAINT IF EXISTS ck_comercio_categoria_comercial;
 ALTER TABLE comercio           DROP CONSTRAINT IF EXISTS ck_comercio_aforo;
 ALTER TABLE comercio           DROP CONSTRAINT IF EXISTS ck_comercio_coords;
+ALTER TABLE comercio           DROP CONSTRAINT IF EXISTS ck_comercio_password_hash;
+ALTER TABLE comercio           DROP CONSTRAINT IF EXISTS ck_comercio_activo;
 
 ALTER TABLE comercio_horario   DROP CONSTRAINT IF EXISTS ck_comercio_horario_dia_semana;
 ALTER TABLE comercio_horario   DROP CONSTRAINT IF EXISTS ck_comercio_horario_horas;
 
 ALTER TABLE institucion        DROP CONSTRAINT IF EXISTS ck_institucion_nivel_territorial;
+ALTER TABLE institucion        DROP CONSTRAINT IF EXISTS ck_institucion_password_hash;
+ALTER TABLE institucion        DROP CONSTRAINT IF EXISTS ck_institucion_activo;
 
 ALTER TABLE experiencia_promocional DROP CONSTRAINT IF EXISTS ck_experiencia_promocional_fechas;
 ALTER TABLE experiencia_promocional DROP CONSTRAINT IF EXISTS ck_experiencia_promocional_cupo;
@@ -239,8 +247,24 @@ ALTER TABLE visitante ADD CONSTRAINT ck_visitante_puntos CHECK (
     puntos_experiencia >= 0
 );
 
+ALTER TABLE visitante ADD CONSTRAINT ck_visitante_password_hash CHECK (
+    password_hash IS NOT NULL AND length(password_hash) > 0
+);
+
+ALTER TABLE visitante ADD CONSTRAINT ck_visitante_activo CHECK (
+    activo IN (TRUE, FALSE)
+);
+
 ALTER TABLE guia ADD CONSTRAINT ck_guia_valores CHECK (
     anios_trayectoria >= 0 AND tarifa_horaria >= 0
+);
+
+ALTER TABLE guia ADD CONSTRAINT ck_guia_password_hash CHECK (
+    password_hash IS NOT NULL AND length(password_hash) > 0
+);
+
+ALTER TABLE guia ADD CONSTRAINT ck_guia_activo CHECK (
+    activo IN (TRUE, FALSE)
 );
 
 ALTER TABLE comercio ADD CONSTRAINT ck_comercio_categoria_comercial CHECK (
@@ -253,6 +277,14 @@ ALTER TABLE comercio ADD CONSTRAINT ck_comercio_coords CHECK (
     latitud BETWEEN -90 AND 90 AND longitud BETWEEN -180 AND 180
 );
 
+ALTER TABLE comercio ADD CONSTRAINT ck_comercio_password_hash CHECK (
+    password_hash IS NOT NULL AND length(password_hash) > 0
+);
+
+ALTER TABLE comercio ADD CONSTRAINT ck_comercio_activo CHECK (
+    activo IN (TRUE, FALSE)
+);
+
 ALTER TABLE comercio_horario ADD CONSTRAINT ck_comercio_horario_dia_semana CHECK (
     dia_semana IN ('lunes','martes','miercoles','jueves','viernes','sabado','domingo')
 );
@@ -263,6 +295,14 @@ ALTER TABLE comercio_horario ADD CONSTRAINT ck_comercio_horario_horas CHECK (
 
 ALTER TABLE institucion ADD CONSTRAINT ck_institucion_nivel_territorial CHECK (
     nivel_territorial IN ('nacional','estadal','municipal')
+);
+
+ALTER TABLE institucion ADD CONSTRAINT ck_institucion_password_hash CHECK (
+    password_hash IS NOT NULL AND length(password_hash) > 0
+);
+
+ALTER TABLE institucion ADD CONSTRAINT ck_institucion_activo CHECK (
+    activo IN (TRUE, FALSE)
 );
 
 -- Regla 1: fecha_vencimiento > fecha_activacion

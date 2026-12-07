@@ -9,6 +9,9 @@ import psycopg2
 
 TEST_DB_URL = os.getenv("TEST_DATABASE_URL", "postgresql://rutas_user:rutas_password@127.0.0.1:5433/rutas_venezuela_test")
 
+# Hash de prueba para contraseña "test123" usando bcrypt
+TEST_PASSWORD_HASH = "$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj/RK.PZvO.S"
+
 
 @pytest.fixture(scope="module")
 def db_conn():
@@ -72,14 +75,14 @@ def setup_reference_data(db_conn):
         ), p AS (
             INSERT INTO prestador (tipo_miembro) VALUES ('COMERCIO') RETURNING id_prestador
         ), com AS (
-            INSERT INTO comercio (rif, razon_social, categoria_comercial, aforo, nro_permiso_sanitario, cuenta_bancaria, latitud, longitud, elevacion, nombre_parroquia, nombre_municipio, nombre_estado, id_cuenta, id_prestador)
-            SELECT 'J-12345678', 'Comercio Test', 'gastronomico', 50, 'PERMISO123', 'CUENTA123', 10.0, -66.0, 50.0, 'TestParroquia', 'TestMunicipio', 'TestEstado', c.id_cuenta, p.id_prestador
+            INSERT INTO comercio (rif, razon_social, categoria_comercial, aforo, nro_permiso_sanitario, cuenta_bancaria, latitud, longitud, elevacion, nombre_parroquia, nombre_municipio, nombre_estado, password_hash, activo, id_cuenta, id_prestador)
+            SELECT 'J-12345678', 'Comercio Test', 'gastronomico', 50, 'PERMISO123', 'CUENTA123', 10.0, -66.0, 50.0, 'TestParroquia', 'TestMunicipio', 'TestEstado', %s, TRUE, c.id_cuenta, p.id_prestador
             FROM c, p
         )
         INSERT INTO comercio_horario (rif, dia_semana, hora_apertura, hora_cierre)
         VALUES ('J-12345678', 'lunes', '08:00', '18:00')
         ON CONFLICT DO NOTHING;
-    """)
+    """, (TEST_PASSWORD_HASH,))
     
     # Insert another comercio for FK tests
     cursor.execute("""
@@ -88,14 +91,14 @@ def setup_reference_data(db_conn):
         ), p AS (
             INSERT INTO prestador (tipo_miembro) VALUES ('COMERCIO') RETURNING id_prestador
         ), com AS (
-            INSERT INTO comercio (rif, razon_social, categoria_comercial, aforo, nro_permiso_sanitario, cuenta_bancaria, latitud, longitud, elevacion, nombre_parroquia, nombre_municipio, nombre_estado, id_cuenta, id_prestador)
-            SELECT 'J-99999999', 'Comercio FK', 'gastronomico', 50, 'PERMISO999', 'CUENTA999', 10.0, -66.0, 50.0, 'TestParroquia', 'TestMunicipio', 'TestEstado', c.id_cuenta, p.id_prestador
+            INSERT INTO comercio (rif, razon_social, categoria_comercial, aforo, nro_permiso_sanitario, cuenta_bancaria, latitud, longitud, elevacion, nombre_parroquia, nombre_municipio, nombre_estado, password_hash, activo, id_cuenta, id_prestador)
+            SELECT 'J-99999999', 'Comercio FK', 'gastronomico', 50, 'PERMISO999', 'CUENTA999', 10.0, -66.0, 50.0, 'TestParroquia', 'TestMunicipio', 'TestEstado', %s, TRUE, c.id_cuenta, p.id_prestador
             FROM c, p
         )
         INSERT INTO comercio_horario (rif, dia_semana, hora_apertura, hora_cierre)
         VALUES ('J-99999999', 'lunes', '09:00', '18:00')
         ON CONFLICT DO NOTHING;
-    """)
+    """, (TEST_PASSWORD_HASH,))
     
     # Insert guia for XOR tests (need cuenta and prestador)
     cursor.execute("""
@@ -104,23 +107,23 @@ def setup_reference_data(db_conn):
         ), p AS (
             INSERT INTO prestador (tipo_miembro) VALUES ('GUIA') RETURNING id_prestador
         ), g AS (
-            INSERT INTO guia (nro_rtn, codigo_licencia, acreditacion, trayectoria, especialidades, idiomas, tarifa_horaria, zona_asignada, id_cuenta, id_prestador)
-            SELECT 'GU-001', 'LIC-001', 'Certificado', 5, 'Naturaleza', 'español', 100.0, 'TestEstado', c.id_cuenta, p.id_prestador
+            INSERT INTO guia (nro_rtn, codigo_licencia, acreditacion_oficial, anios_trayectoria, tarifa_horaria, zona_geografica_asignada, password_hash, activo, id_cuenta, id_prestador)
+            SELECT 'GU-001', 'LIC-001', 'Certificado', 5, 100.0, 'TestEstado', %s, TRUE, c.id_cuenta, p.id_prestador
             FROM c, p
         )
         SELECT 1;
-    """)
+    """, (TEST_PASSWORD_HASH,))
     
     # Insert visitante for FK tests
     cursor.execute("""
         WITH c AS (
             INSERT INTO cuenta (contrasena, tipo_miembro) VALUES ('hash_visitante', 'VISITANTE') RETURNING id_cuenta
         )
-        INSERT INTO visitante (tipo_documento, numero_documento, nombres, apellidos, pais_origen, idioma_nativo, telefono_emergencia, grupo_sanguineo, id_cuenta)
-        SELECT 'cedula', 'V-12345678', 'Test', 'User', 'Venezuela', 'español', '0412-3456789', 'O+', c.id_cuenta
+        INSERT INTO visitante (tipo_documento, numero_documento, nombres, apellidos, pais_origen, idioma_nativo, telefono_emergencia, grupo_sanguineo, password_hash, activo, id_cuenta)
+        SELECT 'cedula', 'V-12345678', 'Test', 'User', 'Venezuela', 'español', '0412-3456789', 'O+', %s, TRUE, c.id_cuenta
         FROM c
         ON CONFLICT DO NOTHING;
-    """)
+    """, (TEST_PASSWORD_HASH,))
     
     cursor.close()
     yield

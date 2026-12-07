@@ -49,7 +49,7 @@ def setup_db():
     cur.execute("DROP TABLE IF EXISTS ruta_paso CASCADE;")
     cur.execute("DROP TABLE IF EXISTS ruta CASCADE;")
 
-    # Tablas mínimas temporales (FKs)
+    # Tablas mínimas temporales (FKs) - usar esquema completo con password_hash y activo
     cur.execute("DROP TABLE IF EXISTS visitante CASCADE;")
     cur.execute("DROP TABLE IF EXISTS guia CASCADE;")
     cur.execute("DROP TABLE IF EXISTS hito CASCADE;")
@@ -62,13 +62,14 @@ def setup_db():
     with open("database/10_integrity_rutas.sql", "r", encoding="utf-8") as f:
         cur.execute(f.read())
 
-    # Datos base para tests
-    cur.execute("INSERT INTO municipio (nombre, nombre_estado) VALUES ('Libertador', 'Distrito Capital') ON CONFLICT DO NOTHING;")
-    cur.execute("INSERT INTO hito (nombre) VALUES ('Hito A') ON CONFLICT DO NOTHING;")
-    cur.execute("INSERT INTO hito (nombre) VALUES ('Hito B') ON CONFLICT DO NOTHING;")
-    cur.execute("INSERT INTO parada_transporte (nombre) VALUES ('Parada X') ON CONFLICT DO NOTHING;")
-    cur.execute("INSERT INTO guia (nombre) VALUES ('Guía Test') ON CONFLICT DO NOTHING;")
-    cur.execute("INSERT INTO visitante (tipo_documento, numero_documento) VALUES ('cedula', 'V-12345678') ON CONFLICT DO NOTHING;")
+    # Datos base para tests - usar hash de prueba para password_hash
+    test_hash = '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj/RK.PZvO.S'
+    cur.execute("INSERT INTO municipio (nombre_municipio, nombre_estado) VALUES ('Libertador', 'Distrito Capital') ON CONFLICT DO NOTHING;")
+    cur.execute("INSERT INTO hito (nombre_hito, nombre_parroquia, nombre_municipio, nombre_estado, descripcion, estado_operativo, libre_acceso, estado_conservacion, latitud, longitud, elevacion) VALUES ('Hito A', 'Parroquia A', 'Libertador', 'Distrito Capital', 'Desc A', 'disponible', TRUE, 'bueno', 10.0, -66.0, 100.0) ON CONFLICT DO NOTHING;")
+    cur.execute("INSERT INTO hito (nombre_hito, nombre_parroquia, nombre_municipio, nombre_estado, descripcion, estado_operativo, libre_acceso, estado_conservacion, latitud, longitud, elevacion) VALUES ('Hito B', 'Parroquia A', 'Libertador', 'Distrito Capital', 'Desc B', 'disponible', TRUE, 'bueno', 10.1, -66.1, 100.0) ON CONFLICT DO NOTHING;")
+    cur.execute("INSERT INTO parada_transporte (cod_terminal, nombre, modalidad, tarifa_basica, nivel_accesibilidad, estado_disponibilidad, frecuencia_paso_min, aforo_maximo, latitud, longitud, elevacion, hora_apertura, hora_cierre, tiene_techo, tiene_iluminacion, tiene_taquilla, tiene_vigilancia, tiene_estacionamiento, tiene_resguardo_bicicletas) VALUES ('PARADA_X', 'Parada X', 'autobus_urbano', 1.0, 'total', 'activa', 10, 50, 10.0, -66.0, 100.0, '06:00', '22:00', TRUE, TRUE, TRUE, TRUE, TRUE, TRUE) ON CONFLICT DO NOTHING;")
+    cur.execute("INSERT INTO guia (nro_rtn, codigo_licencia, acreditacion_oficial, anios_trayectoria, tarifa_horaria, zona_geografica_asignada, password_hash, activo, id_cuenta, id_prestador) VALUES ('GU-TEST', 'LIC-TEST', 'Test', 1, 100.0, 'Test', %s, TRUE, 1, 1) ON CONFLICT DO NOTHING;", (test_hash,))
+    cur.execute("INSERT INTO visitante (tipo_documento, numero_documento, nombres, apellidos, pais_origen, idioma_nativo, telefono_emergencia, grupo_sanguineo, password_hash, activo, id_cuenta) VALUES ('cedula', 'V-12345678', 'Test', 'User', 'Venezuela', 'español', '0412-3456789', 'O+', %s, TRUE, 1) ON CONFLICT DO NOTHING;", (test_hash,))
 
     cur.close()
     conn.close()

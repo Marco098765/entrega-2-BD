@@ -103,5 +103,14 @@
   - `test_actualizar_hito_a_libre_acceso_con_horarios_falla`: Corregido setup para capturar el ID del hito creado vía POST y usarlo en la petición PUT (`/hitos/{id}`) en lugar de URLs con parámetros nombre, solucionando el 404 Not Found.
 - **T-01 Módulo 006**: DDL experiencia_promocional con CHECK constraints y XOR comercio/guia implementado. Índice único parcial en codigo_promocional (WHERE NOT NULL). Tablas temporales mínimas insertadas para FKs documentadas en memory.md.
 
+### Módulo 007/008 — Actores y Autenticación (COMPLETADO)
+- [x] T-01 DDL: Tablas `visitante`, `guia`, `comercio`, `institucion` expandidas en `database/ddl.sql` con columnas `password_hash` (VARCHAR(255) NOT NULL) y `activo` (BOOLEAN NOT NULL DEFAULT TRUE). Constraints CHECK en `database/constraints.sql` (tipo_documento, grupo_sanguineo, categoria_comercial, nivel_territorial, etc.). Vista unificada `vista_actores_login` (UNION ALL de 4 tablas) para autenticación single-query.
+- [x] T-02 Servicio de autenticación: `app/services/auth_service.py` con `hash_password()` y `verify_password()` usando `passlib[bcrypt]`. 9 unit tests PASSED.
+- [x] T-03 Endpoints de autenticación: `app/routers/auth.py` con `/auth/login` (POST, FormData, sesión cookie), `/auth/logout` (POST), `/auth/cambiar-password` (POST, requiere sesión), `/auth/me` (GET). Middleware `SessionMiddleware` configurado en `app/main.py` con `SECRET_KEY`.
+- [x] T-04 CRUD Actores: `app/routers/actores.py` con endpoints completos para 4 tipos (visitante, guia, comercio, institucion) — POST/GET/PUT/DELETE con paginación, búsqueda, ordenamiento. `app/services/actor_service.py` con lógica de negocio.
+- [x] T-05 Frontend: `auth/login.html` (formulario con selector de tipo de cuenta, prefijos dinámicos, mostrar/ocultar password), `actores/list.html` (DataTables unificada con filtros por tipo, badges, acciones ver/editar/toggle-estado), `actores/form.html` (formularios dinámicos por tipo con selects cascada estado/municipio/parroquia para comercio). JS: `actores-list.js`, `actores-form.js`.
+- [x] T-06 Datos de prueba: `database/30_inserts_actores.sql` con 4 visitantes, 2 guías (especialidades, idiomas), 2 comercios (horarios), 2 instituciones. Credenciales de prueba documentadas en el script.
+- [x] Tests: `test_auth_service.py` (9 PASSED), `test_auth_api.py` (13 PASSED), `test_actores_db.py` (6 PASSED). Total 28 tests PASSED.
+
 ## 6. Siguiente Paso Inmediato
-- Módulo 006 T-03: Implementar Backend - Esquemas Pydantic (`app/schemas/experiencia.py`) y Servicio (`app/services/experiencia_service.py`).
+- Módulo 009 — Reportes y Métricas (iniciar T-01 DDL tablas de reportes).

@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+
+{% block title %}{% if modo == 'crear' %}Nuevo {% else %}Editar {% endif %}{{ tipo|capitalize }} - RutasVenezuela{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-xl-10">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1><i class="fas fa-{% if modo == 'crear' %}user-plus{% else %}user-edit{% endif %} me-2"></i>{% if modo == 'crear' %}Nuevo {% else %}Editar {% endif %}{{ tipo|capitalize }}</h1>
+                <p class="text-muted">{% if modo == 'crear' %}Registrar un nuevo {{ tipo }}{% else %}Modificar datos del {{ tipo }}{% endif %}</p>
+            </div>
+            <a href="{{ url_for('actores_list') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Volver
+            </a>
+        </div>
+
+        <!-- Formulario -->
+        <form id="form-actor" novalidate>
+            <input type="hidden" name="modo" value="{{ modo }}">
+            <input type="hidden" name="tipo" value="{{ tipo }}">
+            {% if modo == 'editar' and actor %}
+            <input type="hidden" name="identificador_original" value="{{ actor.identificador }}">
+            {% endif %}
+
+            <!-- Sección 1: Identificación -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-id-card me-1"></i>Identificación</h5>
+                </div>
+                <div class="card-body">
+                    {% if tipo == 'visitante' %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="tipo_documento" class="form-label">Tipo de Documento <span class="text-danger">*</span></label>
+                            <select class="form-select" id="tipo_documento" name="tipo_documento" required {% if modo == 'editar' %}disabled{% endif %}>
+                                <option value="cedula" {% if actor and actor.tipo_documento == 'cedula' %}selected{% endif %}>Cédula de Identidad</option>
+                                <option value="pasaporte" {% if actor and actor.tipo_documento == 'pasaporte' %}selected{% endif %}>Pasaporte</option>
+                            </select>
+                            <div class="invalid-feedback">Seleccione el tipo de documento</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="numero_documento" class="form-label">Número de Documento <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="numero_documento" name="numero_documento" maxlength="20" required {% if modo == 'editar' %}readonly{% endif %}
+                                   value="{{ actor.numero_documento if actor else '' }}" placeholder="Ej: V-12345678">
+                            <div class="invalid-feedback">Ingrese el número de documento</div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="nombres" class="form-label">Nombres <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="nombres" name="nombres" maxlength="80" required
+                                   value="{{ actor.nombres if actor else '' }}" placeholder="Juan Carlos">
+                            <div class="invalid-feedback">Ingrese los nombres (máx. 80 caracteres)</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="apellidos" class="form-label">Apellidos <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="apellidos" name="apellidos" maxlength="80" required
+                                   value="{{ actor.apellidos if actor else '' }}" placeholder="Pérez González">
+                            <div class="invalid-feedback">Ingrese los apellidos (máx. 80 caracteres)</div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="pais_origen" class="form-label">País de Origen <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="pais_origen" name="pais_origen" maxlength="60" required
+                                   value="{{ actor.pais_origen if actor else '' }}" placeholder="Venezuela">
+                            <div class="invalid-feedback">Ingrese el país de origen</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="idioma_nativo" class="form-label">Idioma Nativo <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="idioma_nativo" name="idioma_nativo" maxlength="40" required
+                                   value="{{ actor.idioma_nativo if actor else '' }}" placeholder="Español">
+                            <div class="invalid-feedback">Ingrese el idioma nativo</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="telefono_emergencia" class="form-label">Teléfono de Emergencia <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="telefono_emergencia" name="telefono_emergencia" maxlength="20" required
+                                   value="{{ actor.telefono_emergencia if actor else '' }}" placeholder="+58 412 1234567">
+                            <div class="invalid-feedback">Ingrese el teléfono de emergencia</div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="grupo_sanguineo" class="form-label">Grupo Sanguíneo <span class="text-danger">*</span></label>
+                            <select class="form-select" id="grupo_sanguineo" name="grupo_sanguineo" required>
+                                <option value="A+" {% if actor and actor.grupo_sanguineo == 'A+' %}selected{% endif %}>A+</option>
+                                <option value="A-" {% if actor and actor.grupo_sanguineo == 'A-' %}selected{% endif %}>A-</option>
+                                <option value="B+" {% if actor and actor.grupo_sanguineo == 'B+' %}selected{% endif %}>B+</option>
+                                <option value="B-" {% if actor and actor.grupo_sanguineo == 'B-' %}selected{% endif %}>B-</option>
+                                <option value="AB+" {% if actor and actor.grupo_sanguineo == 'AB+' %}selected{% endif %}>AB+</option>
+                                <option value="AB-" {% if actor and actor.grupo_sanguineo == 'AB-' %}selected{% endif %}>AB-</option>
+                                <option value="O+" {% if actor and actor.grupo_sanguineo == 'O+' %}selected{% endif %}>O+</option>
+                                <option value="O-" {% if actor and actor.grupo_sanguineo == 'O-' %}selected{% endif %}>O-</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="puntos_experiencia" class="form-label">Puntos de Experiencia</label>
+                            <input type="number" class="form-control" id="puntos_experiencia" name="puntos_experiencia" min="0"
+                                   value="{{ actor.puntos_experiencia if actor else 0 }}">
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check form-switch mt-4">
+                                <input class="form-check-input" type="checkbox" id="activo" name="activo" {% if actor and actor.activo %}checked{% endif %}>
+                                <label class="form-check-label fw-bold" for="activo">Activo</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% elif tipo == 'guia' %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="nro_rtn" class="form-label">N° RTN (Registro Turístico Nacional) <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="nro_rtn" name="nro_rtn" maxlength="20" required {% if modo == 'editar' %}readonly{% endif %}
+                                   value="{{ actor.nro_rtn if actor else '' }}" placeholder="Ej: GU-001">
+                            <div class="invalid-feedback">Ingrese el número de RTN</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="codigo_licencia" class="form-label">Código de Licencia <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="codigo_licencia" name="codigo_licencia" maxlength="30" required {% if modo == 'editar' %}readonly{% endif %}
+                                   value="{{ actor.codigo_licencia if actor else '' }}" placeholder="Ej: LIC-001">
+                            <div class="invalid-feedback">Ingrese el código de licencia</div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="acreditacion_oficial" class="form-label">Acreditación Oficial <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="acreditacion_oficial" name="acreditacion_oficial" maxlength="100" required
+                                   value="{{ actor.acreditacion_oficial if actor else '' }}" placeholder="Ej: INSTITUTO NACIONAL DE TURISMO">
+                            <div class="invalid-feedback">Ingrese la acreditación oficial</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="anios_trayectoria" class="form-label">Años de Trayectoria <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="anios_trayectoria" name="anios_trayectoria" min="0" required
+                                   value="{{ actor.anios_trayectoria if actor else 0 }}">
+                            <div class="invalid-feedback">Ingrese años de trayectoria</div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="tarifa_horaria" class="form-label">Tarifa Horaria (BS) <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="tarifa_horaria" name="tarifa_horaria" step="0.01" min="0" required
+                                   value="{{ actor.tarifa_horaria if actor else '' }}" placeholder="Ej: 50.00">
+                            <div class="invalid-feedback">Ingrese la tarifa horaria</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="zona_geografica_asignada" class="form-label">Zona Geográfica Asignada <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="zona_geografica_asignada" name="zona_geografica_asignada" maxlength="100" required
+                                   value="{{ actor.zona_geografica_asignada if actor else '' }}" placeholder="Ej: Región Capital, Miranda">
+                            <div class="invalid-feedback">Ingrese la zona geográfica</div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <div class="form-check form-switch mt-3">
+                                <input class="form-check-input" type="checkbox" id="activo" name="activo" {% if actor and actor.activo %}checked{% endif %}>
+                                <label class="form-check-label fw-bold" for="activo">Activo</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% elif tipo == 'comercio' %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="rif" class="form-label">RIF <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="rif" name="rif" maxlength="12" required {% if modo == 'editar' %}readonly{% endif %}
+                                   value="{{ actor.rif if actor else '' }}" placeholder="Ej: J-12345678-1">
+                            <div class="invalid-feedback">Ingrese el RIF (formato J-XXXXXXXX-X)</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="razon_social" class="form-label">Razón Social <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="razon_social" name="razon_social" maxlength="150" required
+                                   value="{{ actor.razon_social if actor else '' }}" placeholder="Ej: Restaurante El Llanero C.A.">
+                            <div class="invalid-feedback">Ingrese la razón social</div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="categoria_comercial" class="form-label">Categoría Comercial <span class="text-danger">*</span></label>
+                            <select class="form-select" id="categoria_comercial" name="categoria_comercial" required>
+                                <option value="restaurante" {% if actor and actor.categoria_comercial == 'restaurante' %}selected{% endif %}>Restaurante</option>
+                                <option value="hospedaje" {% if actor and actor.categoria_comercial == 'hospedaje' %}selected{% endif %}>Hospedaje</option>
+                                <option value="agencia_viajes" {% if actor and actor.categoria_comercial == 'agencia_viajes' %}selected{% endif %}>Agencia de Viajes</option>
+                                <option value="transporte" {% if actor and actor.categoria_comercial == 'transporte' %}selected{% endif %}>Transporte</option>
+                                <option value="artesania" {% if actor and actor.categoria_comercial == 'artesania' %}selected{% endif %}>Artesanía</option>
+                                <option value="otro" {% if actor and actor.categoria_comercial == 'otro' %}selected{% endif %}>Otro</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="aforo" class="form-label">Aforo <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="aforo" name="aforo" min="1" required
+                                   value="{{ actor.aforo if actor else '' }}" placeholder="Ej: 50">
+                            <div class="invalid-feedback">Ingrese el aforo máximo</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="nro_permiso_sanitario" class="form-label">N° Permiso Sanitario <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="nro_permiso_sanitario" name="nro_permiso_sanitario" maxlength="30" required
+                                   value="{{ actor.nro_permiso_sanitario if actor else '' }}" placeholder="Ej: PS-2024-001234">
+                            <div class="invalid-feedback">Ingrese el número de permiso sanitario</div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="cuenta_bancaria" class="form-label">Cuenta Bancaria <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="cuenta_bancaria" name="cuenta_bancaria" maxlength="30" required
+                                   value="{{ actor.cuenta_bancaria if actor else '' }}" placeholder="Ej: 0102-01234567890123456789">
+                            <div class="invalid-feedback">Ingrese la cuenta bancaria</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="nombre_parroquia" class="form-label">Parroquia <span class="text-danger">*</span></label>
+                            <select class="form-select" id="nombre_parroquia" name="nombre_parroquia" required>
+                                <option value="">Seleccione...</option>
+                            </select>
+                            <input type="hidden" id="nombre_municipio" name="nombre_municipio">
+                            <input type="hidden" id="nombre_estado" name="nombre_estado">
+                            <div class="invalid-feedback">Seleccione una parroquia</div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="latitud" class="form-label">Latitud <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="latitud" name="latitud" step="0.000001" min="-90" max="90" required
+                                   value="{{ actor.latitud if actor else '' }}" placeholder="Ej: 10.480600">
+                            <div class="invalid-feedback">Latitud entre -90 y 90 (6 decimales)</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="longitud" class="form-label">Longitud <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="longitud" name="longitud" step="0.000001" min="-180" max="180" required
+                                   value="{{ actor.longitud if actor else '' }}" placeholder="Ej: -66.903600">
+                            <div class="invalid-feedback">Longitud entre -180 y 180 (6 decimales)</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="elevacion" class="form-label">Elevación (m) <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="elevacion" name="elevacion" step="0.01" required
+                                   value="{{ actor.elevacion if actor else '' }}" placeholder="Ej: 100.00">
+                            <div class="invalid-feedback">Elevación en metros</div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <div class="form-check form-switch mt-3">
+                                <input class="form-check-input" type="checkbox" id="activo" name="activo" {% if actor and actor.activo %}checked{% endif %}>
+                                <label class="form-check-label fw-bold" for="activo">Activo</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% elif tipo == 'institucion' %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="rif_institucional" class="form-label">RIF Institucional <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="rif_institucional" name="rif_institucional" maxlength="12" required {% if modo == 'editar' %}readonly{% endif %}
+                                   value="{{ actor.rif_institucional if actor else '' }}" placeholder="Ej: G-99999999-1">
+                            <div class="invalid-feedback">Ingrese el RIF institucional (formato G-XXXXXXXX-X)</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="denominacion_oficial" class="form-label">Denominación Oficial <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="denominacion_oficial" name="denominacion_oficial" maxlength="200" required
+                                   value="{{ actor.denominacion_oficial if actor else '' }}" placeholder="Ej: Instituto Nacional de Turismo">
+                            <div class="invalid-feedback">Ingrese la denominación oficial</div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="nivel_territorial" class="form-label">Nivel Territorial <span class="text-danger">*</span></label>
+                            <select class="form-select" id="nivel_territorial" name="nivel_territorial" required>
+                                <option value="nacional" {% if actor and actor.nivel_territorial == 'nacional' %}selected{% endif %}>Nacional</option>
+                                <option value="estadual" {% if actor and actor.nivel_territorial == 'estadual' %}selected{% endif %}>Estadual</option>
+                                <option value="municipal" {% if actor and actor.nivel_territorial == 'municipal' %}selected{% endif %}>Municipal</option>
+                                <option value="parroquial" {% if actor and actor.nivel_territorial == 'parroquial' %}selected{% endif %}>Parroquial</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="funcionario_enlace" class="form-label">Funcionario de Enlace <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="funcionario_enlace" name="funcionario_enlace" maxlength="100" required
+                                   value="{{ actor.funcionario_enlace if actor else '' }}" placeholder="Ej: Dr. Carlos Rodríguez">
+                            <div class="invalid-feedback">Ingrese el funcionario de enlace</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="decreto_adscripcion" class="form-label">Decreto de Adscripción <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="decreto_adscripcion" name="decreto_adscripcion" maxlength="100" required
+                                   value="{{ actor.decreto_adscripcion if actor else '' }}" placeholder="Ej: Decreto N° 1.234">
+                            <div class="invalid-feedback">Ingrese el decreto de adscripción</div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <div class="form-check form-switch mt-3">
+                                <input class="form-check-input" type="checkbox" id="activo" name="activo" {% if actor and actor.activo %}checked{% endif %}>
+                                <label class="form-check-label fw-bold" for="activo">Activo</label>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Sección 2: Contraseña (solo para crear) -->
+            {% if modo == 'crear' %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-lock me-1"></i>Credenciales de Acceso</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="password" class="form-label">Contraseña <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="password" name="password" minlength="8" required
+                                       placeholder="Mínimo 8 caracteres">
+                                <button class="btn btn-outline-secondary" type="button" id="toggle-password" aria-label="Mostrar/ocultar">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                            <div class="invalid-feedback">Ingrese una contraseña (mínimo 8 caracteres)</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="password_confirm" class="form-label">Confirmar Contraseña <span class="text-danger">*</span></label>
+                            <input type="password" class="form-control" id="password_confirm" name="password_confirm" minlength="8" required
+                                   placeholder="Repita la contraseña">
+                            <div class="invalid-feedback">Confirme la contraseña</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Botones de acción -->
+            <div class="card">
+                <div class="card-body d-flex justify-content-end gap-2">
+                    <a href="{{ url_for('actores_list') }}" class="btn btn-secondary">
+                        <i class="fas fa-times me-1"></i>Cancelar
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-1"></i>{% if modo == 'crear' %}Crear {{ tipo|capitalize }}{% else %}Actualizar {{ tipo|capitalize }}{% endif %}
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', path='js/actores-form.js') }}"></script>
+{% endblock %}

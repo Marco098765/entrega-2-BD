@@ -317,6 +317,8 @@ CREATE TABLE visitante (
     telefono_emergencia VARCHAR(20) NOT NULL,
     grupo_sanguineo     VARCHAR(3)  NOT NULL,
     puntos_experiencia  INTEGER     NOT NULL DEFAULT 0,
+    password_hash       VARCHAR(255) NOT NULL,
+    activo              BOOLEAN     NOT NULL DEFAULT TRUE,
     id_cuenta           INTEGER     NOT NULL,
     CONSTRAINT pk_visitante PRIMARY KEY (tipo_documento, numero_documento),
     CONSTRAINT uq_visitante_id_cuenta UNIQUE (id_cuenta),
@@ -340,6 +342,8 @@ CREATE TABLE guia (
     anios_trayectoria        INTEGER       NOT NULL,
     tarifa_horaria           NUMERIC(10,2) NOT NULL,
     zona_geografica_asignada VARCHAR(100)  NOT NULL,
+    password_hash            VARCHAR(255)  NOT NULL,
+    activo                   BOOLEAN       NOT NULL DEFAULT TRUE,
     id_cuenta                INTEGER       NOT NULL,
     id_prestador             INTEGER       NOT NULL,
     CONSTRAINT pk_guia PRIMARY KEY (nro_rtn, codigo_licencia),
@@ -382,6 +386,8 @@ CREATE TABLE comercio (
     nombre_parroquia      VARCHAR(80)   NOT NULL,
     nombre_municipio      VARCHAR(80)   NOT NULL,
     nombre_estado         VARCHAR(60)   NOT NULL,
+    password_hash         VARCHAR(255)  NOT NULL,
+    activo                BOOLEAN       NOT NULL DEFAULT TRUE,
     id_cuenta             INTEGER       NOT NULL,
     id_prestador          INTEGER       NOT NULL,
     CONSTRAINT pk_comercio PRIMARY KEY (rif),
@@ -422,6 +428,8 @@ CREATE TABLE institucion (
     nivel_territorial    VARCHAR(15)  NOT NULL,
     funcionario_enlace   VARCHAR(100) NOT NULL,
     decreto_adscripcion  VARCHAR(100) NOT NULL,
+    password_hash        VARCHAR(255) NOT NULL,
+    activo               BOOLEAN      NOT NULL DEFAULT TRUE,
     id_cuenta            INTEGER      NOT NULL,
     CONSTRAINT pk_institucion PRIMARY KEY (rif_institucional),
     CONSTRAINT uq_institucion_denominacion_oficial UNIQUE (denominacion_oficial),
@@ -790,3 +798,35 @@ CREATE TABLE via_institucion (
     CONSTRAINT fk_via_institucion_institucion FOREIGN KEY (rif_institucional)
         REFERENCES institucion (rif_institucional) ON UPDATE CASCADE
 );
+
+-- =====================================================================
+-- VISTA UNIFICADA PARA AUTENTICACIÓN (Módulo 007 - Actores y Autenticación)
+-- =====================================================================
+CREATE OR REPLACE VIEW vista_actores_login AS
+SELECT
+    tipo_documento || ':' || numero_documento AS identificador,
+    password_hash,
+    'visitante' AS rol,
+    activo
+FROM visitante
+UNION ALL
+SELECT
+    nro_rtn || ':' || codigo_licencia AS identificador,
+    password_hash,
+    'guia' AS rol,
+    activo
+FROM guia
+UNION ALL
+SELECT
+    rif AS identificador,
+    password_hash,
+    'comercio' AS rol,
+    activo
+FROM comercio
+UNION ALL
+SELECT
+    rif_institucional AS identificador,
+    password_hash,
+    'institucion' AS rol,
+    activo
+FROM institucion;

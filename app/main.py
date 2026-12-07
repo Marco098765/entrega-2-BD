@@ -7,9 +7,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.middleware.sessions import SessionMiddleware
 
 from app.db import init_db_pool, close_db_pool
-from app.routers import hitos, paradas, rutas, incidencias, evaluaciones, experiencias, credenciales
+from app.routers import hitos, paradas, rutas, incidencias, evaluaciones, experiencias, credenciales, auth, actores
+from app.config import SECRET_KEY
 
 
 @asynccontextmanager
@@ -38,6 +40,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Session Middleware (para autenticación por cookies)
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=SECRET_KEY,
+    max_age=3600,  # 1 hora
+    same_site="lax",
+    https_only=False,  # True en producción con HTTPS
+)
+
 # Routers
 app.include_router(hitos.router)
 app.include_router(paradas.router)
@@ -46,6 +57,8 @@ app.include_router(incidencias.router)
 app.include_router(evaluaciones.router)
 app.include_router(experiencias.router)
 app.include_router(credenciales.router)
+app.include_router(auth.router)
+app.include_router(actores.router)
 
 # Templates (para servir frontend Jinja2)
 templates = Jinja2Templates(directory="frontend/templates")
@@ -289,3 +302,46 @@ def credencial_edit(request: Request, credencial_id: int):
 def credencial_validador(request: Request):
     """Validador público de credenciales (escaneo QR)."""
     return templates.TemplateResponse("credenciales/validador.html", {"request": request})
+
+
+# ============================================================
+# RUTAS FRONTEND (Jinja2) - Autenticación (Módulo 007/008)
+# ============================================================
+
+@app.get("/login", response_class=HTMLResponse, tags=["frontend"])
+def login_page(request: Request):
+    """Página de inicio de sesión."""
+    return templates.TemplateResponse("auth/login.html", {"request": request})
+
+
+# ============================================================
+# RUTAS FRONTEND (Jinja2) - Actores (Módulo 007/008)
+# ============================================================
+
+@app.get("/actores", response_class=HTMLResponse, tags=["frontend"])
+def actores_list(request: Request):
+    """Listado de actores con DataTables."""
+    return templates.TemplateResponse("actores/list.html", {"request": request})
+
+
+@app.get("/actores/crear/{tipo}", response_class=HTMLResponse, tags=["frontend"])
+def actor_create(request: Request, tipo: str):
+    """Formulario para crear nuevo actor."""
+    if tipo not in ['visitante', 'guia', 'comercio', 'institucion']:
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse(url="/actores")
+    return templates.TemplateResponse("actores/form.html", {"request": request, "actor": None, "modo": "crear", "tipo": tipo})
+
+
+@app.get("/actores/editar/{tipo}/{identificador}", response_class=HTMLResponse, tags=["frontend"])
+def actor_edit(request: Request, tipo: str, identificador: str):
+    """Formulario para editar actor existente."""
+    if tipo not in ['visitante', 'guia', 'comercio', 'institucion']:
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse(url="/actores")
+    return templates.TemplateResponse("actores/form.html", {
+        "request": request,
+        "actor": {"identificador": identificador},
+        "modo": "editar",
+        "tipo": tipo
+    })
