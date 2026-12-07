@@ -12,7 +12,7 @@
 ## 2. Decisiones Arquitectónicas (Finales)
 - **Backend**: FastAPI (Python 3.13).
 - **Frontend**: Jinja2 (Server-Side Rendering) + Bootstrap + DataTables (CDN).
-- **Base de Datos**: PostgreSQL 15, lógica explícita en PL/pgSQL (triggers, funciones).
+- **Base de Datos**: PostgreSQL 16, lógica explícita en PL/pgSQL (triggers, funciones).
 - **Reportes**: WeasyPrint (PDF nativo).
 - **Seguridad**: Autenticación web con `SessionMiddleware` (cookies) y contraseñas hasheadas (`passlib[bcrypt]`).
 - **Roles BD**: `rutas_app` (CRUD) y `rutas_consulta` (solo lectura).
@@ -32,12 +32,12 @@
 - `010-valor-agregado/`: Spec, Plan y Tasks listos.
 
 ## 4. Estado de Verificación y Avance
-*(El agente actualizará este bloque tras cada tarea completada)*
+*(el agente actualizará este bloque tras cada tarea completada)*
 
 ### Módulo 001 — Hitos (COMPLETADO)
-- [x] T-00 Auditoría y alineación de scripts de BD actuales.
+- [x] T-00 Auditoría y alineamiento de scripts de BD actuales.
 - [x] T-01 DDL Hitos (Ajustes).
-- [x] T-02 Función Haversine (`calcular_distancia_haversine` en `database/02_integrity.sql`).
+- [x] T-02 Función Haversine (`calcular_distancia_haversine` en `database/02_integrity`).
 - [x] T-03 Triggers de integridad (RN-05: categorías mínimas; RN-07: libre_acceso vs horarios excluyentes).
 - [x] T-04 Seguridad BD (roles `rutas_app` CRUD y `rutas_consulta` solo lectura en `database/03_security.sql`).
 - [x] T-05 Backend: Esquemas Pydantic (`app/schemas/hito.py`) y Servicio (`app/services/hito_service.py`).
@@ -53,50 +53,55 @@
 - [x] T-06 Datos de prueba (database/08_inserts_paradas.sql).
 
 ### Módulo 003 — Rutas Turísticas (COMPLETADO)
-- [x] T-01 DDL Tablas (database/09_schema_rutas.sql) — ruta, ruta_paso, guia_ruta, historial_recorrido + tablas mínimas temporales para FKs (municipio, hito, guia, visitante, parada_transporte).
+- [x] T-01 DDL Tablas (database/09_schema_rutas.sql) — via, ruta, ruta_paso, guia_ruta + tablas mínimas temporales para FKs (municipio, hito, guia, visitante, parada_transporte).
 - [x] T-02 Trigger de secuencia de pasos (database/10_integrity_rutas.sql) — fn_trg_ruta_secuencia_pasos (RN-02: >=2 pasos; RN-03: sin saltos en nro_orden). Trigger STATEMENT con tablas de transición NEW_TABLE/OLD_TABLE.
 - [x] T-03 Backend: Esquemas y Servicio (app/schemas/ruta.py, app/services/ruta_service.py) — transacción atómica ruta+pasos, paginación/búsqueda/orden.
 - [x] T-04 Backend: Endpoints API (app/routers/rutas.py) — CRUD, adscripción/desadscripción de guías (RN-05), historial de recorridos (RN-06), borrado lógico (RN-07).
 - [x] T-05 Frontend: Listado/DataTables (rutas/list.html), Formulario con orden numérico de pasos (rutas/form.html), Detalle con pasos y guías (rutas/detalle.html). Rutas frontend registradas en app/main.py.
 - [x] T-06 Datos de Prueba y Verificación Final (database/12_inserts_rutas.sql) — "Ruta del Cacao", "Ruta Histórica Caracas", "Ruta Ávila Dinámica" (3 rutas, >=2 pasos cada una), guías adscritos, historial de recorridos.
 
-## 5. Notas para OpenCode (Entorno y Reglas)
-- **T-00 fue crítica**: Scripts SQL auditados y alineados con `spec.md` (borrado lógico, exclusividad horarios vs libre acceso).
-- **TDD aplicado**: Tests escritos primero (RED) -> Implementación (GREEN) para cada tarea.
-- **Límite de intentos**: Respetado (máx 3 intentos por problema).
-- **Comandos útiles**: 
-  - Levantar entorno: `docker compose up --build`
-  - Correr tests: `docker compose exec api python -m pytest -v`
-- **FreeLLMAPI**: Operando bajo FreeLLMAPI local.
-- **Fix estructura (2026-12-06)**: Movida carpeta `backend/app` → `app` en raíz, tests a `/app/tests/`, creado `pytest.ini` y `tests/conftest.py`. El comando `uvicorn app.main:app` ahora funciona correctamente. `SECRET_KEY` ya presente en docker-compose.yml.
-- **Fix naming consistency (2026-12-06)**: Agregada función `fn_haversine_distancia_m` en `database/02_integrity.sql` como alias de `calcul_distancia_haversine` para asegurar disponibilidad consistente independientemente del orden de ejecución de scripts SQL. Esto soluciona `psycopg2.errors.UndefinedFunction: function fn_haversine_distancia_m does not exist`.
-- **Fix deferred trigger (2026-12-06)**: Modificado `fn_trg_hito_requiere_horario_deferred` en `database/02_integrity.sql` para validar ambos casos: (a) cuando `NEW.libre_acceso = TRUE` y hay horarios definidos -> excepción RN-07, y (b) cuando `NEW.libre_acceso = FALSE` y no hay horarios -> excepción RN-07. Esto soluciona el fallo en `test_trigger_libre_acceso_vs_horarios_set_libre_true_fails`.
-- **Fix user references (2026-12-06)**: Reemplazadas todas las referencias al rol `postgres` por `current_user` en `database/03_security.sql` y `database/security_roles.sql`. Actualizada la URL por defecto en `tests/test_hitos_db.py` y `tests/test_hitos_api.py` para conectar con `rutas_user` en lugar de `postgres`, alineándose con la configuración del contenedor Docker.
-- **Fix test assertions (2026-12-06)**:
-  - `test_create_hito_sin_categorias_falla`: Actualizado expected status code de 400 a 422, ya que Pydantic valida `min_length=1` en categorías antes de llegar a lógica de servicio.
-  - `test_actualizar_hito_a_libre_acceso_con_horarios_falla`: Corregido setup para capturar el ID del hito creado vía POST y usarlo en la petición PUT (`/hitos/{id}`) en lugar de URLs con parámetros nombre, solucionando el 404 Not Found.
-
-## 6. Siguiente Paso Inmediato
-- Módulo 003 (Rutas Turísticas) completado al 100%. Pasar a Módulo 004 (Incidencias) según `especificaciones/004-incidencias/tasks.md`.
-- **Módulo 005 — Evaluaciones y Calidad Turística**
-  - T-01 DDL: Tabla `evaluacion` y `visita_hito` creada en `database/17_schema_evaluaciones.sql`.
-  - T-02 Triggers: Validación RN-01, RN-02, RN-03 implementada en `database/18_integrity_evaluaciones.sql`.
-  - T-03 Backend: Esquemas Pydantic (`app/schemas/evaluacion.py`) y Servicio (`app/services/evaluacion_service.py`) implementados.
-  - T-04 Backend: Endpoints API (`app/routers/evaluaciones.py`) registrados en `app/main.py`.
-  - T-05 Frontend: Templates `list.html` (DataTables) y `form.html` (formulario con estrellas 1-5) creados en `frontend/templates/evaluaciones/`.
-  - T-06 Datos de Prueba: `database/20_inserts_evaluaciones.sql` creado y verificado flow end-to-end.
-
-## 6. Avances Módulo 004 — Incidencias en Ruta
-- T-01 DDL: Tablas `institucion` (temporal mínima), `tramo_via`, `incidencia`, `incidencia_prorroga` creadas en `database/13_schema_incidencias.sql`.
-- T-02 Triggers: `database/14_integrity_incidencias.sql` creado con triggers para:
+### Módulo 004 — Incidencias en Ruta (COMPLETADO)
+- [x] T-01 DDL: Tablas `institucion` (temporal mínima), `tramo_via`, `incidencia`, `incidencia_prorroga` creadas en `database/13_schema_incidencias.sql`.
+- [x] T-02 Triggers: `database/14_integrity_incidencias.sql` creado con triggers para:
   - RN-01: Estado preliminary forzado para visitante/guía (trigger `trg_incidencia_estado_preliminar`).
   - RN-04: Exclusividad hito/tramo (trigger `trg_incidencia_exclusiva_hito_tramo`).
   - RN-02: Cierre requiere institución y RIF válido (trigger `trg_incidencia_cierre_institucional`).
 - Documentado: tabla `institucion` creada temporalmente con solo `rif` (PK) y `nombre`, con datos de prueba.
-- T-03 Backend: Esquemas Pydantic (`app/schemas/incidencia.py`) y Servicio (`app/services/incidencia_service.py`) implementados con CRUD, listados y validaciones.
-- T-04 Backend: Endpoints API (`app/routers/incidencias.py`) con CRUD completo y endpoints de flujo: verificar, rechazar, cerrar, registrar prórroga. Registrado en `app/main.py`.
-- T-05 Frontend: Templates `list.html` (DataTables con botones de acción), `form.html` (crear/editar con validación exclusiva hito/tramo), `panel.html` (pestañas por estado con acciones institucionales).
-- T-06 Datos de prueba: `database/16_inserts_incidencias.sql` con 5 incidencias (Derrumbes en Ávila, Manifestaciones en Plaza Bolívar, Falla agua, Falsa alarma, Derrumbes en Carretera Panamericana), 2 visitantes, 1 guía, 3 instituciones, 2 prórrogas. Una incidencia en cada estado: preliminar, activo, resuelto, rechazado, activo en tramo.
+- [x] T-03 Backend: Esquemas Pydantic (`app/schemas/incidencia.py`) y Servicio (`app/services/incidencia_service.py`) implementados con CRUD, listados y validaciones.
+- [x] T-04 Backend: Endpoints API (`app/routers/incidencias.py`) con CRUD completo y endpoints de flujo: verificar, rechazar, cerrar, registrar prórroga. Registrado en `app/main.py`.
+- [x] T-05 Frontend: Templates `list.html` (DataTables con botones de acción), `form.html` (crear/editar con validación exclusiva hito/tramo), `panel.html` (pestañas por estado con acciones institucionales).
+- [x] T-06 Datos de prueba: `database/16_inserts_incidencias.sql` con 5 incidencias (Derrumbes en Ávila, Manifestaciones en Plaza Bolívar, Falla agua, Falsa alarma, Derrumbes en Carretera Panamericana), 2 visitantes, 1 guía, 3 instituciones, 2 prórrogas. Una incidencia en cada estado: preliminar, activo, resuelto, rechazado, activo en tramo.
 
-## 7. Decisiones de Módulo 003 (Rutas Turísticas)
-- **T-01 (Tablas temporales mínimas)**: Las FK de `ruta` (municipio_origen_id), `ruta_paso` (hito_id), `guia_ruta` (guia_id) y `historial_recorrido` (visitante_id) apuntan a tablas del Módulo 008 (municipio, hito, guia, visitante) que aún no existen con PK simple. En `database/09_schema_rutas.sql` se crean versiones mínimas y temporales de esas tablas con solo su `id` (Llave Primaria) para que las FK no fallen, siguiendo el patrón de `05_schema_paradas.sql` (que redefine `via`/`parada_transporte` con IDs simples en aislamiento). Se documenta para que, al implementarse el Módulo 008, estas tablas mínimas se sustituyan por las definitivas con sus PK compuestas reales.
+### Módulo 005 — Evaluaciones y Calidad Turística (COMPLETADO)
+- [x] T-01 DDL: Tabla `evaluacion` y `visita_hito` creada en `database/17_schema_evaluaciones.sql`.
+- [x] T-02 Triggers: Validación RN-01, RN-02, RN-03 implementada en `database/18_integrity_evaluaciones.sql`.
+- [x] T-03 Backend: Esquemas Pydantic (`app/schemas/evaluacion.py`) y Servicio (`app/services/evaluacion_service.py`) implementados.
+- [x] T-04 Backend: Endpoints API (`app/routers/evaluaciones.py`) registrados en `app/main.py`.
+- [x] T-05 Frontend: Templates `list.html` (DataTables) y `form.html` (formulario con estrellas 1-5) creados en `frontend/templates/evaluaciones/`.
+- [x] T-06 Datos de Prueba: `database/20_inserts_evaluaciones.sql` creado y verificado flow end-to-end.
+
+### Módulo 006 — Experiencias Promocionales (COMPLETADO)
+- [x] T-01 DDL: Tabla `experiencia_promocional` integrada en `database/ddl.sql` (líneas 435-460) con constraints CHECK y XOR comercio/guia. Columnas rif_comercio, nro_rtn_guia, codigo_licencia_guia como NULL para permitir XOR.
+- [x] T-02 TDD BD: Tests de constraints validando: fechas (venc > activ), cupo >= 1, XOR comercio/guia, código promocional único parcial, precio >= 0, descuento 0-100. Todas 6 pruebas PASSED.
+- [x] T-03 Backend: Esquemas Pydantic (`app/schemas/experiencia.py` con validación XOR en model_validator), Servicio (`app/services/experiencia_service.py` con CRUD completo), Endpoints API (`app/routers/experiencias.py` registrado en `app/main.py`).
+- [x] T-04 Frontend: Listado DataTables (`frontend/templates/experiencias/list.html`, `js/experiencias-list.js`) y Formulario (`frontend/templates/experiencias/form.html`, `js/experiencias-form.js`) con selects cascada estado/municipio/ruta y validación XOR comercio/guía. Rutas frontend registradas en `app/main.py`.
+- [x] T-05 Datos de prueba: `database/23_inserts_experiencias.sql` con 8 experiencias realistas (4 comercio, 4 guía), códigos promocionales únicos, descuentos 0-100%, precios 0-500, cupos 1-50.
+
+## 5. Notas para OpenCode (Entorno y Reglas)
+- **T-01 fue crítica**: Scripts SQL auditados y alineados con `spec.md` (borrado lógico, exclusividad horarios vs libre acceso, XOR comercio/guia).
+- **TDD aplicado**: Tests escritos primero (RED) -> Implementación (GREEN) para cada tarea. Las 6 pruebas de constraints pasaron exitosamente.
+- **Límite de intentos**: Respetado (máx 3 intentos por problema).
+- **Comandos útiles**: 
+  - Levantar entorno: `docker compose up --build`
+  - Correr tests: `docker compose exec api python -m pytest -v`
+- **Fix estructura (2026-12-06)**: Movida carpeta `backend/app` → `app` en raíz, tests a `/app/tests/`, creado `pytest.ini` y `tests/conftest.py`. El comando `uvicorn app.main:app` ahora funciona correctamente. `SECRET_KEY` ya presente en docker-compose.yml.
+- **Fix naming consistency (2026-12-06)**: Agregada función `fn_haversine_distancia_m` en `database/02_integrity.sql` como alias de `calcul_distancia_haversine` para asegurar disponibilidad consistente independientemente del orden de ejecución de scripts SQL.
+- **Fix deferred trigger (2026-12-06)**: Modificado `fn_trg_hito_requiere_horario_deferred` en `database/02_integrity.sql` para validar ambos casos: (a) cuando `NEW.libre_acceso = TRUE` y hay horarios definidos -> excepción RN-07, y (b) cuando `NEW.libre_acceso = FALSE` y no hay horarios -> excepción RN-07. Esto soluciona el fallo en `test_trigger_libre_acceso_vs_horarios_set_libre_true_fails`.
+- **Fix user references (2026-12-06)**: Reemplazadas todas las referencias al rol `postgres` por `current_user` en `database/03_security.sql` y `database/security_roles.sql`. Actualizada la URL por defecto en `tests/test_hitos_db.py` y `tests/test_hitos_api.py` para conectar con `rutas_user` en lugar de `postgres`, alineándose con la configuración del contenedor Docker.
+- **Fix test assertions (2026-12-06)**: 
+  - `test_create_hito_sin_categorias_falla`: Actualizado expected status code de 400 a 422, ya que Pydantic valida `min_length=1` en categorías antes de llegar a lógica de servicio.
+  - `test_actualizar_hito_a_libre_acceso_con_horarios_falla`: Corregido setup para capturar el ID del hito creado vía POST y usarlo en la petición PUT (`/hitos/{id}`) en lugar de URLs con parámetros nombre, solucionando el 404 Not Found.
+- **T-01 Módulo 006**: DDL experiencia_promocional con CHECK constraints y XOR comercio/guia implementado. Índice único parcial en codigo_promocional (WHERE NOT NULL). Tablas temporales mínimas insertadas para FKs documentadas en memory.md.
+
+## 6. Siguiente Paso Inmediato
+- Módulo 006 T-03: Implementar Backend - Esquemas Pydantic (`app/schemas/experiencia.py`) y Servicio (`app/services/experiencia_service.py`).

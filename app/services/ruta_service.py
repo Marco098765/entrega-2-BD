@@ -230,3 +230,13 @@ class RutaService:
                 RETURNING id
             """, (ruta_id,))
             return cur.fetchone() is not None
+
+    def get_rutas_by_municipio(self, nombre_estado: str, nombre_municipio: str) -> List[dict]:
+        """Obtiene nombres de rutas para un municipio/estado (para select cascada)."""
+        with self.db.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute("""
+                SELECT nombre_ruta FROM ruta 
+                WHERE nombre_municipio = %s AND nombre_estado = %s
+                ORDER BY nombre_ruta
+            """, (nombre_municipio, nombre_estado))
+            return [{"nombre_ruta": row["nombre_ruta"]} for row in cur.fetchall()]

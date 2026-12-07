@@ -268,3 +268,12 @@ def list_historial_ruta(
             }
             for row in rows
         ]
+
+@router.get("/api/rutas-por-municipio", response_model=List[dict], summary="Obtener rutas por estado y municipio (para selects cascada)")
+def rutas_por_municipio(
+    estado: str = Query(..., description="Nombre del estado"),
+    municipio: str = Query(..., description="Nombre del municipio"),
+    service: RutaService = Depends(get_ruta_service)
+):
+    """Obtiene lista de rutas para un municipio/estado específico."""
+    return service.get_rutas_by_municipio(estado, municipio)

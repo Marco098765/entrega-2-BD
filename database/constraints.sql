@@ -283,6 +283,13 @@ ALTER TABLE experiencia_promocional ADD CONSTRAINT ck_experiencia_promocional_pr
     precio_total >= 0
 );
 
+-- Regla XOR: o es comercio o guía, no ambos
+ALTER TABLE experiencia_promocional ADD CONSTRAINT ck_experiencia_promocional_xor_comercio_guia CHECK (
+    (rif_comercio IS NOT NULL AND nro_rtn_guia IS NULL)
+    OR
+    (rif_comercio IS NULL AND nro_rtn_guia IS NOT NULL)
+);
+
 -- Regla 12: dominio de estado_pase
 ALTER TABLE credencial_digital ADD CONSTRAINT ck_credencial_digital_estado_pase CHECK (
     estado_pase IN ('emitido','canjeado','cancelado','vencido')

@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.db import init_db_pool, close_db_pool
-from app.routers import hitos, paradas, rutas, incidencias, evaluaciones
+from app.routers import hitos, paradas, rutas, incidencias, evaluaciones, experiencias
 
 
 @asynccontextmanager
@@ -44,6 +44,7 @@ app.include_router(paradas.router)
 app.include_router(rutas.router)
 app.include_router(incidencias.router)
 app.include_router(evaluaciones.router)
+app.include_router(experiencias.router)
 
 # Templates (para servir frontend Jinja2)
 templates = Jinja2Templates(directory="frontend/templates")
@@ -226,3 +227,32 @@ def incidencia_detalle(request: Request, numero_reporte: int):
 def incidencias_panel(request: Request):
     """Panel institucional de gestión de incidencias."""
     return templates.TemplateResponse("incidencias/panel.html", {"request": request})
+
+
+# ============================================================
+# RUTAS FRONTEND (Jinja2) - Experiencias Promocionales (Módulo 006)
+# ============================================================
+
+@app.get("/experiencias", response_class=HTMLResponse, tags=["frontend"])
+def experiencias_list(request: Request):
+    """Listado de experiencias promocionales con DataTables."""
+    return templates.TemplateResponse("experiencias/list.html", {"request": request})
+
+
+@app.get("/experiencias/crear", response_class=HTMLResponse, tags=["frontend"])
+def experiencia_create(request: Request):
+    """Formulario para crear nueva experiencia promocional."""
+    return templates.TemplateResponse("experiencias/form.html", {"request": request, "experiencia": None, "modo": "crear"})
+
+
+@app.get("/experiencias/editar/{titulo}/{fecha_activacion}", response_class=HTMLResponse, tags=["frontend"])
+def experiencia_edit(request: Request, titulo: str, fecha_activacion: str):
+    """Formulario para editar experiencia existente."""
+    return templates.TemplateResponse("experiencias/form.html", {
+        "request": request,
+        "experiencia": {
+            "titulo": titulo,
+            "fecha_activacion": fecha_activacion
+        },
+        "modo": "editar"
+    })
