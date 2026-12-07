@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3">{{ incidencia.numero_reporte if incidencia else 'Nueva Incidencia' }}</h1>
+        <a href="/incidencias" class="btn btn-secondary">Volver</a>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">{{ 'Editar' if incidencia else 'Crear' }} Incidencia</h5>
+        </div>
+        <div class="card-body">
+            <form id="formIncidencia" novalidate>
+                <input type="hidden" name="numero_reporte" value="{{ incidencia.numero_reporte if incidencia else '' }}">
+                <input type="hidden" name="usuario_reporta_id" value="{{ current_user.id_cuenta if current_user else 1 }}">
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Fecha de Detección *</label>
+                        <input type="datetime-local" class="form-control" name="fecha_deteccion" 
+                               value="{{ incidencia.fecha_deteccion|date('Y-m-d\\TH:i') if incidencia else '' }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Fecha Estimada de Resolución *</label>
+                        <input type="date" class="form-control" name="fecha_estimada_resolucion" 
+                               value="{{ incidencia.fecha_estimada_resolucion|date('Y-m-d') if incidencia else '' }}" required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Narrativa *</label>
+                    <textarea class="form-control" name="narrativa" rows="4" required 
+                              placeholder="Describa detalladamente la incidencia...">{{ incidencia.narrativa if incidencia else '' }}</textarea>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Severidad *</label>
+                        <select class="form-select" name="severidad" required>
+                            <option value="">Seleccione...</option>
+                            <option value="bajo" {% if incidencia and incidencia.severidad == 'bajo' %}selected{% endif %}>Bajo</option>
+                            <option value="medio" {% if incidencia and incidencia.severidad == 'medio' %}selected{% endif %}>Medio</option>
+                            <option value="critico" {% if incidencia and incidencia.severidad == 'critico' %}selected{% endif %}>Crítico</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Estado</label>
+                        <select class="form-select" name="estado_reporte">
+                            <option value="preliminar" {% if not incidencia or (incidencia and incidencia.estado_reporte == 'preliminar') %}selected{% endif %}>Preliminar</option>
+                            <option value="activo" {% if incidencia and incidencia.estado_reporte == 'activo' %}selected{% endif %}>Activo</option>
+                            <option value="resuelto" {% if incidencia and incidencia.estado_reporte == 'resuelto' %}selected{% endif %}>Resuelto</option>
+                            <option value="rechazado" {% if incidencia and incidencia.estado_reporte == 'rechazado' %}selected{% endif %}>Rechazado</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">RIF Institución (si resuelto)</label>
+                        <input type="text" class="form-control" name="institucion_cierra_rif" 
+                               value="{{ incidencia.institucion_cierra_rif if incidencia else '' }}"
+                               pattern="[JG]-\d{8}"
+                               placeholder="J-12345678">
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Ubicación: Hito</label>
+                        <select class="form-select" name="hito_id">
+                            <option value="">-- Seleccione un hito --</option>
+                            {% for hito in hitos %}
+                            <option value="{{ hito.id }}" {% if incidencia and incidencia.hito_id == hito.id %}selected{% endif %}>
+                                {{ hito.nombre_hito }} ({{ hito.nombre_parroquia }}, {{ hito.nombre_municipio }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">Seleccione HITO o TRAMO, no ambos (excluyente).</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Ubicación: Tramo de Vía</label>
+                        <select class="form-select" name="tramo_via_id">
+                            <option value="">-- Seleccione un tramo --</option>
+                            {% for tramo in tramos %}
+                            <option value="{{ tramo.id }}" {% if incidencia and incidencia.tramo_via_id == tramo.id %}selected{% endif %}>
+                                {{ tramo.nombre_via }} - Tramo {{ tramo.nro_tramo }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save"></i> {{ 'Actualizar' if incidencia else 'Crear' }}
+                    </button>
+                    <a href="/incidencias" class="btn btn-secondary">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+document.getElementById('formIncidencia').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const data = Object.fromEntries(formData.entries());
+    
+    // Validar exclusividad hito/tramo
+    const hitoId = data.hito_id ? parseInt(data.hito_id) : null;
+    const tramoId = data.tramo_via_id ? parseInt(data.tramo_via_id) : null;
+    
+    if (!hitoId && !tramoId) {
+        alert('Debe seleccionar exactamente uno: Hito O Tramo de Vía');
+        return;
+    }
+    
+    if (hitoId && tramoId) {
+        alert('No puede seleccionar ambos: Hito Y Tramo de Vía');
+        return;
+    }
+    
+    // Limpiar campos vacíos
+    if (!hitoId) delete data.hito_id;
+    if (!tramoId) delete data.tramo_via_id;
+    if (!data.institucion_cierra_rif) delete data.institucion_cierra_rif;
+    
+    // Convertir a tipos correctos
+    data.fecha_deteccion = new Date(data.fecha_deteccion).toISOString();
+    data.fecha_estimada_resolucion = data.fecha_estimada_resolucion + 'T00:00:00';
+    data.usuario_reporta_id = parseInt(data.usuario_reporta_id);
+    if (hitoId) data.hito_id = hitoId;
+    if (tramoId) data.tramo_via_id = tramoId;
+    
+    try {
+        const url = '{{ "/api/incidencias/" + incidencia.numero_reporte|string if incidencia else "/api/incidencias" }}';
+        const method = '{{ "PUT" if incidencia else "POST" }}';
+        
+        const response = await fetch(url, {
+            method: method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        
+        if (!response.ok) {
+            const err = await response.json();
+            throw new Error(err.detail || 'Error al guardar');
+        }
+        
+        const result = await response.json();
+        window.location.href = '/incidencias/' + result.numero_reporte;
+    } catch (err) {
+        alert('Error: ' + err.message);
+    }
+});
+</script>
+{% endblock %}

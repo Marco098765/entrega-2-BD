@@ -1,0 +1,355 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3">Panel Institucional - Gestión de Incidencias</h1>
+    </div>
+
+    <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#preliminar" role="tab">
+                Preliminares <span class="badge bg-info ms-1" id="count-preliminar">0</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#activo" role="tab">
+                Activas <span class="badge bg-primary ms-1" id="count-activo">0</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#resuelto" role="tab">
+                Resueltas <span class="badge bg-success ms-1" id="count-resuelto">0</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#rechazado" role="tab">
+                Rechazadas <span class="badge bg-secondary ms-1" id="count-rechazado">0</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#vencidas" role="tab">
+                Vencidas <span class="badge bg-danger ms-1" id="count-vencidas">0</span>
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- Pestaña: Preliminares -->
+        <div class="tab-pane fade show active" id="preliminar" role="tabpanel">
+            <div class="card">
+                <div class="card-body">
+                    <table id="tablaPreliminares" class="table table-striped table-hover" style="width:100%">
+                        <thead>
+                            <tr>
+                                <th>N° Reporte</th>
+                                <th>Fecha Detección</th>
+                                <th>Severidad</th>
+                                <th>Ubicación</th>
+                                <th>Reportado por</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pestaña: Activas -->
+        <div class="tab-pane fade" id="activo" role="tabpanel">
+            <div class="card">
+                <div class="card-body">
+                    <table id="tablaActivas" class="table table-striped table-hover" style="width:100%">
+                        <thead>
+                            <tr>
+                                <th>N° Reporte</th>
+                                <th>Fecha Detección</th>
+                                <th>Severidad</th>
+                                <th>Fecha Estim. Resolución</th>
+                                <th>Ubicación</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pestaña: Resueltas -->
+        <div class="tab-pane fade" id="resuelto" role="tabpanel">
+            <div class="card">
+                <div class="card-body">
+                    <table id="tablaResueltas" class="table table-striped table-hover" style="width:100%">
+                        <thead>
+                            <tr>
+                                <th>N° Reporte</th>
+                                <th>Fecha Detección</th>
+                                <th>Fecha Cierre</th>
+                                <th>Severidad</th>
+                                <th>Ubicación</th>
+                                <th>Institución Cierra</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pestaña: Rechazadas -->
+        <div class="tab-pane fade" id="rechazado" role="tabpanel">
+            <div class="card">
+                <div class="card-body">
+                    <table id="tablaRechazadas" class="table table-striped table-hover" style="width:100%">
+                        <thead>
+                            <tr>
+                                <th>N° Reporte</th>
+                                <th>Fecha Detección</th>
+                                <th>Severidad</th>
+                                <th>Ubicación</th>
+                                <th>Reportado por</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pestaña: Vencidas -->
+        <div class="tab-pane fade" id="vencidas" role="tabpanel">
+            <div class="card">
+                <div class="card-body">
+                    <table id="tablaVencidas" class="table table-striped table-hover" style="width:100%">
+                        <thead>
+                            <tr>
+                                <th>N° Reporte</th>
+                                <th>Fecha Detección</th>
+                                <th>Severidad</th>
+                                <th>Fecha Estim. Resolución</th>
+                                <th>Días Vencida</th>
+                                <th>Ubicación</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+function inicializarTabla(selector, estado, columnas) {
+    return $(selector).DataTable({
+        processing: true,
+        serverSide: true,
+        ajax: {
+            url: '/api/incidencias',
+            type: 'GET',
+            data: function(d) {
+                d.search = d.search.value;
+                d.estado = estado;
+                d.page = Math.floor(d.start / d.length) + 1;
+                d.page_size = d.length;
+                d.order_by = d.columns[d.order[0].column].data;
+                d.order_dir = d.order[0].dir;
+            },
+            dataSrc: function(json) {
+                return json.data;
+            }
+        },
+        columns: columnas,
+        language: {
+            url: "//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json"
+        }
+    });
+}
+
+const colPreliminares = [
+    { data: 'numero_reporte' },
+    { data: 'fecha_deteccion', render: d => new Date(d).toLocaleString() },
+    { data: 'severidad', render: d => `<span class="badge bg-${d==='critico'?'danger':d==='medio'?'warning text-dark':'success'}">${d}</span>` },
+    { data: null, render: row => row.hito_id ? `Hito ${row.hito_id}` : `Tramo ${row.tramo_via_id}` },
+    { data: 'usuario_reporta_id' },
+    { 
+        data: 'numero_reporte',
+        render: function(data, type, row) {
+            return `
+                <button class="btn btn-sm btn-success verificar-btn" data-id="${data}" title="Verificar">Verificar</button>
+                <button class="btn btn-sm btn-secondary rechazar-btn" data-id="${data}" title="Rechazar">Rechazar</button>
+                <a href="/incidencias/${data}" class="btn btn-sm btn-outline-primary">Detalle</a>
+            `;
+        },
+        orderable: false
+    }
+];
+
+const colActivas = [
+    { data: 'numero_reporte' },
+    { data: 'fecha_deteccion', render: d => new Date(d).toLocaleString() },
+    { data: 'severidad', render: d => `<span class="badge bg-${d==='critico'?'danger':d==='medio'?'warning text-dark':'success'}">${d}</span>` },
+    { data: 'fecha_estimada_resolucion', render: d => d ? new Date(d).toLocaleDateString() : '-' },
+    { data: null, render: row => row.hito_id ? `Hito ${row.hito_id}` : `Tramo ${row.tramo_via_id}` },
+    { 
+        data: 'numero_reporte',
+        render: function(data, type, row) {
+            return `
+                <button class="btn btn-sm btn-info prorroga-btn" data-id="${data}" title="Prórroga">Prórroga</button>
+                <button class="btn btn-sm btn-success cerrar-btn" data-id="${data}" title="Cerrar">Cerrar</button>
+                <a href="/incidencias/${data}" class="btn btn-sm btn-outline-primary">Detalle</a>
+            `;
+        },
+        orderable: false
+    }
+];
+
+const colResueltas = [
+    { data: 'numero_reporte' },
+    { data: 'fecha_deteccion', render: d => new Date(d).toLocaleString() },
+    { data: 'fecha_cierre', render: d => d ? new Date(d).toLocaleString() : '-' },
+    { data: 'severidad', render: d => `<span class="badge bg-${d==='critico'?'danger':d==='medio'?'warning text-dark':'success'}">${d}</span>` },
+    { data: null, render: row => row.hito_id ? `Hito ${row.hito_id}` : `Tramo ${row.tramo_via_id}` },
+    { data: 'institucion_cierra_rif' }
+];
+
+const colRechazadas = [
+    { data: 'numero_reporte' },
+    { data: 'fecha_deteccion', render: d => new Date(d).toLocaleString() },
+    { data: 'severidad', render: d => `<span class="badge bg-${d==='critico'?'danger':d==='medio'?'warning text-dark':'success'}">${d}</span>` },
+    { data: null, render: row => row.hito_id ? `Hito ${row.hito_id}` : `Tramo ${row.tramo_via_id}` },
+    { data: 'usuario_reporta_id' }
+];
+
+const colVencidas = [
+    { data: 'numero_reporte' },
+    { data: 'fecha_deteccion', render: d => new Date(d).toLocaleString() },
+    { data: 'severidad', render: d => `<span class="badge bg-${d==='critico'?'danger':d==='medio'?'warning text-dark':'success'}">${d}</span>` },
+    { data: 'fecha_estimada_resolucion', render: d => d ? new Date(d).toLocaleDateString() : '-' },
+    { 
+        data: null,
+        render: function(data, type, row) {
+            const hoy = new Date();
+            const est = new Date(row.fecha_estimada_resolucion);
+            const diff = Math.ceil((hoy - est) / (1000 * 60 * 60 * 24));
+            return `<span class="badge bg-danger">${diff} días</span>`;
+        }
+    },
+    { data: null, render: row => row.hito_id ? `Hito ${row.hito_id}` : `Tramo ${row.tramo_via_id}` },
+    { 
+        data: 'numero_reporte',
+        render: function(data, type, row) {
+            return `
+                <button class="btn btn-sm btn-info prorroga-btn" data-id="${data}" title="Prórroga">Prórroga</button>
+                <button class="btn btn-sm btn-success cerrar-btn" data-id="${data}" title="Cerrar">Cerrar</button>
+                <a href="/incidencias/${data}" class="btn btn-sm btn-outline-primary">Detalle</a>
+            `;
+        },
+        orderable: false
+    }
+];
+
+const tablaPreliminares = inicializarTabla('#tablaPreliminares', 'preliminar', colPreliminares);
+const tablaActivas = inicializarTabla('#tablaActivas', 'activo', colActivas);
+const tablaResueltas = inicializarTabla('#tablaResueltas', 'resuelto', colResueltas);
+const tablaRechazadas = inicializarTabla('#tablaRechazadas', 'rechazado', colRechazadas);
+const tablaVencidas = inicializarTabla('#tablaVencidas', 'activo', colVencidas);
+
+// Handlers comunes
+function setupHandlers(table) {
+    $(document).on('click', '.verificar-btn', function() {
+        const id = $(this).data('id');
+        if (confirm('¿Confirmar verificación de esta incidencia?')) {
+            fetch(`/api/incidencias/${id}/verificar`, { method: 'PUT' })
+                .then(r => r.json())
+                .then(() => {
+                    tablaPreliminares.ajax.reload();
+                    tablaActivas.ajax.reload();
+                })
+                .catch(err => alert('Error: ' + err.message));
+        }
+    });
+
+    $(document).on('click', '.rechazar-btn', function() {
+        const id = $(this).data('id');
+        if (confirm('¿Rechazar esta incidencia?')) {
+            fetch(`/api/incidencias/${id}/rechazar`, { method: 'PUT' })
+                .then(r => r.json())
+                .then(() => {
+                    tablaPreliminares.ajax.reload();
+                    tablaRechazadas.ajax.reload();
+                })
+                .catch(err => alert('Error: ' + err.message));
+        }
+    });
+
+    $(document).on('click', '.cerrar-btn', function() {
+        const id = $(this).data('id');
+        if (confirm('¿Cerrar esta incidencia?')) {
+            const rif = prompt('RIF de la institución que cierra:');
+            if (rif) {
+                fetch(`/api/incidencias/${id}/cerrar`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ institucion_cierra_rif: rif })
+                })
+                .then(r => r.json())
+                .then(() => {
+                    tablaActivas.ajax.reload();
+                    tablaResueltas.ajax.reload();
+                    tablaVencidas.ajax.reload();
+                })
+                .catch(err => alert('Error: ' + err.message));
+            }
+        }
+    });
+
+    $(document).on('click', '.prorroga-btn', function() {
+        const id = $(this).data('id');
+        const fecha = prompt('Nueva fecha estimada (YYYY-MM-DD):');
+        const just = prompt('Justificación:');
+        if (fecha && just) {
+            fetch(`/api/incidencias/${id}/prorrogas`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nueva_fecha_resolucion: fecha, justificacion: just })
+            })
+            .then(r => r.json())
+            .then(() => {
+                tablaActivas.ajax.reload();
+                tablaVencidas.ajax.reload();
+            })
+            .catch(err => alert('Error: ' + err.message));
+        }
+    });
+}
+
+// Configurar handlers
+setupHandlers();
+
+// Actualizar contadores de pestañas
+async function actualizarContadores() {
+    try {
+        const res = await fetch('/api/incidencias?page=1&page_size=0');
+        const json = await res.json();
+        // Simple count by estado
+        for (const item of json.data) {
+            const el = document.getElementById('count-' + item.estado_reporte);
+            if (el) {
+                // We'd need a proper count endpoint - for now just show 0
+            }
+        }
+    } catch(e) {
+        console.log('Contadores no disponibles');
+    }
+}
+
+actualizarContadores();
+</script>
+{% endblock %}

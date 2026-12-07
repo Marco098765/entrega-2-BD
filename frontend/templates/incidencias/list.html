@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3">Incidencias</h1>
+        <a href="/incidencias/nueva" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Nueva Incidencia
+        </a>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <table id="tablaIncidencias" class="table table-striped table-hover" style="width:100%">
+                <thead>
+                    <tr>
+                        <th>N° Reporte</th>
+                        <th>Fecha Detección</th>
+                        <th>Severidad</th>
+                        <th>Estado</th>
+                        <th>Ubicación</th>
+                        <th>Reportado por</th>
+                        <th>Fecha Estim. Resolución</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- DataTables carga los datos vía AJAX -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+$(document).ready(function() {
+    $('#tablaIncidencias').DataTable({
+        processing: true,
+        serverSide: true,
+        ajax: {
+            url: '/api/incidencias',
+            type: 'GET',
+            data: function(d) {
+                d.search = d.search.value;
+                d.page = Math.floor(d.start / d.length) + 1;
+                d.page_size = d.length;
+                d.order_by = d.columns[d.order[0].column].data;
+                d.order_dir = d.order[0].dir;
+            },
+            dataSrc: function(json) {
+                json.draw = json.draw;
+                json.recordsTotal = json.recordsTotal;
+                json.recordsFiltered = json.recordsFiltered;
+                return json.data;
+            }
+        },
+        columns: [
+            { data: 'numero_reporte' },
+            { data: 'fecha_deteccion', render: function(d) { return new Date(d).toLocaleString(); } },
+            { 
+                data: 'severidad',
+                render: function(d) {
+                    const clases = {
+                        'bajo': 'badge bg-success',
+                        'medio': 'badge bg-warning text-dark',
+                        'critico': 'badge bg-danger'
+                    };
+                    return `<span class="${clases[d] || 'badge bg-secondary'}">${d}</span>`;
+                }
+            },
+            { 
+                data: 'estado_reporte',
+                render: function(d) {
+                    const clases = {
+                        'preliminar': 'badge bg-info',
+                        'activo': 'badge bg-primary',
+                        'resuelto': 'badge bg-success',
+                        'rechazado': 'badge bg-secondary'
+                    };
+                    return `<span class="${clases[d] || 'badge bg-light text-dark'}">${d}</span>`;
+                }
+            },
+            { 
+                data: null,
+                render: function(row) {
+                    if (row.hito_id) {
+                        return `<span class="text-primary">Hito ID: ${row.hito_id}</span>`;
+                    }
+                    return `<span class="text-secondary">Tramo ID: ${row.tramo_via_id}</span>`;
+                }
+            },
+            { data: 'usuario_reporta_id' },
+            { data: 'fecha_estimada_resolucion', render: function(d) { return d ? new Date(d).toLocaleDateString() : '-'; } },
+            { 
+                data: 'numero_reporte',
+                render: function(data, type, row) {
+                    let botones = `
+                        <a href="/incidencias/${data}" class="btn btn-sm btn-outline-primary" title="Ver detalle">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                    `;
+                    
+                    if (row.estado_reporte === 'preliminar') {
+                        botones += `
+                            <button class="btn btn-sm btn-outline-success verificar-btn" data-id="${data}" title="Verificar">
+                                <i class="bi bi-check-circle"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary rechazar-btn" data-id="${data}" title="Rechazar">
+                                <i class="bi bi-x-circle"></i>
+                            </button>
+                        `;
+                    }
+                    
+                    if (row.estado_reporte === 'activo') {
+                        botones += `
+                            <button class="btn btn-sm btn-outline-info prorroga-btn" data-id="${data}" title="Prórroga">
+                                <i class="bi bi-calendar-plus"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-success cerrar-btn" data-id="${data}" title="Cerrar">
+                                <i class="bi bi-lock"></i>
+                            </button>
+                        `;
+                    }
+                    
+                    if (row.activo) {
+                        botones += `
+                            <button class="btn btn-sm btn-outline-danger desactivar-btn" data-id="${data}" title="Desactivar">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        `;
+                    }
+                    
+                    return botones;
+                },
+                orderable: false
+            }
+        ],
+        language: {
+            url: "//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json"
+        }
+    });
+
+    // Handlers para botones de acción
+    $(document).on('click', '.verificar-btn', function() {
+        const id = $(this).data('id');
+        if (confirm('¿Confirmar verificación de esta incidencia?')) {
+            fetch(`/api/incidencias/${id}/verificar`, { method: 'PUT' })
+                .then(r => r.json())
+                .then(() => $('#tablaIncidencias').DataTable().ajax.reload())
+                .catch(err => alert('Error: ' + err.message));
+        }
+    });
+
+    $(document).on('click', '.rechazar-btn', function() {
+        const id = $(this).data('id');
+        if (confirm('¿Rechazar esta incidencia?')) {
+            fetch(`/api/incidencias/${id}/rechazar`, { method: 'PUT' })
+                .then(r => r.json())
+                .then(() => $('#tablaIncidencias').DataTable().ajax.reload())
+                .catch(err => alert('Error: ' + err.message));
+        }
+    });
+
+    $(document).on('click', '.cerrar-btn', function() {
+        const id = $(this).data('id');
+        if (confirm('¿Cerrar esta incidencia? Se requiere RIF de la institución.')) {
+            const rif = prompt('Ingrese RIF de la institución que cierra:');
+            if (rif) {
+                fetch(`/api/incidencias/${id}/cerrar`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ institucion_cierra_rif: rif })
+                })
+                .then(r => r.json())
+                .then(() => $('#tablaIncidencias').DataTable().ajax.reload())
+                .catch(err => alert('Error: ' + err.message));
+            }
+        }
+    });
+
+    $(document).on('click', '.prorroga-btn', function() {
+        const id = $(this).data('id');
+        const fecha = prompt('Nueva fecha estimada de resolución (YYYY-MM-DD):');
+        const justificacion = prompt('Justificación:');
+        if (fecha && justificacion) {
+            fetch(`/api/incidencias/${id}/prorrogas`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nueva_fecha_resolucion: fecha, justificacion: justificacion })
+            })
+            .then(r => r.json())
+            .then(() => $('#tablaIncidencias').DataTable().ajax.reload())
+            .catch(err => alert('Error: ' + err.message));
+        }
+    });
+
+    $(document).on('click', '.desactivar-btn', function() {
+        const id = $(this).data('id');
+        if (confirm('¿Desactivar esta incidencia (borrado lógico)?')) {
+            fetch(`/api/incidencias/${id}`, { method: 'DELETE' })
+                .then(() => $('#tablaIncidencias').DataTable().ajax.reload())
+                .catch(err => alert('Error: ' + err.message));
+        }
+    });
+});
+</script>
+{% endblock %}

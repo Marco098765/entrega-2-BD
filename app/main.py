@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.db import init_db_pool, close_db_pool
-from app.routers import hitos, paradas, rutas
+from app.routers import hitos, paradas, rutas, incidencias
 
 
 @asynccontextmanager
@@ -42,6 +42,7 @@ app.add_middleware(
 app.include_router(hitos.router)
 app.include_router(paradas.router)
 app.include_router(rutas.router)
+app.include_router(incidencias.router)
 
 # Templates (para servir frontend Jinja2)
 templates = Jinja2Templates(directory="frontend/templates")
@@ -168,3 +169,59 @@ def ruta_detalle(request: Request, ruta_id: int):
         "request": request,
         "ruta": {"id": ruta_id}
     })
+
+
+# ============================================================
+# RUTAS FRONTEND (Jinja2) - Incidencias (Módulo 004)
+# ============================================================
+
+@app.get("/incidencias", response_class=HTMLResponse, tags=["frontend"])
+def incidencias_list(request: Request):
+    """Listado de incidencias con DataTables."""
+    return templates.TemplateResponse("incidencias/list.html", {"request": request})
+
+
+@app.get("/incidencias/nueva", response_class=HTMLResponse, tags=["frontend"])
+def incidencia_create(request: Request):
+    """Formulario para crear nueva incidencia."""
+    import psycopg2
+    from app.db import get_db_connection
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            # Obtener hitos
+            cur.execute("""
+                SELECT id, nombre_hito, nombre_parroquia, nombre_municipio 
+                FROM hito WHERE activo = TRUE ORDER BY nombre_hito
+            """)
+            hitos = [{"id": r[0], "nombre_hito": r[1], "nombre_parroquia": r[2], "nombre_municipio": r[3]} for r in cur.fetchall()]
+            
+            # Obtener tramos de vía
+            cur.execute("""
+                SELECT id, nombre_via, nro_tramo 
+                FROM tramo_via WHERE estado = 'activo' ORDER BY nombre_via, nro_tramo
+            """)
+            tramos = [{"id": r[0], "nombre_via": r[1], "nro_tramo": r[2]} for r in cur.fetchall()]
+    
+    return templates.TemplateResponse("incidencias/form.html", {
+        "request": request, 
+        "incidencia": None, 
+        "modo": "crear",
+        "hitos": hitos,
+        "tramos": tramos
+    })
+
+
+@app.get("/incidencias/{numero_reporte}", response_class=HTMLResponse, tags=["frontend"])
+def incidencia_detalle(request: Request, numero_reporte: int):
+    """Ficha de detalle de una incidencia."""
+    return templates.TemplateResponse("incidencias/form.html", {
+        "request": request,
+        "incidencia": {"numero_reporte": numero_reporte},
+        "modo": "ver"
+    })
+
+
+@app.get("/incidencias/panel", response_class=HTMLResponse, tags=["frontend"])
+def incidencias_panel(request: Request):
+    """Panel institucional de gestión de incidencias."""
+    return templates.TemplateResponse("incidencias/panel.html", {"request": request})

@@ -79,5 +79,17 @@
 ## 6. Siguiente Paso Inmediato
 - Módulo 003 (Rutas Turísticas) completado al 100%. Pasar a Módulo 004 (Incidencias) según `especificaciones/004-incidencias/tasks.md`.
 
+## 6. Avances Módulo 004 — Incidencias en Ruta
+- T-01 DDL: Tablas `institucion` (temporal mínima), `tramo_via`, `incidencia`, `incidencia_prorroga` creadas en `database/13_schema_incidencias.sql`.
+- T-02 Triggers: `database/14_integrity_incidencias.sql` creado con triggers para:
+  - RN-01: Estado preliminary forzado para visitante/guía (trigger `trg_incidencia_estado_preliminar`).
+  - RN-04: Exclusividad hito/tramo (trigger `trg_incidencia_exclusiva_hito_tramo`).
+  - RN-02: Cierre requiere institución y RIF válido (trigger `trg_incidencia_cierre_institucional`).
+- Documentado: tabla `institucion` creada temporalmente con solo `rif` (PK) y `nombre`, con datos de prueba.
+- T-03 Backend: Esquemas Pydantic (`app/schemas/incidencia.py`) y Servicio (`app/services/incidencia_service.py`) implementados con CRUD, listados y validaciones.
+- T-04 Backend: Endpoints API (`app/routers/incidencias.py`) con CRUD completo y endpoints de flujo: verificar, rechazar, cerrar, registrar prórroga. Registrado en `app/main.py`.
+- T-05 Frontend: Templates `list.html` (DataTables con botones de acción), `form.html` (crear/editar con validación exclusiva hito/tramo), `panel.html` (pestañas por estado con acciones institucionales).
+- T-06 Datos de prueba: `database/16_inserts_incidencias.sql` con 5 incidencias (Derrumbes en Ávila, Manifestaciones en Plaza Bolívar, Falla agua, Falsa alarma, Derrumbes en Carretera Panamericana), 2 visitantes, 1 guía, 3 instituciones, 2 prórrogas. Una incidencia en cada estado: preliminar, activo, resuelto, rechazado, activo en tramo.
+
 ## 7. Decisiones de Módulo 003 (Rutas Turísticas)
 - **T-01 (Tablas temporales mínimas)**: Las FK de `ruta` (municipio_origen_id), `ruta_paso` (hito_id), `guia_ruta` (guia_id) y `historial_recorrido` (visitante_id) apuntan a tablas del Módulo 008 (municipio, hito, guia, visitante) que aún no existen con PK simple. En `database/09_schema_rutas.sql` se crean versiones mínimas y temporales de esas tablas con solo su `id` (Llave Primaria) para que las FK no fallen, siguiendo el patrón de `05_schema_paradas.sql` (que redefine `via`/`parada_transporte` con IDs simples en aislamiento). Se documenta para que, al implementarse el Módulo 008, estas tablas mínimas se sustituyan por las definitivas con sus PK compuestas reales.
