@@ -1,0 +1,85 @@
+{% extends "reportes/pdf_base.html" %}
+
+{% block content %}
+<div class="summary-cards">
+    <div class="summary-card">
+        <h3>Entidades Evaluadas</h3>
+        <div class="value">{{ datos|length }}</div>
+    </div>
+    <div class="summary-card">
+        <h3>Total Evaluaciones</h3>
+        <div class="value">{{ datos|sum(attribute='total_evaluaciones') }}</div>
+    </div>
+    <div class="summary-card">
+        <h3>Promedio General Calificación</h3>
+        <div class="value">
+            {% set califs = datos|map(attribute='promedio_calificacion')|select('!=' , none)|list %}
+            {% if califs|length > 0 %}
+                {{ "%.2f"|format(califs|sum / califs|length) }}
+            {% else %}
+                N/A
+            {% endif %}
+        </div>
+    </div>
+    <div class="summary-card">
+        <h3>Promedio General Seguridad</h3>
+        <div class="value">
+            {% set seguros = datos|map(attribute='indice_seguridad_promedio')|select('!=' , none)|list %}
+            {% if seguros|length > 0 %}
+                {{ "%.2f"|format(seguros|sum / seguros|length) }}
+            {% else %}
+                N/A
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if datos %}
+{% for entidad in datos %}
+<div style="page-break-inside: avoid; margin-bottom: 20px;">
+    <h3 style="margin: 0 0 10px 0; color: #2c3e50; border-bottom: 1px solid #ddd; padding-bottom: 5px; font-size: 12pt;">{{ entidad.entidad }}</h3>
+    <div style="margin-bottom: 10px; font-size: 9pt;">
+        <span class="badge bg-primary">{{ entidad.total_evaluaciones }} evaluaciones</span>
+        <span class="badge bg-success">Calif: {{ "%.2f"|format(entidad.promedio_calificacion) if entidad.promedio_calificacion else 'N/A' }}</span>
+        <span class="badge bg-info text-dark">Seg: {{ "%.2f"|format(entidad.indice_seguridad_promedio) if entidad.indice_seguridad_promedio else 'N/A' }}</span>
+    </div>
+
+    {% if entidad.resenas %}
+    <table style="font-size: 8pt;">
+        <thead>
+            <tr>
+                <th>Código</th>
+                <th class="text-center">Calif.</th>
+                <th class="text-center">Seg.</th>
+                <th>Fecha</th>
+                <th>Opinión</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for resena in entidad.resenas %}
+            <tr>
+                <td>{{ resena.codigo_resena }}</td>
+                <td class="text-center">{{ resena.calificacion }}/5</td>
+                <td class="text-center">{{ resena.indice_seguridad }}/5</td>
+                <td>{{ resena.fecha_emision.strftime('%d/%m/%Y') if resena.fecha_emision else 'N/A' }}</td>
+                <td>{{ resena.opinion or 'Sin opinión' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="font-size: 9pt; color: #999; font-style: italic;">No hay reseñas textuales disponibles</p>
+    {% endif %}
+</div>
+{% endfor %}
+{% else %}
+<div class="no-data">
+    No hay datos de calidad disponibles{% if prestador_id %} para el prestador {{ prestador_id }}{% endif %}
+</div>
+{% endif %}
+
+<div style="margin-top: 20px; font-size: 8pt; color: #666;">
+    <strong>Regla de Negocio RN-03:</strong> Solo se consideran evaluaciones verificadas (verificada = true).
+    Promedios calculados con 2 decimales en escalas 1-5.
+</div>
+{% endblock %}

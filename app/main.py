@@ -10,7 +10,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.db import init_db_pool, close_db_pool
-from app.routers import hitos, paradas, rutas, incidencias, evaluaciones, experiencias, credenciales, auth, actores
+from app.routers import hitos, paradas, rutas, incidencias, evaluaciones, experiencias, credenciales, auth, actores, reportes
 from app.config import SECRET_KEY
 
 
@@ -59,6 +59,7 @@ app.include_router(experiencias.router)
 app.include_router(credenciales.router)
 app.include_router(auth.router)
 app.include_router(actores.router)
+app.include_router(reportes.router)
 
 # Templates (para servir frontend Jinja2)
 templates = Jinja2Templates(directory="frontend/templates")
@@ -345,3 +346,25 @@ def actor_edit(request: Request, tipo: str, identificador: str):
         "modo": "editar",
         "tipo": tipo
     })
+
+
+# ============================================================
+# RUTAS FRONTEND (Jinja2) - Reportes Estratégicos (Módulo 009)
+# ============================================================
+
+@app.get("/reportes/afluencia", response_class=HTMLResponse, tags=["frontend"])
+def reporte_afluencia(request: Request):
+    """Vista del reporte de afluencia y demanda."""
+    return templates.TemplateResponse("reportes/afluencia.html", {"request": request})
+
+
+@app.get("/reportes/incidencias", response_class=HTMLResponse, tags=["frontend"])
+def reporte_incidencias(request: Request):
+    """Vista del reporte de incidencias y tiempos de respuesta."""
+    return templates.TemplateResponse("reportes/incidencias.html", {"request": request})
+
+
+@app.get("/reportes/calidad", response_class=HTMLResponse, tags=["frontend"])
+def reporte_calidad(request: Request):
+    """Vista del reporte de calidad turística."""
+    return templates.TemplateResponse("reportes/calidad.html", {"request": request})

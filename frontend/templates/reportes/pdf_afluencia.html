@@ -1,0 +1,57 @@
+{% extends "reportes/pdf_base.html" %}
+
+{% block content %}
+<div class="summary-cards">
+    <div class="summary-card">
+        <h3>Total Parroquias</h3>
+        <div class="value">{{ datos|length }}</div>
+    </div>
+    <div class="summary-card">
+        <h3>Total Visitas</h3>
+        <div class="value">{{ datos|sum(attribute='total_visitas') }}</div>
+    </div>
+    <div class="summary-card">
+        <h3>Demanda Alta</h3>
+        <div class="value">{{ datos|selectattr('nivel_demanda', 'equalto', 'Alto')|list|length }}</div>
+    </div>
+    <div class="summary-card">
+        <h3>Período</h3>
+        <div class="value">{{ fecha_inicio.strftime('%d/%m/%Y') }} - {{ fecha_fin.strftime('%d/%m/%Y') }}</div>
+    </div>
+</div>
+
+{% if datos %}
+<table>
+    <thead>
+        <tr>
+            <th>Parroquia</th>
+            <th>Municipio</th>
+            <th>Estado</th>
+            <th class="text-center">Total Visitas</th>
+            <th class="text-center">Nivel de Demanda</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in datos %}
+        <tr>
+            <td>{{ row.nombre_parroquia }}</td>
+            <td>{{ row.nombre_municipio }}</td>
+            <td>{{ row.nombre_estado }}</td>
+            <td class="text-center">{{ row.total_visitas }}</td>
+            <td class="text-center">
+                <span class="badge badge-{{ row.nivel_demanda.lower() }}">{{ row.nivel_demanda }}</span>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="no-data">
+    No hay datos de afluencia para el período seleccionado
+</div>
+{% endif %}
+
+<div style="margin-top: 20px; font-size: 8pt; color: #666;">
+    <strong>Regla de Negocio RN-01:</strong> Nivel de demanda calculado como: Alto (>50 visitas), Medio (20-50 visitas), Bajo (<20 visitas).
+</div>
+{% endblock %}

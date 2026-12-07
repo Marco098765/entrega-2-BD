@@ -90,7 +90,20 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO rutas_app;
 -- rutas_consulta: Solo ejecutar funciones de consulta (no de modificación)
 GRANT EXECUTE ON FUNCTION
     calcular_distancia_haversine(NUMERIC, NUMERIC, NUMERIC, NUMERIC),
-    fn_haversine_distancia_m(NUMERIC, NUMERIC, NUMERIC, NUMERIC)
+    fn_haversine_distancia_m(NUMERIC, NUMERIC, NUMERIC, NUMERIC),
+    fn_reporte_afluencia_parroquia(DATE, DATE),
+    fn_reporte_incidencias_por_severidad(),
+    fn_reporte_calidad_ruta(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR),
+    fn_reporte_calidad_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
+    TO rutas_consulta;
+
+-- rutas_consulta: SELECT en vistas de reportes
+GRANT SELECT ON
+    v_reporte_afluencia_parroquia,
+    v_reporte_incidencias_por_severidad,
+    v_reporte_incidencias_detalle,
+    v_reporte_calidad_rutas,
+    v_reporte_calidad_hitos
     TO rutas_consulta;
 
 -- =====================================================================

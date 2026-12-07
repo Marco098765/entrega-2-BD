@@ -87,6 +87,17 @@
 - [x] T-04 Frontend: Listado DataTables (`frontend/templates/experiencias/list.html`, `js/experiencias-list.js`) y Formulario (`frontend/templates/experiencias/form.html`, `js/experiencias-form.js`) con selects cascada estado/municipio/ruta y validación XOR comercio/guía. Rutas frontend registradas en `app/main.py`.
 - [x] T-05 Datos de prueba: `database/23_inserts_experiencias.sql` con 8 experiencias realistas (4 comercio, 4 guía), códigos promocionales únicos, descuentos 0-100%, precios 0-500, cupos 1-50.
 
+### Módulo 009 — Reportes Estratégicos (COMPLETADO)
+- [x] T-01 Preparación del Entorno (WeasyPrint ya en requirements.txt y Dockerfile).
+- [x] T-02 Backend: Lógica de Consulta (`app/services/reporte_service.py` con get_afluencia, get_incidencias, get_calidad — RN-01, RN-02, RN-03, RN-04).
+- [x] T-03 Backend: Endpoints y PDF (`app/routers/reportes.py` 6 endpoints, `app/utils/pdf.py` utilidad WeasyPrint).
+- [x] T-04 Frontend: Templates HTML (`afluencia.html`, `incidencias.html`, `calidad.html` con DataTables y filtros).
+- [x] T-05 Frontend: PDF Templates (`pdf_base.html`, `pdf_afluencia.html`, `pdf_incidencias.html`, `pdf_calidad.html`).
+- [x] T-06 Datos de Prueba y Verificación Final.
+- [x] BD: `database/views.sql` (5 vistas, 4 funciones, 3 procedimientos).
+- [x] BD: `database/03_security.sql` (grants para rutas_consulta).
+- [x] Tests: `tests/test_reportes_service.py`, `tests/test_reportes_api.py`.
+
 ## 5. Notas para OpenCode (Entorno y Reglas)
 - **T-01 fue crítica**: Scripts SQL auditados y alineados con `spec.md` (borrado lógico, exclusividad horarios vs libre acceso, XOR comercio/guia).
 - **TDD aplicado**: Tests escritos primero (RED) -> Implementación (GREEN) para cada tarea. Las 6 pruebas de constraints pasaron exitosamente.
@@ -113,4 +124,27 @@
 - [x] Tests: `test_auth_service.py` (9 PASSED), `test_auth_api.py` (13 PASSED), `test_actores_db.py` (6 PASSED). Total 28 tests PASSED.
 
 ## 6. Siguiente Paso Inmediato
-- Módulo 009 — Reportes y Métricas (iniciar T-01 DDL tablas de reportes).
+- Módulo 010 — Valor Agregado (iniciar T-01).
+
+## 7. Módulo 009 — Reportes Estratégicos (COMPLETADO)
+- [x] T-01 Preparación del Entorno (WeasyPrint ya en requirements.txt y Dockerfile)
+- [x] T-02 Backend: Lógica de Consulta — `app/services/reporte_service.py` con:
+  - `get_afluencia(fecha_inicio, fecha_fin)` — Agrupa por parroquia, calcula nivel demanda (Alto>50, Medio 20-50, Bajo<20) — RN-01
+  - `get_incidencias(fecha_inicio, fecha_fin)` — Agrupa por severidad, tiempo prom. resolución en horas (solo resueltas con fecha cierre) — RN-02
+  - `get_calidad(prestador_id)` — Promedio calificaciones, índice seguridad, reseñas (solo evaluaciones verificadas) — RN-03
+  - Validación RN-04: fecha_inicio <= fecha_fin
+- [x] T-03 Backend: Endpoints y PDF — `app/routers/reportes.py` con 6 endpoints:
+  - `GET /reportes/afluencia` (HTML), `GET /reportes/afluencia/pdf` (PDF)
+  - `GET /reportes/incidencias` (HTML), `GET /reportes/incidencias/pdf` (PDF)
+  - `GET /reportes/calidad` (HTML), `GET /reportes/calidad/pdf` (PDF)
+  - `app/utils/pdf.py` — Utilidad WeasyPrint con `generar_pdf()` y `base_url`
+- [x] T-04 Frontend: Templates HTML — `frontend/templates/reportes/`:
+  - `afluencia.html`, `incidencias.html`, `calidad.html` — Filtros fecha, tablas Bootstrap + DataTables, botón PDF
+  - Navbar actualizado en `base.html` con dropdown "Reportes"
+- [x] T-05 Frontend: PDF Templates — `frontend/templates/reportes/`:
+  - `pdf_base.html` — Layout con `@page`, encabezado/pie, estilos `.badge`, tarjetas resumen
+  - `pdf_afluencia.html`, `pdf_incidencias.html`, `pdf_calidad.html` — Extienden base
+- [x] T-06 Datos y Validación — Datos existentes de módulos 003, 004, 005 son suficientes
+- [x] BD: `database/views.sql` — 5 vistas + 4 funciones + 3 procedimientos para reportes
+- [x] BD: `database/03_security.sql` — Grants para `rutas_consulta` en vistas y funciones de reportes
+- [x] Tests: `tests/test_reportes_service.py`, `tests/test_reportes_api.py` creados
