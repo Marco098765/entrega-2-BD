@@ -78,6 +78,13 @@
 
 ## 6. Siguiente Paso Inmediato
 - Módulo 003 (Rutas Turísticas) completado al 100%. Pasar a Módulo 004 (Incidencias) según `especificaciones/004-incidencias/tasks.md`.
+- **Módulo 005 — Evaluaciones y Calidad Turística**
+  - T-01 DDL: Tabla `evaluacion` y `visita_hito` creada en `database/17_schema_evaluaciones.sql`.
+  - T-02 Triggers: Validación RN-01, RN-02, RN-03 implementada en `database/18_integrity_evaluaciones.sql`.
+  - T-03 Backend: Esquemas Pydantic (`app/schemas/evaluacion.py`) y Servicio (`app/services/evaluacion_service.py`) implementados.
+  - T-04 Backend: Endpoints API (`app/routers/evaluaciones.py`) registrados en `app/main.py`.
+  - T-05 Frontend: Templates `list.html` (DataTables) y `form.html` (formulario con estrellas 1-5) creados en `frontend/templates/evaluaciones/`.
+  - T-06 Datos de Prueba: `database/20_inserts_evaluaciones.sql` creado y verificado flow end-to-end.
 
 ## 6. Avances Módulo 004 — Incidencias en Ruta
 - T-01 DDL: Tablas `institucion` (temporal mínima), `tramo_via`, `incidencia`, `incidencia_prorroga` creadas en `database/13_schema_incidencias.sql`.
