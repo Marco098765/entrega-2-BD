@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.db import init_db_pool, close_db_pool
-from app.routers import hitos, paradas, rutas, incidencias, evaluaciones, experiencias
+from app.routers import hitos, paradas, rutas, incidencias, evaluaciones, experiencias, credenciales
 
 
 @asynccontextmanager
@@ -45,6 +45,7 @@ app.include_router(rutas.router)
 app.include_router(incidencias.router)
 app.include_router(evaluaciones.router)
 app.include_router(experiencias.router)
+app.include_router(credenciales.router)
 
 # Templates (para servir frontend Jinja2)
 templates = Jinja2Templates(directory="frontend/templates")
@@ -256,3 +257,35 @@ def experiencia_edit(request: Request, titulo: str, fecha_activacion: str):
         },
         "modo": "editar"
     })
+
+
+# ============================================================
+# RUTAS FRONTEND (Jinja2) - Credenciales Digitales (Módulo 007)
+# ============================================================
+
+@app.get("/credenciales", response_class=HTMLResponse, tags=["frontend"])
+def credenciales_list(request: Request):
+    """Listado de credenciales digitales con DataTables."""
+    return templates.TemplateResponse("credenciales/list.html", {"request": request})
+
+
+@app.get("/credenciales/crear", response_class=HTMLResponse, tags=["frontend"])
+def credencial_create(request: Request):
+    """Formulario para crear nueva credencial digital."""
+    return templates.TemplateResponse("credenciales/form.html", {"request": request, "credencial": None, "modo": "crear"})
+
+
+@app.get("/credenciales/editar/{credencial_id}", response_class=HTMLResponse, tags=["frontend"])
+def credencial_edit(request: Request, credencial_id: int):
+    """Formulario para editar credencial existente."""
+    return templates.TemplateResponse("credenciales/form.html", {
+        "request": request,
+        "credencial": {"id": credencial_id},
+        "modo": "editar"
+    })
+
+
+@app.get("/credenciales/validador", response_class=HTMLResponse, tags=["frontend"])
+def credencial_validador(request: Request):
+    """Validador público de credenciales (escaneo QR)."""
+    return templates.TemplateResponse("credenciales/validador.html", {"request": request})

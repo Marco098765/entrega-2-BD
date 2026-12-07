@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+
+{% block title %}{% if modo == 'crear' %}Nueva Credencial Digital{% else %}Editar Credencial Digital{% endif %} - RutasVenezuela{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-xl-10">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1><i class="fas fa-{% if modo == 'crear' %}plus{% else %}edit{% endif %} me-2"></i>{% if modo == 'crear' %}Nueva Credencial Digital{% else %}Editar Credencial Digital{% endif %}</h1>
+                <p class="text-muted">{% if modo == 'crear' %}Emitir una nueva credencial para hito, comercio o guía{% else %}Modificar datos de la credencial{% endif %}</p>
+            </div>
+            <a href="{{ url_for('credenciales_list') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Volver
+            </a>
+        </div>
+
+        <!-- Formulario -->
+        <form id="form-credencial" novalidate>
+            <input type="hidden" name="modo" value="{{ modo }}">
+            {% if modo == 'editar' and credencial %}
+            <input type="hidden" name="id" value="{{ credencial.id }}">
+            {% endif %}
+
+            <!-- Sección 1: Datos Principales -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-qrcode me-1"></i>Datos Principales</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="codigo_verificacion" class="form-label">Código de Verificación <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="codigo_verificacion" name="codigo_verificacion" maxlength="30" required
+                                   value="{{ credencial.codigo_verificacion if credencial else '' }}" {% if modo == 'editar' %}readonly{% endif %}>
+                            <div class="invalid-feedback">Código único obligatorio (máx. 30 caracteres)</div>
+                            <div class="form-text">Este código se usa para validación QR. No editable tras creación.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="fecha_hora_programada" class="form-label">Fecha y Hora Programada <span class="text-danger">*</span></label>
+                            <input type="datetime-local" class="form-control" id="fecha_hora_programada" name="fecha_hora_programada" required
+                                   value="{{ credencial.fecha_hora_programada[:16] if credencial and credencial.fecha_hora_programada else '' }}">
+                            <div class="invalid-feedback">Fecha y hora obligatorias</div>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="monto" class="form-label">Monto (Bs.) <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="monto" name="monto" step="0.01" min="0" required
+                                   value="{{ credencial.monto if credencial else '' }}">
+                            <div class="invalid-feedback">Monto obligatorio (mínimo 0)</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="beneficiarios" class="form-label">Beneficiarios <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="beneficiarios" name="beneficiarios" min="1" required
+                                   value="{{ credencial.beneficiarios if credencial else '1' }}">
+                            <div class="invalid-feedback">Mínimo 1 beneficiario</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="estado" class="form-label">Estado <span class="text-danger">*</span></label>
+                            <select class="form-select" id="estado" name="estado" required>
+                                <option value="emitido" {% if credencial and credencial.estado == 'emitido' %}selected{% endif %}>Emitido</option>
+                                <option value="canjeado" {% if credencial and credencial.estado == 'canjeado' %}selected{% endif %}>Canjeado</option>
+                                <option value="cancelado" {% if credencial and credencial.estado == 'cancelado' %}selected{% endif %}>Cancelado</option>
+                                <option value="vencido" {% if credencial and credencial.estado == 'vencido' %}selected{% endif %}>Vencido</option>
+                            </select>
+                            <div class="invalid-feedback">Seleccione un estado</div>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="form-check form-switch mt-3">
+                                <input class="form-check-input" type="checkbox" id="activo" name="activo" 
+                                       {% if credencial and credencial.activo %}checked{% endif %}>
+                                <label class="form-check-label fw-bold" for="activo">
+                                    <i class="fas fa-toggle-on me-1"></i> Activa
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección 2: Tipo de Credencial (XOR: Hito / Comercio / Guía) -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-tag me-1"></i>Tipo de Credencial <span class="text-danger">*</span></h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small">Seleccione <strong>exactamente uno</strong> de los tres tipos. Los campos del tipo seleccionado son obligatorios.</p>
+                    
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="tipo_credencial" id="tipo_hito" value="hito"
+                                       {% if credencial and credencial.hito_id %}checked{% endif %}>
+                                <label class="form-check-label fw-bold" for="tipo_hito">
+                                    <i class="fas fa-landmark text-primary me-1"></i> Hito Turístico
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="tipo_credencial" id="tipo_comercio" value="comercio"
+                                       {% if credencial and credencial.rif_comercio %}checked{% endif %}>
+                                <label class="form-check-label fw-bold" for="tipo_comercio">
+                                    <i class="fas fa-store text-success me-1"></i> Comercio
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="tipo_credencial" id="tipo_guia" value="guia"
+                                       {% if credencial and credencial.nro_rtn_guia %}checked{% endif %}>
+                                <label class="form-check-label fw-bold" for="tipo_guia">
+                                    <i class="fas fa-user-tie text-info me-1"></i> Guía
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Campos para Hito -->
+                    <div class="card mb-3" id="panel-hito" style="{% if not (credencial and credencial.hito_id) %}display:none;{% endif %}">
+                        <div class="card-header">
+                            <h6 class="mb-0"><i class="fas fa-landmark me-1"></i>Datos del Hito</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <label for="hito_id" class="form-label">Nombre del Hito <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="hito_id" name="hito_id" maxlength="150"
+                                           value="{{ credencial.hito_id if credencial else '' }}" placeholder="Ej: Parque Nacional">
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="nombre_estado_hito" class="form-label">Estado <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="nombre_estado_hito" name="nombre_estado_hito">
+                                        <option value="">Seleccione...</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="nombre_municipio_hito" class="form-label">Municipio <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="nombre_municipio_hito" name="nombre_municipio_hito" disabled>
+                                        <option value="">Primero seleccione estado</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="nombre_parroquia_hito" class="form-label">Parroquia <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="nombre_parroquia_hito" name="nombre_parroquia_hito" disabled>
+                                        <option value="">Primero seleccione municipio</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Campos para Comercio -->
+                    <div class="card mb-3" id="panel-comercio" style="{% if not (credencial and credencial.rif_comercio) %}display:none;{% endif %}">
+                        <div class="card-header">
+                            <h6 class="mb-0"><i class="fas fa-store me-1"></i>Datos del Comercio</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="rif_comercio" class="form-label">RIF del Comercio <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="rif_comercio" name="rif_comercio" maxlength="12"
+                                           value="{{ credencial.rif_comercio if credencial else '' }}" placeholder="Ej: J-12345678-9">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Campos para Guía -->
+                    <div class="card mb-3" id="panel-guia" style="{% if not (credencial and credencial.nro_rtn_guia) %}display:none;{% endif %}">
+                        <div class="card-header">
+                            <h6 class="mb-0"><i class="fas fa-user-tie me-1"></i>Datos del Guía</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="nro_rtn_guia" class="form-label">N° RTN <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="nro_rtn_guia" name="nro_rtn_guia" maxlength="20"
+                                           value="{{ credencial.nro_rtn_guia if credencial else '' }}" placeholder="Ej: 123456789">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="codigo_licencia_guia" class="form-label">Código Licencia <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="codigo_licencia_guia" name="codigo_licencia_guia" maxlength="30"
+                                           value="{{ credencial.codigo_licencia_guia if credencial else '' }}" placeholder="Ej: GUIA-2024-001">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Visitante (opcional, compatible con cualquier tipo) -->
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <h6 class="mb-0"><i class="fas fa-user me-1"></i>Visitante Asociado (Opcional)</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="visitante_id" class="form-label">ID Cuenta Visitante</label>
+                                    <input type="number" class="form-control" id="visitante_id" name="visitante_id" min="1"
+                                           value="{{ credencial.visitante_id if credencial else '' }}" placeholder="ID de la cuenta del visitante">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección 3: Información de Canje (solo lectura en edición) -->
+            <div class="card mb-4" id="seccion-canje" style="{% if not (credencial and credencial.fecha_hora_canje) %}display:none;{% endif %}">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-check-circle me-1"></i>Información de Canje</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Fecha y Hora de Canje</label>
+                            <input type="text" class="form-control" readonly 
+                                   value="{{ credencial.fecha_hora_canje.strftime('%Y-%m-%d %H:%M:%S') if credencial and credencial.fecha_hora_canje else '' }}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botones de acción -->
+            <div class="card">
+                <div class="card-body d-flex justify-content-end gap-2">
+                    <a href="{{ url_for('credenciales_list') }}" class="btn btn-secondary">
+                        <i class="fas fa-times me-1"></i>Cancelar
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-1"></i>{% if modo == 'crear' %}Crear Credencial{% else %}Actualizar Credencial{% endif %}
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', path='js/credenciales-form.js') }}"></script>
+{% endblock %}

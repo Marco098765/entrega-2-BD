@@ -43,7 +43,7 @@ def test_ddl_evaluacion_table_exists(db_conn):
 
 
 def test_trigger_rango_calificacion_fails(db_conn):
-    """Test que evaluar con calificación 6 falla (RN-01)."""
+    """Test que evaluar con calificación 6 falla (RN-1)."""
     cursor = db_conn.cursor()
     # Ejecutar scripts necesarios
     with open("database/ddl.sql", "r", encoding="utf-8") as f:
@@ -81,14 +81,14 @@ def test_trigger_rango_calificacion_fails(db_conn):
         assert False, "Se esperaba excepción por calificación fuera de rango";
     except Exception as e:
         # El trigger o la restricción CHECK debe lanzar la excepción
-        assert "calificacion" in str(e).lower() or "rango" in str(e).lower() or "1 and 5" in str(e) or "RN-01" in str(e), \
+        assert "calificacion" in str(e).lower() or "rango" in str(e).lower() or "1 and 5" in str(e) or "RN-1" in str(e), \
             f"Excepción inesperada para calificación 6: {e}"
 
     cursor.close()
 
 
 def test_trigger_rango_indice_seguridad_fails(db_conn):
-    """Test que evaluar con indice_seguridad 0 falla (RN-01)."""
+    """Test que evaluar con indice fuera de rango falla (RN-1)."""
     cursor = db_conn.cursor()
     # Ejecutar scripts necesarios
     with open("database/ddl.sql", "r", encoding="utf-8") as f:
@@ -116,7 +116,7 @@ def test_trigger_rango_indice_seguridad_fails(db_conn):
                 'disponible', TRUE, 'bueno', 10.5119, -66.8156, 2100.0)
         ON CONFLICT DO NOTHING;
     """)
-    # Insertar registro de visita en visita_hito (RN-03 requiere esto)
+    # Insertar registro de visita en visita_hito (RN-3 requiere esto)
     cursor.execute("""
         INSERT INTO visita_hito (visitante_id, hito_id, fecha_hora)
         VALUES ((SELECT id FROM visitante WHERE numero_documento = 'V-99999901'),
@@ -131,14 +131,14 @@ def test_trigger_rango_indice_seguridad_fails(db_conn):
                     (SELECT id FROM hito WHERE nombre_hito = 'Hito Prueba2'), TRUE);
         assert False, "Se esperaba excepción por indice_seguridad fuera de rango";
     except Exception as e:
-        assert "indice_seguridad" in str(e).lower() or "rango" in str(e).lower() or "1 and 5" in str(e) or "RN-01" in str(e), \
+        assert "indice_seguridad" in str(e).lower() or "rango" in str(e).lower() or "1 and 5" in str(e) or "RN-1" in str(e), \
             f"Excepción inesperada para indice_seguridad 0: {e}"
 
     cursor.close()
 
 
 def test_trigger_exclusividad_ruta_hito_fails(db_conn):
-    """Test que evaluar con ruta_id y hito_id a la vez falla (RN-02)."""
+    """Test que evaluar con ruta_id y hito_id a la vez falla (RN-2)."""
     cursor = db_conn.cursor()
     # Ejecutar scripts necesarios
     with open("database/ddl.sql", "r", encoding="utf-8") as f:
@@ -179,14 +179,14 @@ def test_trigger_exclusividad_ruta_hito_fails(db_conn):
                     (SELECT id FROM ruta WHERE nombre = 'Ruta Prueba'), NULL, TRUE);
         assert False, "Se esperaba excepción por evaluar ruta y hito a la vez";
     except Exception as e:
-        assert "exclusividad" in str(e).lower() or "ruta y hito" in str(e).lower() or "RN-02" in str(e), \
+        assert "exclusividad" in str(e).lower() or "ruta y hito" in str(e).lower() or "RN-2" in str(e), \
             f"Excepción inesperada para exclusividad ruta/hito: {e}"
 
     cursor.close()
 
 
 def test_trigger_sin_visita_fails(db_conn):
-    """Test que evaluar sin haber visitado el hito falla (RN-03)."""
+    """Test que evaluar sin haber visitado el hito falla (RN-3)."""
     cursor = db_conn.cursor()
     # Ejecutar scripts necesarios
     with open("database/ddl.sql", "r", encoding="utf-8") as f:
@@ -224,14 +224,14 @@ def test_trigger_sin_visita_fails(db_conn):
                     (SELECT id FROM hito WHERE nombre_hito = 'Hito Sin Visita'), TRUE);
         assert False, "Se esperaba excepción por falta de visita previa";
     except Exception as e:
-        assert "visita" in str(e).lower() or "RN-03" in str(e) or "historical" in str(e).lower() or "completado" in str(e).lower(), \
+        assert "visita" in str(e).lower() or "RN-3" in str(e) or "historical" in str(e).lower() or "completado" in str(e).lower(), \
             f"Excepción inesperada sin visita: {e}"
 
     cursor.close()
 
 
 def test_trigger_duplicada_fails(db_conn):
-    """Test que evaluar dos veces el mismo hito falla (RN-04)."""
+    """Test que evaluar dos veces el mismo hito falla (RN-4)."""
     cursor = db_conn.cursor()
     # Ejecutar scripts necesarios
     with open("database/ddl.sql", "r", encoding="utf-8") as f:
@@ -287,9 +287,10 @@ def test_trigger_duplicada_fails(db_conn):
             INSERT INTO evaluacion (codigo_resena, calificacion, indice_seguridad, visitante_id, hito_id, activo)
             VALUES ('TEST-005-2', 2, 2, (SELECT id FROM visitante WHERE numero_documento = 'V-99999905'),
                     (SELECT id FROM hito WHERE nombre_hito = 'Hito Duplicado'), TRUE);
+        """)
         assert False, "Se esperaba excepción por evaluación duplicada";
     except Exception as e:
-        assert "única" in str(e).lower() or "duplic" in str(e).lower() or "RN-04" in str(e) or "ya ha dejado" in str(e).lower(), \
+        assert "única" in str(e).lower() or "duplic" in str(e).lower() or "RN-4" in str(e) or "ya ha dejado" in str(e).lower(), \
             f"Excepción inesperada para evaluación duplicada: {e}"
 
     cursor.close()

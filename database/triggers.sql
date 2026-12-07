@@ -39,36 +39,15 @@ DROP TRIGGER IF EXISTS trg_via_tiene_tramo_1               ON tramo_via;
 DROP TRIGGER IF EXISTS trg_tramo_via_proteger_tramo_1      ON tramo_via;
 
 -- Reglas 4, 5 y 9
-DROP TRIGGER IF EXISTS trg_credencial_canje_horario        ON credencial_digital;
+DROP TRIGGER IF EXISTS trg_validar_canje_credencial        ON credencial_digital;
 DROP TRIGGER IF EXISTS trg_incidencia_activa_vigente       ON incidencia;
 DROP TRIGGER IF EXISTS trg_incidencia_cierre_inmutable     ON incidencia;
 
 -- Funciones de trigger
 DROP FUNCTION IF EXISTS fn_trg_validar_subtipo_cuenta()           CASCADE;
 DROP FUNCTION IF EXISTS fn_trg_validar_subtipo_prestador()        CASCADE;
-DROP FUNCTION IF EXISTS fn_trg_cuenta_genera_incidencia()         CASCADE;
-DROP FUNCTION IF EXISTS fn_trg_incidencia_estado_preliminar()     CASCADE;
-DROP FUNCTION IF EXISTS fn_trg_evaluacion_requiere_visita()       CASCADE;
-DROP FUNCTION IF EXISTS fn_trg_paso_ruta_parada_operativa()       CASCADE;
-DROP FUNCTION IF EXISTS fn_trg_horario_visita_no_libre_acceso()   CASCADE;
-DROP FUNCTION IF EXISTS fn_trg_hito_libre_acceso_sin_horarios()   CASCADE;
-DROP FUNCTION IF EXISTS fn_trg_hito_requiere_horario_deferred()   CASCADE;
-DROP FUNCTION IF EXISTS fn_trg_cuenta_tiene_subrow()              CASCADE;
-DROP FUNCTION IF EXISTS fn_trg_prestador_tiene_subrow()           CASCADE;
-DROP FUNCTION IF EXISTS fn_trg_via_tiene_tramo_1()                CASCADE;
-DROP FUNCTION IF EXISTS fn_trg_tramo_via_proteger_tramo_1()       CASCADE;
-DROP FUNCTION IF EXISTS fn_trg_credencial_canje_horario()         CASCADE;
-DROP FUNCTION IF EXISTS fn_trg_incidencia_activa_vigente()        CASCADE;
-DROP FUNCTION IF EXISTS fn_trg_incidencia_cierre_inmutable()      CASCADE;
 
-
--- =====================================================================
--- §1. P1 / P1b — Subtipos coinciden con el discriminador
--- =====================================================================
-
--- ---------------------------------------------------------------------
--- §1.1. P1 — El subtipo de cuenta debe coincidir con cuenta.tipo_miembro
--- ---------------------------------------------------------------------
+-- §0.1: P1 — Subtipos de cuenta coinciden con el discriminador
 CREATE OR REPLACE FUNCTION fn_trg_validar_subtipo_cuenta()
 RETURNS TRIGGER AS $$
 DECLARE
@@ -93,6 +72,91 @@ END;
 $$ LANGUAGE plpgsql
    SECURITY DEFINER
    SET search_path = public, pg_temp;
+DROP FUNCTION IF EXISTS fn_trg_cuenta_genera_incidencia()         CASCADE;
+DROP FUNCTION IF EXISTS fn_trg_incidencia_estado_preliminar()     CASCADE;
+DROP FUNCTION IF EXISTS fn_trg_evaluacion_requiere_visita()       CASCADE;
+DROP FUNCTION IF EXISTS fn_trg_paso_ruta_parada_operativa()       CASCADE;
+DROP FUNCTION IF EXISTS fn_trg_horario_visita_no_libre_acceso()   CASCADE;
+DROP FUNCTION IF EXISTS fn_trg_hito_libre_acceso_sin_horarios()   CASCADE;
+DROP FUNCTION IF EXISTS fn_trg_hito_requiere_horario_deferred()   CASCADE;
+DROP FUNCTION IF EXISTS fn_trg_cuenta_tiene_subrow()              CASCADE;
+DROP FUNCTION IF EXISTS fn_trg_prestador_tiene_subrow()           CASCADE;
+DROP FUNCTION IF EXISTS fn_trg_via_tiene_tramo_1()                CASCADE;
+DROP FUNCTION IF EXISTS fn_trg_tramo_via_proteger_tramo_1()       CASCADE;
+
+
+-- =====================================================================
+-- T-02: Regla RN-05 y RN-06 — Validación de horario de canje
+-- =====================================================================
+
+CREATE OR REPLACE FUNCTION fn_trg_validar_canje_credencial()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_dia   VARCHAR(10);
+    v_hora  TIME;
+    v_libre BOOLEAN;
+BEGIN
+    -- 1. Verificar que el estado actual sea 'emitido' (RN-06)
+    IF NEW.estado = 'canjeado' AND OLD.estado = 'emitido' THEN
+        -- Determinar día y hora a validar (usar NOW() si fecha_hora_canje es NULL)
+        v_dia := CASE EXTRACT(DOW FROM COALESCE(NEW.fecha_hora_canje, NOW()))::int
+            WHEN 0 THEN 'domingo' WHEN 1 THEN 'lunes' WHEN 2 THEN 'martes'
+            WHEN 3 THEN 'miercoles' WHEN 4 THEN 'jueves' WHEN 5 THEN 'viernes'
+            WHEN 6 THEN 'sabado' END;
+        v_hora := COALESCE(NEW.fecha_hora_canje, NOW())::time;
+
+        -- Verificar si es hito con libre_acceso
+        IF NEW.hito_id IS NOT NULL THEN
+            SELECT libre_acceso INTO v_libre FROM hito
+            WHERE nombre_hito = NEW.hito_id;
+
+            IF v_libre THEN
+                -- Hito de libre acceso: asignar NOW() y retornar
+                NEW.fecha_hora_canje := NOW();
+                RETURN NEW;
+            END IF;
+
+            -- Validar horario_visita
+            IF NOT EXISTS (
+                SELECT 1 FROM horario_visita
+                WHERE nombre_hito = NEW.hito_id
+                  AND dia_semana = v_dia
+                  AND v_hora BETWEEN hora_apertura AND hora_cierre
+            ) THEN
+                RAISE EXCEPTION 'Canje fuera del horario de visita del hito % (dia %, hora %)', NEW.hito_id, v_dia, v_hora;
+            END IF;
+
+            -- Asignar fecha_hora_canje después de validar
+            NEW.fecha_hora_canje := NOW();
+            RETURN NEW;
+
+        ELSIF NEW.rif_comercio IS NOT NULL THEN
+            -- Validar horario_comercio
+            IF NOT EXISTS (
+                SELECT 1 FROM comercio_horario
+                WHERE rif = NEW.rif_comercio
+                  AND dia_semana = v_dia
+                  AND v_hora BETWEEN hora_apertura AND hora_cierre
+            ) THEN
+                RAISE EXCEPTION 'Canje fuera del horario de atencion del comercio % (dia %, hora %)', NEW.rif_comercio, v_dia, v_hora;
+            END IF;
+            NEW.fecha_hora_canje := NOW();
+            RETURN NEW;
+        END IF;
+    END IF;
+
+    -- Si el estado no es 'canjeado', asegurar que fecha_hora_canje sea NULL
+    IF NEW.estado != 'canjeado' THEN
+        NEW.fecha_hora_canje := NULL;
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
+
+CREATE TRIGGER trg_validar_canje_credencial
+    BEFORE INSERT OR UPDATE ON credencial_digital
+    FOR EACH ROW EXECUTE FUNCTION fn_trg_validar_canje_credencial();
 
 CREATE TRIGGER trg_visitante_tipo_cuenta
     BEFORE INSERT OR UPDATE OF id_cuenta ON visitante
@@ -534,78 +598,6 @@ $$ LANGUAGE plpgsql
 CREATE TRIGGER trg_tramo_via_proteger_tramo_1
     BEFORE DELETE ON tramo_via
     FOR EACH ROW EXECUTE FUNCTION fn_trg_tramo_via_proteger_tramo_1();
-
-
--- =====================================================================
--- §8. Regla 9 — Canje de credencial solo dentro del horario autorizado
--- =====================================================================
-CREATE OR REPLACE FUNCTION fn_trg_credencial_canje_horario()
-RETURNS TRIGGER AS $$
-DECLARE
-    v_dia   VARCHAR(10);
-    v_hora  TIME;
-    v_libre BOOLEAN;
-BEGIN
-    IF NEW.estado_pase <> 'canjeado' THEN
-        RETURN NEW;
-    END IF;
-
-    IF NEW.fecha_hora_canje IS NULL THEN
-        RAISE EXCEPTION 'Credencial canjeada debe tener fecha_hora_canje';
-    END IF;
-
-    v_dia := CASE EXTRACT(DOW FROM NEW.fecha_hora_canje)::int
-        WHEN 0 THEN 'domingo'   WHEN 1 THEN 'lunes'    WHEN 2 THEN 'martes'
-        WHEN 3 THEN 'miercoles' WHEN 4 THEN 'jueves'   WHEN 5 THEN 'viernes'
-        WHEN 6 THEN 'sabado'    END;
-    v_hora := NEW.fecha_hora_canje::time;
-
-    IF NEW.nombre_hito IS NOT NULL THEN
-        SELECT libre_acceso INTO v_libre FROM hito
-        WHERE nombre_hito      = NEW.nombre_hito
-          AND nombre_parroquia = NEW.nombre_parroquia
-          AND nombre_municipio = NEW.nombre_municipio
-          AND nombre_estado    = NEW.nombre_estado;
-
-        IF v_libre THEN
-            RETURN NEW;   -- hito libre: sin restricción horaria
-        END IF;
-
-        IF NOT EXISTS (
-            SELECT 1 FROM horario_visita
-            WHERE nombre_hito      = NEW.nombre_hito
-              AND nombre_parroquia = NEW.nombre_parroquia
-              AND nombre_municipio = NEW.nombre_municipio
-              AND nombre_estado    = NEW.nombre_estado
-              AND dia_semana       = v_dia
-              AND v_hora BETWEEN hora_apertura AND hora_cierre
-        ) THEN
-            RAISE EXCEPTION
-                'Canje fuera del horario de visita del hito % (día %, hora %)',
-                NEW.nombre_hito, v_dia, v_hora;
-        END IF;
-
-    ELSIF NEW.rif_comercio IS NOT NULL THEN
-        IF NOT EXISTS (
-            SELECT 1 FROM comercio_horario
-            WHERE rif        = NEW.rif_comercio
-              AND dia_semana = v_dia
-              AND v_hora BETWEEN hora_apertura AND hora_cierre
-        ) THEN
-            RAISE EXCEPTION
-                'Canje fuera del horario de atención del comercio % (día %, hora %)',
-                NEW.rif_comercio, v_dia, v_hora;
-        END IF;
-    END IF;
-    RETURN NEW;
-END;
-$$ LANGUAGE plpgsql
-   SECURITY DEFINER
-   SET search_path = public, pg_temp;
-
-CREATE TRIGGER trg_credencial_canje_horario
-    BEFORE INSERT OR UPDATE ON credencial_digital
-    FOR EACH ROW EXECUTE FUNCTION fn_trg_credencial_canje_horario();
 
 
 -- =====================================================================

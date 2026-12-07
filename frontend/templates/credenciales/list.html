@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Credenciales Digitales - RutasVenezuela{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h1><i class="fas fa-qrcode me-2"></i>Gestión de Credenciales Digitales</h1>
+        <p class="text-muted">Listado de credenciales emitidas para hitos, comercios y guías</p>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <a href="{{ url_for('credencial_create') }}" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i>Nueva Credencial
+        </a>
+        <a href="{{ url_for('credencial_validador') }}" class="btn btn-outline-secondary ms-2">
+            <i class="fas fa-search me-1"></i>Validador Público
+        </a>
+    </div>
+</div>
+
+<!-- Filtros rápidos -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-filter me-1"></i>Filtros Rápidos</h5>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label for="filter-estado" class="form-label">Estado</label>
+                <select class="form-select" id="filter-estado">
+                    <option value="">Todos</option>
+                    <option value="emitido">Emitido</option>
+                    <option value="canjeado">Canjeado</option>
+                    <option value="cancelado">Cancelado</option>
+                    <option value="vencido">Vencido</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="filter-tipo" class="form-label">Tipo</label>
+                <select class="form-select" id="filter-tipo">
+                    <option value="">Todos</option>
+                    <option value="hito">Hito</option>
+                    <option value="comercio">Comercio</option>
+                    <option value="guia">Guía</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="filter-buscar" class="form-label">Buscar por código</label>
+                <input type="text" class="form-control" id="filter-buscar" placeholder="Código de verificación...">
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button class="btn btn-outline-secondary w-100" id="btn-limpiar-filtros">
+                    <i class="fas fa-eraser me-1"></i>Limpiar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabla DataTables -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-table me-1"></i>Listado de Credenciales Digitales</h5>
+        <span class="badge bg-primary" id="total-count">0 credenciales</span>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="tabla-credenciales" class="table table-striped table-hover table-sm" style="width:100%">
+                <thead>
+                    <tr>
+                        <th>Código Verificación</th>
+                        <th>Fecha Programada</th>
+                        <th>Monto</th>
+                        <th>Beneficiarios</th>
+                        <th>Estado</th>
+                        <th>Tipo</th>
+                        <th>Detalle</th>
+                        <th>Fecha Canje</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Los datos se cargan vía AJAX -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para confirmar desactivación -->
+<div class="modal fade" id="modalConfirmarDesactivar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><i class="fas fa-exclamation-triangle me-1"></i>Confirmar Desactivación</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>¿Está seguro de desactivar la credencial <strong id="modal-credencial-codigo"></strong>?</p>
+                <p class="text-muted small">Esta acción marcará la credencial como inactiva (borrado lógico). No se eliminará físicamente para preservar el historial.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="btn-confirmar-desactivar">
+                    <i class="fas fa-trash me-1"></i>Desactivar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para ver detalles rápidos -->
+<div class="modal fade" id="modalDetalles" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalDetallesLabel">Detalles de la Credencial</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modal-detalles-content">
+                <!-- Cargado dinámicamente -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para canjear credencial -->
+<div class="modal fade" id="modalCanjear" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="fas fa-check-circle me-1"></i>Canjear Credencial</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>¿Confirma el canje de la credencial <strong id="modal-canjear-codigo"></strong>?</p>
+                <p class="text-muted small">El canje solo es posible si la credencial está en estado "emitido" y dentro del horario autorizado. Se asignará automáticamente la fecha y hora actual.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-success" id="btn-confirmar-canjear">
+                    <i class="fas fa-check me-1"></i>Canjear
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', path='js/credenciales-list.js') }}"></script>
+{% endblock %}

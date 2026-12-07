@@ -292,36 +292,31 @@ ALTER TABLE experiencia_promocional ADD CONSTRAINT ck_experiencia_promocional_xo
 
 -- Regla 12: dominio de estado_pase
 ALTER TABLE credencial_digital ADD CONSTRAINT ck_credencial_digital_estado_pase CHECK (
-    estado_pase IN ('emitido','canjeado','cancelado','vencido')
+    estado IN ('emitido','canjeado','cancelado','vencido')
 );
 
--- R-D: XOR hito / comercio
-ALTER TABLE credencial_digital ADD CONSTRAINT ck_credencial_digital_hito_o_comercio CHECK (
-    (nombre_hito IS NOT NULL
-     AND nombre_parroquia IS NOT NULL
-     AND nombre_municipio IS NOT NULL
-     AND nombre_estado IS NOT NULL
-     AND rif_comercio IS NULL)
+-- R-D: XOR hito / comercio / guía (no puede haber los tres a la vez)
+ALTER TABLE credencial_digital ADD CONSTRAINT ck_credencial_digital_xor_tipo CHECK (
+    (hito_id IS NOT NULL AND rif_comercio IS NULL AND nro_rtn_guia IS NULL)
     OR
-    (nombre_hito IS NULL
-     AND nombre_parroquia IS NULL
-     AND nombre_municipio IS NULL
-     AND nombre_estado IS NULL
-     AND rif_comercio IS NOT NULL)
+    (hito_id IS NULL AND rif_comercio IS NOT NULL AND nro_rtn_guia IS NULL)
+    OR
+    (hito_id IS NULL AND rif_comercio IS NULL AND nro_rtn_guia IS NOT NULL)
 );
 
 -- Regla 7: canjeado ⇔ fecha_hora_canje NOT NULL
 ALTER TABLE credencial_digital ADD CONSTRAINT ck_credencial_digital_canje CHECK (
-    (estado_pase = 'canjeado') = (fecha_hora_canje IS NOT NULL)
+    (estado = 'canjeado') = (fecha_hora_canje IS NOT NULL)
 );
 
 ALTER TABLE credencial_digital ADD CONSTRAINT ck_credencial_digital_beneficiarios CHECK (
-    cantidad_beneficiarios >= 1
+    beneficiarios >= 1
 );
 
 ALTER TABLE credencial_digital ADD CONSTRAINT ck_credencial_digital_monto CHECK (
-    monto_abonado >= 0
+    monto >= 0
 );
+
 
 
 -- =====================================================================
