@@ -29,7 +29,7 @@
                         <div class="col-md-6">
                             <label for="codigo_oficial" class="form-label">Código Oficial <span class="text-danger">*</span></label>
                             <input type="text" class="form-control" id="codigo_oficial" name="codigo_oficial" maxlength="20" required
-                                   value="{{ parada.codigo_oficial if parada else '' }}" placeholder="Ej: P-METRO-001">
+                                   value="{{ parada.cod_terminal if parada else '' }}" placeholder="Ej: P-METRO-001">
                             <div class="invalid-feedback">Código oficial obligatorio (máx. 20 caracteres)</div>
                         </div>
                         <div class="col-md-6">
@@ -52,11 +52,31 @@
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label for="via_id" class="form-label">Vía Asociada <span class="text-danger">*</span></label>
-                            <select class="form-select" id="via_id" name="via_id" required>
+                            <label for="nombre_via" class="form-label">Vía Asociada</label>
+                            <select class="form-select" id="nombre_via" name="nombre_via">
                                 <option value="">Seleccione una vía...</option>
                             </select>
-                            <div class="invalid-feedback">Seleccione una vía operativa</div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="nombre_municipio_via" class="form-label">Municipio de la Vía</label>
+                            <select class="form-select" id="nombre_municipio_via" name="nombre_municipio_via">
+                                <option value="">Seleccione municipio...</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="nombre_estado_via" class="form-label">Estado de la Vía</label>
+                            <select class="form-select" id="nombre_estado_via" name="nombre_estado_via">
+                                <option value="">Seleccione estado...</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="nro_tramo" class="form-label">Número de Tramo</label>
+                            <select class="form-select" id="nro_tramo" name="nro_tramo">
+                                <option value="">Seleccione tramo...</option>
+                            </select>
                         </div>
                     </div>
                 </div>
@@ -70,21 +90,21 @@
                 <div class="card-body">
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <label for="lat" class="form-label">Latitud <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control" id="lat" name="lat" step="0.000001" min="-90" max="90" required
-                                   value="{{ parada.lat if parada else '' }}" placeholder="Ej: 10.500000">
+                            <label for="latitud" class="form-label">Latitud <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="latitud" name="latitud" step="0.000001" min="-90" max="90" required
+                                   value="{{ parada.latitud if parada else '' }}" placeholder="Ej: 10.500000">
                             <div class="invalid-feedback">Latitud entre -90 y 90 (6 decimales)</div>
                         </div>
                         <div class="col-md-4">
-                            <label for="long" class="form-label">Longitud <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control" id="long" name="long" step="0.000001" min="-180" max="180" required
-                                   value="{{ parada.long if parada else '' }}" placeholder="Ej: -66.900000">
+                            <label for="longitud" class="form-label">Longitud <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="longitud" name="longitud" step="0.000001" min="-180" max="180" required
+                                   value="{{ parada.longitud if parada else '' }}" placeholder="Ej: -66.900000">
                             <div class="invalid-feedback">Longitud entre -180 y 180 (6 decimales)</div>
                         </div>
                         <div class="col-md-4">
-                            <label for="elev" class="form-label">Elevación (m) <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control" id="elev" name="elev" step="0.01" required
-                                   value="{{ parada.elev if parada else '' }}" placeholder="Ej: 850.00">
+                            <label for="elevacion" class="form-label">Elevación (m) <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="elevacion" name="elevacion" step="0.01" required
+                                   value="{{ parada.elevacion if parada else '' }}" placeholder="Ej: 850.00">
                             <div class="invalid-feedback">Elevación en metros</div>
                         </div>
                     </div>
@@ -105,9 +125,9 @@
                             <div class="invalid-feedback">Tarifa mayor o igual a 0</div>
                         </div>
                         <div class="col-md-4">
-                            <label for="frecuencia" class="form-label">Frecuencia (min) <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control" id="frecuencia" name="frecuencia" min="1" required
-                                   value="{{ parada.frecuencia if parada else '' }}" placeholder="Ej: 10">
+                            <label for="frecuencia_paso_min" class="form-label">Frecuencia (min) <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="frecuencia_paso_min" name="frecuencia_paso_min" min="1" required
+                                   value="{{ parada.frecuencia_paso_min if parada else '' }}" placeholder="Ej: 10">
                             <div class="invalid-feedback">Frecuencia debe ser mayor a 0</div>
                         </div>
                         <div class="col-md-4">
@@ -138,21 +158,20 @@
                                    value="{{ parada.hora_cierre[:5] if parada and parada.hora_cierre else '23:00' }}">
                         </div>
                         <div class="col-md-3">
-                            <label for="estado_operativo" class="form-label">Estado Operativo <span class="text-danger">*</span></label>
-                            <select class="form-select" id="estado_operativo" name="estado_operativo" required>
-                                <option value="activa" {% if parada and parada.estado_operativo == 'activa' %}selected{% endif %}>Activa</option>
-                                <option value="en_mantenimiento" {% if parada and parada.estado_operativo == 'en_mantenimiento' %}selected{% endif %}>En Mantenimiento</option>
-                                <option value="fuera_de_servicio" {% if parada and parada.estado_operativo == 'fuera_de_servicio' %}selected{% endif %}>Fuera de Servicio</option>
+                            <label for="estado_disponibilidad" class="form-label">Estado Operativo <span class="text-danger">*</span></label>
+                            <select class="form-select" id="estado_disponibilidad" name="estado_disponibilidad" required>
+                                <option value="activa" {% if parada and parada.estado_disponibilidad == 'activa' %}selected{% endif %}>Activa</option>
+                                <option value="en_mantenimiento" {% if parada and parada.estado_disponibilidad == 'en_mantenimiento' %}selected{% endif %}>En Mantenimiento</option>
+                                <option value="fuera_de_servicio" {% if parada and parada.estado_disponibilidad == 'fuera_de_servicio' %}selected{% endif %}>Fuera de Servicio</option>
                             </select>
                         </div>
                         <div class="col-md-3">
-                            <div class="form-check form-switch mt-6">
-                                <input class="form-check-input" type="checkbox" id="accesible" name="accesible"
-                                       {% if parada and parada.accesible %}checked{% endif %}>
-                                <label class="form-check-label fw-bold" for="accesible">
-                                    <i class="fas fa-wheelchair me-1"></i> Accesible
-                                </label>
-                            </div>
+                            <label for="nivel_accesibilidad" class="form-label">Nivel Accesibilidad <span class="text-danger">*</span></label>
+                            <select class="form-select" id="nivel_accesibilidad" name="nivel_accesibilidad" required>
+                                <option value="total" {% if parada and parada.nivel_accesibilidad == 'total' %}selected{% endif %}>Total</option>
+                                <option value="parcial" {% if parada and parada.nivel_accesibilidad == 'parcial' %}selected{% endif %}>Parcial</option>
+                                <option value="ninguna" {% if parada and parada.nivel_accesibilidad == 'ninguna' %}selected{% endif %}>Ninguna</option>
+                            </select>
                         </div>
                     </div>
                 </div>
@@ -169,43 +188,43 @@
                         <div class="col-md-2">
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="tiene_techo" id="tiene_techo"
-                                       {% if parada and parada.equipamiento and parada.equipamiento.tiene_techo %}checked{% endif %}>
+                                       {% if parada and parada.tiene_techo %}checked{% endif %}>
                                 <label class="form-check-label" for="tiene_techo">Techo</label>
                             </div>
                         </div>
                         <div class="col-md-2">
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="tiene_iluminacion" id="tiene_iluminacion"
-                                       {% if parada and parada.equipamiento and parada.equipamiento.tiene_iluminacion %}checked{% endif %}>
+                                       {% if parada and parada.tiene_iluminacion %}checked{% endif %}>
                                 <label class="form-check-label" for="tiene_iluminacion">Iluminación</label>
                             </div>
                         </div>
                         <div class="col-md-2">
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="tiene_taquilla" id="tiene_taquilla"
-                                       {% if parada and parada.equipamiento and parada.equipamiento.tiene_taquilla %}checked{% endif %}>
+                                       {% if parada and parada.tiene_taquilla %}checked{% endif %}>
                                 <label class="form-check-label" for="tiene_taquilla">Taquilla</label>
                             </div>
                         </div>
                         <div class="col-md-2">
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="tiene_vigilancia" id="tiene_vigilancia"
-                                       {% if parada and parada.equipamiento and parada.equipamiento.tiene_vigilancia %}checked{% endif %}>
+                                       {% if parada and parada.tiene_vigilancia %}checked{% endif %}>
                                 <label class="form-check-label" for="tiene_vigilancia">Vigilancia</label>
                             </div>
                         </div>
                         <div class="col-md-2">
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="tiene_estacionamiento" id="tiene_estacionamiento"
-                                       {% if parada and parada.equipamiento and parada.equipamiento.tiene_estacionamiento %}checked{% endif %}>
+                                       {% if parada and parada.tiene_estacionamiento %}checked{% endif %}>
                                 <label class="form-check-label" for="tiene_estacionamiento">Estacionamiento</label>
                             </div>
                         </div>
                         <div class="col-md-2">
                             <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="tiene_bicicletero" id="tiene_bicicletero"
-                                       {% if parada and parada.equipamiento and parada.equipamiento.tiene_bicicletero %}checked{% endif %}>
-                                <label class="form-check-label" for="tiene_bicicletero">Bicicletero</label>
+                                <input class="form-check-input" type="checkbox" name="tiene_resguardo_bicicletas" id="tiene_resguardo_bicicletas"
+                                       {% if parada and parada.tiene_resguardo_bicicletas %}checked{% endif %}>
+                                <label class="form-check-label" for="tiene_resguardo_bicicletas">Resguardo Bicicletas</label>
                             </div>
                         </div>
                     </div>

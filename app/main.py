@@ -452,10 +452,9 @@ def actor_edit(request: Request, tipo: str, identificador: str):
 def reporte_afluencia(request: Request, fecha_inicio: str = None, fecha_fin: str = None):
     """Vista del reporte de afluencia y demanda."""
     from datetime import date
-    from fastapi import Depends
     from psycopg2.extensions import connection
     from app.services.reporte_service import ReporteService
-    from app.db import get_db
+    from app.db import get_db_connection
     
     # Valores por defecto: año actual
     if fecha_inicio is None:
@@ -472,12 +471,12 @@ def reporte_afluencia(request: Request, fecha_inicio: str = None, fecha_fin: str
         fecha_inicio, fecha_fin = fecha_fin, fecha_inicio
     
     # Obtener datos del servicio
-    db: connection = next(get_db())
-    service = ReporteService(db)
-    try:
-        datos = service.get_afluencia(fecha_inicio, fecha_fin)
-    except ValueError:
-        datos = []
+    with get_db_connection() as db:
+        service = ReporteService(db)
+        try:
+            datos = service.get_afluencia(fecha_inicio, fecha_fin)
+        except ValueError:
+            datos = []
     
     return templates.TemplateResponse(request=request, name="reportes/afluencia.html", context={
         "datos": datos,
@@ -493,7 +492,7 @@ def reporte_incidencias(request: Request, fecha_inicio: str = None, fecha_fin: s
     from datetime import date
     from psycopg2.extensions import connection
     from app.services.reporte_service import ReporteService
-    from app.db import get_db
+    from app.db import get_db_connection
     
     if fecha_inicio is None:
         fecha_inicio = date(date.today().year, 1, 1)
@@ -507,12 +506,12 @@ def reporte_incidencias(request: Request, fecha_inicio: str = None, fecha_fin: s
     if fecha_inicio > fecha_fin:
         fecha_inicio, fecha_fin = fecha_fin, fecha_inicio
     
-    db: connection = next(get_db())
-    service = ReporteService(db)
-    try:
-        datos = service.get_incidencias(fecha_inicio, fecha_fin)
-    except ValueError:
-        datos = []
+    with get_db_connection() as db:
+        service = ReporteService(db)
+        try:
+            datos = service.get_incidencias(fecha_inicio, fecha_fin)
+        except ValueError:
+            datos = []
     
     return templates.TemplateResponse(request=request, name="reportes/incidencias.html", context={
         "datos": datos,
@@ -527,14 +526,14 @@ def reporte_calidad(request: Request, prestador_id: str = None):
     """Vista del reporte de calidad turística."""
     from psycopg2.extensions import connection
     from app.services.reporte_service import ReporteService
-    from app.db import get_db
+    from app.db import get_db_connection
     
-    db: connection = next(get_db())
-    service = ReporteService(db)
-    try:
-        datos = service.get_calidad(prestador_id)
-    except ValueError:
-        datos = []
+    with get_db_connection() as db:
+        service = ReporteService(db)
+        try:
+            datos = service.get_calidad(prestador_id)
+        except ValueError:
+            datos = []
     
     return templates.TemplateResponse(request=request, name="reportes/calidad.html", context={
         "datos": datos,

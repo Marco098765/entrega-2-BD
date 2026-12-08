@@ -10,8 +10,23 @@ $(document).ready(function() {
     // INICIALIZACIÓN
     // ============================================================
 
-    // Cargar vías
-    cargarVias();
+    // Cargar estados para select de vía
+    cargarEstadosVia();
+
+    // Eventos cascada para selección de vía
+    $('#nombre_via').on('change', function() {
+        cargarMunicipiosVia($(this).val());
+        $('#nombre_municipio_via').val('').trigger('change');
+        $('#nombre_estado_via').val('');
+        $('#nro_tramo').val('');
+    });
+
+    $('#nombre_municipio_via').on('change', function() {
+        const estado = $('#nombre_estado_via').val();
+        if (estado) {
+            cargarTramosVia($(this).val(), estado);
+        }
+    });
 
     // Si es edición, cargar datos de la parada
     if (isEdit) {
@@ -24,14 +39,15 @@ $(document).ready(function() {
 
     $form.on('submit', function(e) {
         e.preventDefault();
-        
+
         if (!validarFormulario()) {
             return;
         }
 
         const formData = serializarFormulario();
-        const url = isEdit 
-            ? '/api/paradas/' + formData.id
+        const codTerminal = formData.codigo_oficial;
+        const url = isEdit
+            ? '/api/paradas/' + encodeURIComponent(codTerminal)
             : '/api/paradas';
         const method = isEdit ? 'PUT' : 'POST';
 
@@ -69,52 +85,127 @@ $(document).ready(function() {
     // FUNCIONES AUXILIARES
     // ============================================================
 
-    function cargarVias() {
-        $.get('/api/vias')
+    function cargarEstadosVia() {
+        $.get('/api/estados')
             .done(function(data) {
-                const $select = $('#via_id');
-                $select.empty().append('<option value="">Seleccione una vía...</option>');
-                data.forEach(v => $select.append('<option value="' + v.id + '">' + escapeHtml(v.nombre_via + ' (Tramo ' + v.nro_tramo + ')') + '</option>'));
+                const $select = $('#nombre_estado_via');
+                $select.empty().append('<option value="">Seleccione estado...</option>');
+                data.forEach(e => $select.append('<option value="' + escapeHtml(e.nombre_estado) + '">' + escapeHtml(e.nombre_estado) + '</option>'));
             })
             .fail(function() {
-                showToast('Error al cargar vías', 'danger');
+                showToast('Error al cargar estados', 'danger');
+            });
+    }
+
+    function cargarMunicipiosVia(estado) {
+        if (!estado) return;
+        $.get('/api/municipios', { estado: estado })
+            .done(function(data) {
+                const $select = $('#nombre_municipio_via');
+                $select.empty().append('<option value="">Seleccione municipio...</option>');
+                data.forEach(m => $select.append('<option value="' + escapeHtml(m.nombre_municipio) + '">' + escapeHtml(m.nombre_municipio) + '</option>'));
+            })
+            .fail(function() {
+                showToast('Error al cargar municipios', 'danger');
+            });
+    }
+
+    function cargarTramosVia(nombre_via, nombre_municipio, nombre_estado) {
+        if (!nombre_via || !nombre_municipio || !nombre_estado) return;
+        $.get('/api/vias', {
+            estado: nombre_estado,
+            municipio: nombre_municipio
+        })
+            .done(function(data) {
+                const $select = $('#nro_tramo');
+                $select.empty().append('<option value="">Seleccione tramo...</option>');
+                // Filtrar por nombre de vía
+                data.filter(v => v.nombre_via === nombre_via).forEach(v => {
+                    $select.append('<option value="' + v.nro_tramo + '">' + escapeHtml('Tramo ' + v.nro_tramo + ' - ' + v.condicion_terreno + ' (' + v.longitud_m + 'm)') + '</option>');
+                });
+            })
+            .fail(function() {
+                showToast('Error al cargar tramos', 'danger');
             });
     }
 
     function cargarParadaParaEdicion() {
-        const id = $form.find('input[name="id"]').val();
+        // Obtener cod_terminal de la URL o de un campo hidden
+        const urlParams = new URLSearchParams(window.location.search);
+        const codTerminal = urlParams.get('cod_terminal') || $form.data('cod-terminal');
 
-        $.get('/api/paradas/' + id)
-            .done(function(parada) {
-                // Llenar campos
-                $('#codigo_oficial').val(parada.codigo_oficial);
-                $('#nombre').val(parada.nombre);
-                $('#modalidad').val(parada.modalidad);
-                $('#via_id').val(parada.via_id);
-                $('#lat').val(parada.lat);
-                $('#long').val(parada.long);
-                $('#elev').val(parada.elev);
-                $('#tarifa_basica').val(parada.tarifa_basica);
-                $('#frecuencia').val(parada.frecuencia);
-                $('#aforo_maximo').val(parada.aforo_maximo);
-                $('#hora_apertura').val(parada.hora_apertura.slice(0, 5));
-                $('#hora_cierre').val(parada.hora_cierre.slice(0, 5));
-                $('#estado_operativo').val(parada.estado_operativo);
-                $('#accesible').prop('checked', parada.accesible);
+        // En modo edición, el cod_terminal está en el input hidden o en la URL
+        if (!codTerminal) {
+            // Intentar obtener del value del campo codigo_oficial (que es readonly en edición)
+            const codFromField = $('#codigo_oficial').val();
+            if (codFromField) {
+                $.get('/api/paradas/' + encodeURIComponent(codFromField))
+                    .done(function(parada) {
+                        llenarFormularioConParada(parada);
+                    })
+                    .fail(function(xhr) {
+                        showToast('Error al cargar parada: ' + xhr.responseText, 'danger');
+                    });
+            }
+        } else {
+            $.get('/api/paradas/' + encodeURIComponent(codTerminal))
+                .done(function(parada) {
+                    llenarFormularioConParada(parada);
+                })
+                .fail(function(xhr) {
+                    showToast('Error al cargar parada: ' + xhr.responseText, 'danger');
+                });
+        }
+    }
 
-                // Equipamiento
-                if (parada.equipamiento) {
-                    $('#tiene_techo').prop('checked', parada.equipamiento.tiene_techo);
-                    $('#tiene_iluminacion').prop('checked', parada.equipamiento.tiene_iluminacion);
-                    $('#tiene_taquilla').prop('checked', parada.equipamiento.tiene_taquilla);
-                    $('#tiene_vigilancia').prop('checked', parada.equipamiento.tiene_vigilancia);
-                    $('#tiene_estacionamiento').prop('checked', parada.equipamiento.tiene_estacionamiento);
-                    $('#tiene_bicicletero').prop('checked', parada.equipamiento.tiene_bicicletero);
-                }
-            })
-            .fail(function(xhr) {
-                showToast('Error al cargar parada: ' + xhr.responseText, 'danger');
-            });
+    function llenarFormularioConParada(parada) {
+        // Llenar campos básicos
+        $('#codigo_oficial').val(parada.cod_terminal).prop('readonly', true);
+        $('#nombre').val(parada.nombre);
+        $('#modalidad').val(parada.modalidad);
+        $('#latitud').val(parada.latitud);
+        $('#longitud').val(parada.longitud);
+        $('#elevacion').val(parada.elevacion);
+        $('#tarifa_basica').val(parada.tarifa_basica);
+        $('#frecuencia_paso_min').val(parada.frecuencia_paso_min);
+        $('#aforo_maximo').val(parada.aforo_maximo);
+        $('#hora_apertura').val(parada.hora_apertura.slice(0, 5));
+        $('#hora_cierre').val(parada.hora_cierre.slice(0, 5));
+        $('#estado_disponibilidad').val(parada.estado_disponibilidad);
+        $('#nivel_accesibilidad').val(parada.nivel_accesibilidad);
+
+        // Equipamiento
+        if (parada.equipamiento) {
+            $('#tiene_techo').prop('checked', parada.equipamiento.tiene_techo);
+            $('#tiene_iluminacion').prop('checked', parada.equipamiento.tiene_iluminacion);
+            $('#tiene_taquilla').prop('checked', parada.equipamiento.tiene_taquilla);
+            $('#tiene_vigilancia').prop('checked', parada.equipamiento.tiene_vigilancia);
+            $('#tiene_estacionamiento').prop('checked', parada.equipamiento.tiene_estacionamiento);
+            $('#tiene_resguardo_bicicletas').prop('checked', parada.equipamiento.tiene_resguardo_bicicletas);
+        }
+
+        // Vía asociada
+        if (parada.via) {
+            // Cargar estados y seleccionar
+            const $estadoSelect = $('#nombre_estado_via');
+            $estadoSelect.val(parada.via.nombre_estado).trigger('change');
+
+            // Esperar a que se carguen los municipios
+            setTimeout(function() {
+                const $municipioSelect = $('#nombre_municipio_via');
+                $municipioSelect.val(parada.via.nombre_municipio).trigger('change');
+
+                // Cargar tramos
+                setTimeout(function() {
+                    const $viaSelect = $('#nombre_via');
+                    $viaSelect.val(parada.via.nombre_via).trigger('change');
+
+                    setTimeout(function() {
+                        $('#nro_tramo').val(parada.via.nro_tramo);
+                    }, 200);
+                }, 200);
+            }, 200);
+        }
     }
 
     function validarFormulario() {
@@ -130,26 +221,26 @@ $(document).ready(function() {
         });
 
         // Validar latitud
-        const lat = parseFloat($('#lat').val());
+        const lat = parseFloat($('#latitud').val());
         if (isNaN(lat) || lat < -90 || lat > 90) {
             showToast('Latitud inválida (entre -90 y 90)', 'warning');
-            $('#lat').addClass('is-invalid').focus();
+            $('#latitud').addClass('is-invalid').focus();
             valido = false;
         }
 
         // Validar longitud
-        const lon = parseFloat($('#long').val());
+        const lon = parseFloat($('#longitud').val());
         if (isNaN(lon) || lon < -180 || lon > 180) {
             showToast('Longitud inválida (entre -180 y 180)', 'warning');
-            $('#long').addClass('is-invalid').focus();
+            $('#longitud').addClass('is-invalid').focus();
             valido = false;
         }
 
         // Validar elevación
-        const elev = parseFloat($('#elev').val());
+        const elev = parseFloat($('#elevacion').val());
         if (isNaN(elev)) {
             showToast('Elevación inválida', 'warning');
-            $('#elev').addClass('is-invalid').focus();
+            $('#elevacion').addClass('is-invalid').focus();
             valido = false;
         }
 
@@ -162,10 +253,10 @@ $(document).ready(function() {
         }
 
         // Validar frecuencia > 0
-        const frecuencia = parseInt($('#frecuencia').val());
+        const frecuencia = parseInt($('#frecuencia_paso_min').val());
         if (isNaN(frecuencia) || frecuencia < 1) {
             showToast('La frecuencia debe ser mayor a 0', 'warning');
-            $('#frecuencia').addClass('is-invalid').focus();
+            $('#frecuencia_paso_min').addClass('is-invalid').focus();
             valido = false;
         }
 
@@ -202,30 +293,35 @@ $(document).ready(function() {
             codigo_oficial: $('#codigo_oficial').val().trim(),
             nombre: $('#nombre').val().trim(),
             modalidad: $('#modalidad').val(),
-            via_id: parseInt($('#via_id').val()),
-            lat: parseFloat($('#lat').val()),
-            long: parseFloat($('#long').val()),
-            elev: parseFloat($('#elev').val()),
+            latitud: parseFloat($('#latitud').val()),
+            longitud: parseFloat($('#longitud').val()),
+            elevacion: parseFloat($('#elevacion').val()),
             tarifa_basica: parseFloat($('#tarifa_basica').val()),
-            frecuencia: parseInt($('#frecuencia').val()),
+            frecuencia_paso_min: parseInt($('#frecuencia_paso_min').val()),
             aforo_maximo: parseInt($('#aforo_maximo').val()),
             hora_apertura: $('#hora_apertura').val() + ':00',
             hora_cierre: $('#hora_cierre').val() + ':00',
-            estado_operativo: $('#estado_operativo').val(),
-            accesible: $('#accesible').is(':checked'),
-            equipamiento: {
-                tiene_techo: $('#tiene_techo').is(':checked'),
-                tiene_iluminacion: $('#tiene_iluminacion').is(':checked'),
-                tiene_taquilla: $('#tiene_taquilla').is(':checked'),
-                tiene_vigilancia: $('#tiene_vigilancia').is(':checked'),
-                tiene_estacionamiento: $('#tiene_estacionamiento').is(':checked'),
-                tiene_bicicletero: $('#tiene_bicicletero').is(':checked')
-            }
+            estado_disponibilidad: $('#estado_disponibilidad').val(),
+            nivel_accesibilidad: $('#nivel_accesibilidad').val(),
+            tiene_techo: $('#tiene_techo').is(':checked'),
+            tiene_iluminacion: $('#tiene_iluminacion').is(':checked'),
+            tiene_taquilla: $('#tiene_taquilla').is(':checked'),
+            tiene_vigilancia: $('#tiene_vigilancia').is(':checked'),
+            tiene_estacionamiento: $('#tiene_estacionamiento').is(':checked'),
+            tiene_resguardo_bicicletas: $('#tiene_resguardo_bicicletas').is(':checked')
         };
 
-        // Si es edición, agregar ID
-        if (isEdit) {
-            data.id = parseInt($form.find('input[name="id"]').val());
+        // Vía opcional
+        const nombre_via = $('#nombre_via').val();
+        const nombre_municipio_via = $('#nombre_municipio_via').val();
+        const nombre_estado_via = $('#nombre_estado_via').val();
+        const nro_tramo = $('#nro_tramo').val();
+
+        if (nombre_via && nombre_municipio_via && nombre_estado_via && nro_tramo) {
+            data.nombre_via = nombre_via;
+            data.nombre_municipio_via = nombre_municipio_via;
+            data.nombre_estado_via = nombre_estado_via;
+            data.nro_tramo = parseInt(nro_tramo);
         }
 
         return data;
@@ -247,5 +343,27 @@ $(document).ready(function() {
             "'": '&#039;'
         };
         return text.toString().replace(/[&<>"']/g, m => map[m]);
+    }
+
+    // Mostrar alerta toast
+    function showToast(mensaje, tipo) {
+        const alertHtml = `
+            <div class="toast align-items-center text-white bg-${tipo} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+                <div class="d-flex">
+                    <div class="toast-body">${escapeHtml(mensaje)}</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            </div>
+        `;
+        let $container = $('#toast-container');
+        if (!$container.length) {
+            $container = $('<div id="toast-container" class="toast-container position-fixed bottom-0 end-0 p-3"></div>');
+            $('body').append($container);
+        }
+        const $toast = $(alertHtml);
+        $container.append($toast);
+        const toast = new bootstrap.Toast($toast[0], { delay: 3000 });
+        toast.show();
+        $toast.on('hidden.bs.toast', function() { $(this).remove(); });
     }
 });

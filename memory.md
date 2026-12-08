@@ -126,6 +126,10 @@
 ## 6. Siguiente Paso Inmediato
 - **Todos los módulos 001-010 completados al 100%** ✅
 - **Fix crítico TemplateResponse (2026-12-08)**: 33 endpoints corregidos en `app/main.py` para usar la nueva firma de Starlette.
+- **Fix crítico Integración Frontend-Backend (2026-12-08)**: 3 problemas críticos resueltos:
+  1. **Paradas 500**: Reescrito `app/services/parada_service.py` y `app/routers/paradas.py` para usar el esquema real de BD (PK `cod_terminal` en `parada_transporte`, equipamiento en la misma tabla, relación vía vía `parada_via` + `tramo_via`). Actualizados schemas en `app/schemas/parada.py`, templates `paradas/form.html` y `paradas-list.js`/`paradas-form.js`.
+  2. **Reportes 404/500**: Corregidas rutas frontend en `app/main.py` para usar `get_db_connection()` context manager en lugar de `next(get_db())`. Endpoints API correctos: `/api/reportes/afluencia/data`, `/api/reportes/afluencia/pdf`, etc.
+  3. **Evaluaciones navbar faltante**: Templates `evaluaciones/list.html` y `evaluaciones/form.html` ahora extienden `base.html` con bloques `{% block content %}`. Creados `evaluaciones-list.js` y `evaluaciones-form.js` compatibles con DataTables.
 - El proyecto está listo para integración completa y despliegue.
 - **Pendiente**: Verificar con `curl http://localhost:8000/rutas` y `curl http://localhost:8000/hitos` que devuelven 200 OK cuando esté disponible entorno Python/Docker.
 
