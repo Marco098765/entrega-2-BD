@@ -41,7 +41,7 @@ docker compose exec api python -m pytest tests/test_rutas.py -v
 docker compose exec api python -m pytest --cov=app -v
 ```
 
-## 📁 Estructura del Proyecto
+##  Estructura del Proyecto
 
 ```
 .
@@ -70,7 +70,7 @@ docker compose exec api python -m pytest --cov=app -v
 └── README.md
 ```
 
-## 🗄️ Base de Datos
+##  Base de Datos
 
 ### Roles de Seguridad
 - **rutas_owner**: DDL + DML completo (dueño del esquema)
@@ -100,16 +100,13 @@ El seed incluye datos realistas:
 ### Coordenadas
 - Latitud, Longitud, Elevación: tipo `NUMERIC` (sin PostGIS)
 
-## 🔧 Desarrollo
+##  Desarrollo
 
 ### Variables de Entorno (.env)
 ```env
 # Application
 APP_ENV=development
 
-# FreeLLMAPI
-FREELLMAPI_API_KEY=freellmapi-xxxxxxxxxxxx
-ENCRYPTION_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 # Database
 POSTGRES_USER=rutas_user
@@ -126,13 +123,10 @@ JWT_SECRET_KEY=tu-clave-secreta-super-segura
 1. Modifica los archivos SQL en `database/` (orden: ddl → constraints → functions → triggers → procedures → views → security_roles → seed_data)
 2. Reinicia contenedores: `docker compose down -v && docker compose up --build`
 
-## 📦 Despliegue Producción
+##  Despliegue Producción
 
 1. Cambia `SECRET_KEY` y contraseñas en `.env`
-2. Usa `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d`
+2. Usa `docker compose -f docker-compose.yml`
 3. Configura proxy reverso (nginx/Traefik) con TLS
 4. Habilita backups automáticos de PostgreSQL
 
-## 📄 Licencia
-
-Proyecto interno - Todos los derechos reservados.
