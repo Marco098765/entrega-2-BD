@@ -82,6 +82,7 @@
 - [x] T-04 Backend: Endpoints API (`app/routers/evaluaciones.py`) registrados en `app/main.py`.
 - [x] T-05 Frontend: Templates `list.html` (DataTables) y `form.html` (formulario con estrellas 1-5) creados en `frontend/templates/evaluaciones/`.
 - [x] T-06 Datos de Prueba: `database/20_inserts_evaluaciones.sql` creado y verificado flow end-to-end. **Fix: Parámetros `calificacion_minima` y `verificado` solo se envían si tienen valor, y se eliminó la barra diagonal final en la URL del fetch**.
+- [x] **T-XX Fix**: Corregido patrón de conexión a BD en `app/services/evaluacion_service.py` - cambiado `conn = get_db_connection()` por `with get_db_connection() as conn:` para usar correctamente el context manager (5 ocurrencias).
 
 ### Módulo 006 — Experiencias Promocionales (COMPLETADO)
 - [x] T-01 DDL: Tabla `experiencia_promocional` integrada en `database/ddl.sql` (líneas 435-460) con constraints CHECK y XOR comercio/guia. Columnas rif_comercio, nro_rtn_guia, codigo_licencia_guia como NULL para permitir XOR.
