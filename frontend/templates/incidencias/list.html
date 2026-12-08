@@ -86,8 +86,8 @@ $(document).ready(function() {
             { 
                 data: null,
                 render: function(row) {
-                    if (row.hito_id) {
-                        return `<span class="text-primary">Hito ID: ${row.hito_id}</span>`;
+                    if (row.nombre_hito) {
+                        return `<span class="text-primary">Hito: ${row.nombre_hito} (${row.nombre_parroquia_hito}, ${row.nombre_municipio_hito})</span>`;
                     }
                     return `<span class="text-secondary">Tramo ID: ${row.tramo_via_id}</span>`;
                 }

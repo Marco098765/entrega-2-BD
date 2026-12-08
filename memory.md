@@ -305,3 +305,17 @@ Estos serán abordados en tareas futuras.
 - [x] T-04 Backend: Endpoints API (reescritos para compatibilidad)
 - [x] T-05 Frontend: Listado/DataTables (compatibilidad mantenida)
 - [x] T-06 Datos de Prueba y Verificación Final
+
+## 12. Fix Crítico Incidencias: Clave Compuesta Hito (2026-12-08)
+- **Problema**: Endpoint para crear incidencias daba error 500. En `app/main.py` línea 309, se ejecutaba `SELECT id, nombre_hito... FROM hito`, pero la tabla `hito` usa una clave compuesta `(nombre_hito, nombre_parroquia, nombre_municipio, nombre_estado)`, no tiene columna `id`.
+- **Solución aplicada**:
+  1. **app/main.py**: Corregido SELECT en endpoint `/incidencias/nueva` para traer las 4 columnas de la clave compuesta: `SELECT nombre_hito, nombre_parroquia, nombre_municipio, nombre_estado FROM hito WHERE activo = TRUE`.
+  2. **frontend/templates/incidencias/form.html**: 
+     - Select de hito ahora envía los 4 campos en el `value` (formato: `nombre_hito|nombre_parroquia|nombre_municipio|nombre_estado`)
+     - JavaScript parsea el value compuesto y envía los 4 campos (`nombre_hito`, `nombre_parroquia_hito`, `nombre_municipio_hito`, `nombre_estado_hito`) al backend
+  3. **app/schemas/incidencia.py**: Reemplazado campo `hito_id` (int) por 4 campos compuestos: `nombre_hito`, `nombre_parroquia_hito`, `nombre_municipio_hito`, `nombre_estado_hito` en `IncidenciaBase`, `IncidenciaUpdate`, `IncidenciaResponse`. Actualizada validación de exclusividad hito/tramo.
+  4. **app/services/incidencia_service.py**: 
+     - `_row_to_incidencia_response` actualizado para mapear los 4 campos compuestos
+     - `create()` inserta en columnas `nombre_hito`, `nombre_parroquia_hito`, `nombre_municipio_hito`, `nombre_estado_hito` (FK real de BD)
+     - `update()` actualizado para manejar los 4 campos compuestos del hito
+- **Estado**: ✅ Implementado. Pendiente: ejecutar regresión completa cuando esté disponible entorno Docker.

@@ -31,7 +31,10 @@ class IncidenciaService:
             estado_reporte=row["estado_reporte"],
             severidad=row["severidad"],
             fecha_cierre=row.get("fecha_cierre"),
-            hito_id=row.get("hito_id"),
+            nombre_hito=row.get("nombre_hito"),
+            nombre_parroquia_hito=row.get("nombre_parroquia_hito"),
+            nombre_municipio_hito=row.get("nombre_municipio_hito"),
+            nombre_estado_hito=row.get("nombre_estado_hito"),
             tramo_via_id=row.get("tramo_via_id"),
             usuario_reporta_id=row["usuario_reporta_id"],
             institucion_cierra_rif=row.get("institucion_cierra_rif"),
@@ -46,13 +49,14 @@ class IncidenciaService:
     def create(self, incidencia: IncidenciaCreate) -> IncidenciaResponse:
         """Crea una nueva incidencia."""
         with self.db.cursor(cursor_factory=RealDictCursor) as cur:
-            # Insertar incidencia
+            # Insertar incidencia con campos compuestos del hito
             cur.execute("""
                 INSERT INTO incidencia (
                     fecha_deteccion, fecha_estimada_resolucion, narrativa,
-                    estado_reporte, severidad, hito_id, tramo_via_id,
+                    estado_reporte, severidad, nombre_hito, nombre_parroquia_hito,
+                    nombre_municipio_hito, nombre_estado_hito, tramo_via_id,
                     usuario_reporta_id, institucion_cierra_rif, activo
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 RETURNING *
             """, (
                 incidencia.fecha_deteccion,
@@ -60,7 +64,10 @@ class IncidenciaService:
                 incidencia.narrativa,
                 incidencia.estado_reporte or 'preliminar',
                 incidencia.severidad,
-                incidencia.hito_id,
+                incidencia.nombre_hito,
+                incidencia.nombre_parroquia_hito,
+                incidencia.nombre_municipio_hito,
+                incidencia.nombre_estado_hito,
                 incidencia.tramo_via_id,
                 incidencia.usuario_reporta_id,
                 incidencia.institucion_cierra_rif,
@@ -156,9 +163,18 @@ class IncidenciaService:
             if incidencia.estado_reporte is not None:
                 update_fields.append("estado_reporte = %s")
                 update_values.append(incidencia.estado_reporte)
-            if incidencia.hito_id is not None:
-                update_fields.append("hito_id = %s")
-                update_values.append(incidencia.hito_id)
+            if incidencia.nombre_hito is not None:
+                update_fields.append("nombre_hito = %s")
+                update_values.append(incidencia.nombre_hito)
+            if incidencia.nombre_parroquia_hito is not None:
+                update_fields.append("nombre_parroquia_hito = %s")
+                update_values.append(incidencia.nombre_parroquia_hito)
+            if incidencia.nombre_municipio_hito is not None:
+                update_fields.append("nombre_municipio_hito = %s")
+                update_values.append(incidencia.nombre_municipio_hito)
+            if incidencia.nombre_estado_hito is not None:
+                update_fields.append("nombre_estado_hito = %s")
+                update_values.append(incidencia.nombre_estado_hito)
             if incidencia.tramo_via_id is not None:
                 update_fields.append("tramo_via_id = %s")
                 update_values.append(incidencia.tramo_via_id)

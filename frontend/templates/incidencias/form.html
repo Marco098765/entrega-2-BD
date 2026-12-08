@@ -69,7 +69,7 @@
                         <select class="form-select" name="hito_id">
                             <option value="">-- Seleccione un hito --</option>
                             {% for hito in hitos %}
-                            <option value="{{ hito.id }}" {% if incidencia and incidencia.hito_id == hito.id %}selected{% endif %}>
+                            <option value="{{ hito.nombre_hito }}|{{ hito.nombre_parroquia }}|{{ hito.nombre_municipio }}|{{ hito.nombre_estado }}" {% if incidencia and incidencia.nombre_hito == hito.nombre_hito and incidencia.nombre_parroquia_hito == hito.nombre_parroquia and incidencia.nombre_municipio_hito == hito.nombre_municipio and incidencia.nombre_estado_hito == hito.nombre_estado %}selected{% endif %}>
                                 {{ hito.nombre_hito }} ({{ hito.nombre_parroquia }}, {{ hito.nombre_municipio }})
                             </option>
                             {% endfor %}
@@ -110,8 +110,21 @@ document.getElementById('formIncidencia').addEventListener('submit', async funct
     const formData = new FormData(this);
     const data = Object.fromEntries(formData.entries());
     
+    // Parsear el hito_id compuesto (formato: nombre_hito|nombre_parroquia|nombre_municipio|nombre_estado)
+    // antes de validar y limpiar campos
+    if (data.hito_id) {
+        const hitoParts = data.hito_id.split('|');
+        if (hitoParts.length === 4) {
+            data.nombre_hito = hitoParts[0];
+            data.nombre_parroquia_hito = hitoParts[1];
+            data.nombre_municipio_hito = hitoParts[2];
+            data.nombre_estado_hito = hitoParts[3];
+        }
+        delete data.hito_id;
+    }
+    
     // Validar exclusividad hito/tramo
-    const hitoId = data.hito_id ? parseInt(data.hito_id) : null;
+    const hitoId = data.nombre_hito ? 1 : null;
     const tramoId = data.tramo_via_id ? parseInt(data.tramo_via_id) : null;
     
     if (!hitoId && !tramoId) {
@@ -125,7 +138,7 @@ document.getElementById('formIncidencia').addEventListener('submit', async funct
     }
     
     // Limpiar campos vacíos
-    if (!hitoId) delete data.hito_id;
+    if (!hitoId) delete data.nombre_hito;
     if (!tramoId) delete data.tramo_via_id;
     if (!data.institucion_cierra_rif) delete data.institucion_cierra_rif;
     
@@ -133,7 +146,6 @@ document.getElementById('formIncidencia').addEventListener('submit', async funct
     data.fecha_deteccion = new Date(data.fecha_deteccion).toISOString();
     data.fecha_estimada_resolucion = data.fecha_estimada_resolucion + 'T00:00:00';
     data.usuario_reporta_id = parseInt(data.usuario_reporta_id);
-    if (hitoId) data.hito_id = hitoId;
     if (tramoId) data.tramo_via_id = tramoId;
     
     try {

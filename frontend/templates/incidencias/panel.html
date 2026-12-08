@@ -176,7 +176,7 @@ const colPreliminares = [
     { data: 'numero_reporte' },
     { data: 'fecha_deteccion', render: d => new Date(d).toLocaleString() },
     { data: 'severidad', render: d => `<span class="badge bg-${d==='critico'?'danger':d==='medio'?'warning text-dark':'success'}">${d}</span>` },
-    { data: null, render: row => row.hito_id ? `Hito ${row.hito_id}` : `Tramo ${row.tramo_via_id}` },
+    { data: null, render: row => row.nombre_hito ? `Hito: ${row.nombre_hito}` : `Tramo ${row.tramo_via_id}` },
     { data: 'usuario_reporta_id' },
     { 
         data: 'numero_reporte',
@@ -196,7 +196,7 @@ const colActivas = [
     { data: 'fecha_deteccion', render: d => new Date(d).toLocaleString() },
     { data: 'severidad', render: d => `<span class="badge bg-${d==='critico'?'danger':d==='medio'?'warning text-dark':'success'}">${d}</span>` },
     { data: 'fecha_estimada_resolucion', render: d => d ? new Date(d).toLocaleDateString() : '-' },
-    { data: null, render: row => row.hito_id ? `Hito ${row.hito_id}` : `Tramo ${row.tramo_via_id}` },
+    { data: null, render: row => row.nombre_hito ? `Hito: ${row.nombre_hito}` : `Tramo ${row.tramo_via_id}` },
     { 
         data: 'numero_reporte',
         render: function(data, type, row) {
@@ -215,7 +215,7 @@ const colResueltas = [
     { data: 'fecha_deteccion', render: d => new Date(d).toLocaleString() },
     { data: 'fecha_cierre', render: d => d ? new Date(d).toLocaleString() : '-' },
     { data: 'severidad', render: d => `<span class="badge bg-${d==='critico'?'danger':d==='medio'?'warning text-dark':'success'}">${d}</span>` },
-    { data: null, render: row => row.hito_id ? `Hito ${row.hito_id}` : `Tramo ${row.tramo_via_id}` },
+    { data: null, render: row => row.nombre_hito ? `Hito: ${row.nombre_hito}` : `Tramo ${row.tramo_via_id}` },
     { data: 'institucion_cierra_rif' }
 ];
 
@@ -223,7 +223,7 @@ const colRechazadas = [
     { data: 'numero_reporte' },
     { data: 'fecha_deteccion', render: d => new Date(d).toLocaleString() },
     { data: 'severidad', render: d => `<span class="badge bg-${d==='critico'?'danger':d==='medio'?'warning text-dark':'success'}">${d}</span>` },
-    { data: null, render: row => row.hito_id ? `Hito ${row.hito_id}` : `Tramo ${row.tramo_via_id}` },
+    { data: null, render: row => row.nombre_hito ? `Hito: ${row.nombre_hito}` : `Tramo ${row.tramo_via_id}` },
     { data: 'usuario_reporta_id' }
 ];
 
@@ -241,7 +241,7 @@ const colVencidas = [
             return `<span class="badge bg-danger">${diff} días</span>`;
         }
     },
-    { data: null, render: row => row.hito_id ? `Hito ${row.hito_id}` : `Tramo ${row.tramo_via_id}` },
+    { data: null, render: row => row.nombre_hito ? `Hito: ${row.nombre_hito}` : `Tramo ${row.tramo_via_id}` },
     { 
         data: 'numero_reporte',
         render: function(data, type, row) {
