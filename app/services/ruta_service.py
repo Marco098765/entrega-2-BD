@@ -118,7 +118,7 @@ class RutaService:
         activo: bool = True,
         page: int = 1,
         page_size: int = 20,
-        order_by: str = "nombre",
+        order_by: str = "nombre_ruta",
         order_dir: str = "asc"
     ) -> Tuple[List[RutaResponse], int]:
         """Lista rutas con paginación, búsqueda y ordenamiento."""
