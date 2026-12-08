@@ -26,9 +26,14 @@ $(document).ready(function() {
                 }
                 
                 // Filtros personalizados
-                d.estado = $('#filter-estado').val();
-                d.tipo = $('#filter-tipo').val();
-                d.search = $('#filter-buscar').val() || d.search;
+                const estado = $('#filter-estado').val();
+                if (estado) d.estado = estado;
+                
+                const tipo = $('#filter-tipo').val();
+                if (tipo) d.tipo = tipo;
+                
+                const buscar = $('#filter-buscar').val();
+                if (buscar) d.search = buscar;
             },
             dataSrc: function(json) {
                 // Actualizar contador

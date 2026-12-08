@@ -27,9 +27,14 @@ $(document).ready(function() {
                 }
                 
                 // Filtros personalizados
-                d.estado = $('#filter-estado').val();
-                d.municipio = $('#filter-municipio').val();
-                d.tipo = $('#filter-tipo').val();
+                const estado = $('#filter-estado').val();
+                if (estado) d.estado = estado;
+                
+                const municipio = $('#filter-municipio').val();
+                if (municipio) d.municipio = municipio;
+                
+                const tipo = $('#filter-tipo').val();
+                if (tipo) d.tipo = tipo;
             },
             dataSrc: function(json) {
                 // Actualizar contador

@@ -26,10 +26,17 @@ $(document).ready(function() {
 
                 // Filtros personalizados
                 const calificacion = $('#filter-calificacion').val();
-                d.calificacion_minima = calificacion !== '' ? parseInt(calificacion) : null;
+                if (calificacion !== '') {
+                    d.calificacion_minima = parseInt(calificacion);
+                }
                 const verificadoVal = $('#filter-verificado').val();
-                d.verificado = verificadoVal !== '' ? verificadoVal === 'true' : null;
-                d.buscar = $('#filter-buscar').val() || null;
+                if (verificadoVal !== '') {
+                    d.verificado = verificadoVal === 'true';
+                }
+                const buscar = $('#filter-buscar').val();
+                if (buscar) {
+                    d.buscar = buscar;
+                }
             },
             dataSrc: function(json) {
                 // La API devuelve {total: X, evaluaciones: [...]}

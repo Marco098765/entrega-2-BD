@@ -25,9 +25,16 @@ $(document).ready(function() {
                 }
                 
                 // Filtros personalizados
-                d.tipo = $('#filter-tipo').val();
-                d.nivel_dificultad = $('#filter-nivel').val();
-                d.activo = $('#filter-activo').val() === '' ? null : $('#filter-activo').val() === 'true';
+                const tipo = $('#filter-tipo').val();
+                if (tipo) d.tipo = tipo;
+                
+                const nivel = $('#filter-nivel').val();
+                if (nivel) d.nivel_dificultad = nivel;
+                
+                const activoVal = $('#filter-activo').val();
+                if (activoVal !== '') {
+                    d.activo = activoVal === 'true';
+                }
             },
             dataSrc: function(json) {
                 // Actualizar contador

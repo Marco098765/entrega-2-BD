@@ -26,9 +26,14 @@ $(document).ready(function() {
                 }
                 
                 // Filtros personalizados
-                d.modalidad = $('#filter-modalidad').val();
-                d.estado_disponibilidad = $('#filter-estado-operativo').val();
-                d.nivel_accesibilidad = $('#filter-es_accesible').val() === '' ? null : $('#filter-es_accesible').val();
+                const modalidad = $('#filter-modalidad').val();
+                if (modalidad) d.modalidad = modalidad;
+                
+                const estadoDisponibilidad = $('#filter-estado-operativo').val();
+                if (estadoDisponibilidad) d.estado_disponibilidad = estadoDisponibilidad;
+                
+                const nivelAccesibilidad = $('#filter-accesible').val();
+                if (nivelAccesibilidad) d.nivel_accesibilidad = nivelAccesibilidad;
             },
             dataSrc: function(json) {
                 // Actualizar contador

@@ -131,12 +131,22 @@ $(document).ready(function() {
                 }
                 
                 // Filtros personalizados
-                d.estado = $('#filter-estado').val();
-                d.municipio = $('#filter-municipio').val();
-                d.parroquia = $('#filter-parroquia').val();
-                d.estado_operativo = $('#filter-estado-operativo').val();
+                const estado = $('#filter-estado').val();
+                if (estado) d.estado = estado;
+                
+                const municipio = $('#filter-municipio').val();
+                if (municipio) d.municipio = municipio;
+                
+                const parroquia = $('#filter-parroquia').val();
+                if (parroquia) d.parroquia = parroquia;
+                
+                const estadoOperativo = $('#filter-estado-operativo').val();
+                if (estadoOperativo) d.estado_operativo = estadoOperativo;
+                
                 const libreAcceso = $('#filter-libre-acceso').val();
-                d.libre_acceso = libreAcceso && libreAcceso !== '' ? libreAcceso === 'true' : null;
+                if (libreAcceso && libreAcceso !== '') {
+                    d.libre_acceso = libreAcceso === 'true';
+                }
             },
             dataSrc: function(json) {
                 // Actualizar contador
