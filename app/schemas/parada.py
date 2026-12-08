@@ -5,7 +5,7 @@ from datetime import time
 from decimal import Decimal
 from typing import Optional, List
 from enum import Enum
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, computed_field
 
 
 # ============================================================================
@@ -164,8 +164,15 @@ class ParadaResponse(BaseModel):
     equipamiento: Optional[EquipamientoResponse] = None
     via: Optional[ViaResponse] = None
 
+    @computed_field
+    @property
+    def codigo_oficial(self) -> str:
+        """Alias para compatibilidad con DataTables (campo esperado por el frontend)."""
+        return self.cod_terminal
+
     class Config:
         from_attributes = True
+        populate_by_name = True
 
 
 # Esquema para lista paginada (DataTables)

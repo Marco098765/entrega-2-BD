@@ -23,12 +23,12 @@
                 <div class="col-md-3">
                     <label for="fecha_inicio" class="form-label">Fecha Inicio</label>
                     <input type="date" class="form-control" id="fecha_inicio" name="fecha_inicio" 
-                           value="{{ fecha_inicio|date('Y-m-d') if fecha_inicio else '' }}">
+                           value="{{ fecha_inicio if fecha_inicio else '' }}">
                 </div>
                 <div class="col-md-3">
                     <label for="fecha_fin" class="form-label">Fecha Fin</label>
                     <input type="date" class="form-control" id="fecha_fin" name="fecha_fin" 
-                           value="{{ fecha_fin|date('Y-m-d') if fecha_fin else '' }}">
+                           value="{{ fecha_fin if fecha_fin else '' }}">
                 </div>
                 <div class="col-md-3 d-flex align-items-end">
                     <button type="submit" class="btn btn-primary w-100">
@@ -36,7 +36,7 @@
                     </button>
                 </div>
                 <div class="col-md-3 d-flex align-items-end">
-                    <a href="/api/reportes/afluencia/pdf?fecha_inicio={{ fecha_inicio|date('Y-m-d') }}&fecha_fin={{ fecha_fin|date('Y-m-d') }}" 
+                    <a href="/api/reportes/afluencia/pdf?fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}" 
                        class="btn btn-danger w-100" target="_blank">
                         <i class="bi bi-file-earmark-pdf-fill me-1"></i>Descargar PDF
                     </a>

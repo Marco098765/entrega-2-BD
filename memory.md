@@ -199,3 +199,25 @@
 - [x] BD: `database/views.sql` — 5 vistas + 4 funciones + 3 procedimientos para reportes
 - [x] BD: `database/03_security.sql` — Grants para `rutas_consulta` en vistas y funciones de reportes
 - [x] Tests: `tests/test_reportes_service.py`, `tests/test_reportes_api.py` creados
+
+## 10. Fixes Críticos de Frontend-Backend (2026-12-08) - Segunda Onda
+
+### 10.1 Fix Jinja2 en Reportes (Filtro 'date' inexistente)
+- **Problema**: Templates `afluencia.html`, `incidencias.html`, `calidad.html` usaban filtro `|date('Y-m-d')` que no existe en Jinja2 nativo, causando `TemplateSyntaxError: No filter named 'date'`.
+- **Solución**: Eliminado el filtro `|date(...)` en los tres templates, dejando variables simples: `{{ fecha_inicio }}`, `{{ fecha_fin }}`, `{{ resena.fecha_emision }}`.
+- **Archivos modificados**:
+  - `frontend/templates/reportes/afluencia.html` (3 ocurrencias: 2 inputs + 1 link PDF)
+  - `frontend/templates/reportes/incidencias.html` (3 ocurrencias: 2 inputs + 1 link PDF)
+  - `frontend/templates/reportes/calidad.html` (1 ocurrencia en tabla de reseñas)
+
+### 10.2 Fix DataTables en Paradas (Parámetro 'codigo_oficial' desconocido)
+- **Problema**: JavaScript `paradas-list.js` esperaba columna `codigo_oficial` en JSON, pero `ParadaResponse` solo devolvía `cod_terminal`.
+- **Solución**: Agregado `computed_field` `codigo_oficial` en `app/schemas/parada.py` que retorna `cod_terminal`, manteniendo compatibilidad con DataTables.
+- **Archivos modificados**:
+  - `app/schemas/parada.py`: Import `computed_field` + property `codigo_oficial` en `ParadaResponse`
+
+### 10.3 Fix Columna `activo` faltante en 11 Tablas (Borrado Lógico)
+- **Problema**: 11 tablas carecían de columna `activo BOOLEAN NOT NULL DEFAULT TRUE` para borrado lógico universal.
+- **Solución**: Actualizado `database/alter_activo_columns.sql` con ALTER TABLE para las 11 tablas: `ruta`, `via`, `parada_transporte`, `evaluacion`, `incidencia`, `experiencia_promocional`, `credencial_digital`, `visitante`, `guia`, `comercio`, `institucion`.
+- **Nota**: Script Python temporal creado y eliminado. El SQL debe ejecutarse en el contenedor Docker: `docker compose exec db psql -U rutas_user -d rutas_venezuela -f /app/database/alter_activo_columns.sql`
+- **Estado**: SQL listo, pendiente ejecución en entorno Docker.

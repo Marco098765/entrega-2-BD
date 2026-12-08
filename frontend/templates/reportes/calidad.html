@@ -77,7 +77,7 @@
                                         <span class="text-warning">{% for i in range(stars) %}★{% endfor %}{% for i in range(5-stars) %}☆{% endfor %}</span>
                                     </td>
                                     <td class="text-center">{{ resena.indice_seguridad }}/5</td>
-                                    <td>{{ resena.fecha_emision|date('d/m/Y') if resena.fecha_emision else 'N/A' }}</td>
+                                    <td>{{ resena.fecha_emision if resena.fecha_emision else 'N/A' }}</td>
                                     <td>{{ resena.opinion or '<span class="text-muted fst-italic">Sin opinión</span>'|safe }}</td>
                                 </tr>
                                 {% endfor %}

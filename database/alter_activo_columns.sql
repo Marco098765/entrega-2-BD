@@ -27,6 +27,26 @@ ALTER TABLE incidencia
 ALTER TABLE experiencia_promocional 
     ADD COLUMN IF NOT EXISTS activo BOOLEAN NOT NULL DEFAULT TRUE;
 
+-- 7. Add 'activo' to credencial_digital table
+ALTER TABLE credencial_digital 
+    ADD COLUMN IF NOT EXISTS activo BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- 8. Add 'activo' to visitante table
+ALTER TABLE visitante 
+    ADD COLUMN IF NOT EXISTS activo BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- 9. Add 'activo' to guia table
+ALTER TABLE guia 
+    ADD COLUMN IF NOT EXISTS activo BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- 10. Add 'activo' to comercio table
+ALTER TABLE comercio 
+    ADD COLUMN IF NOT EXISTS activo BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- 11. Add 'activo' to institucion table
+ALTER TABLE institucion 
+    ADD COLUMN IF NOT EXISTS activo BOOLEAN NOT NULL DEFAULT TRUE;
+
 -- =====================================================================
 -- VERIFICATION: Check that all tables have 'activo' column
 -- =====================================================================
