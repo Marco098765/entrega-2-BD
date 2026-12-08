@@ -10,7 +10,7 @@ $(document).ready(function() {
 
 // Cargar wallet completa
 function cargarWallet() {
-    apiRequest('/wallet')
+    apiRequest('/api/wallet')
         .done(function(data) {
             renderCredenciales(data.credenciales || []);
             renderExperiencias(data.experiencias_promocionales || []);
@@ -201,7 +201,7 @@ function renderExperiencias(experiencias) {
 
 // Ver detalle de credencial en modal
 function verDetalleCredencial(codigo) {
-    apiRequest('/credenciales/' + codigo)
+    apiRequest('/api/credenciales/' + codigo)
         .done(function(cred) {
             const fechaProg = cred.fecha_hora_programada ? new Date(cred.fecha_hora_programada).toLocaleString('es-VE') : 'N/A';
             const fechaCanje = cred.fecha_hora_canje ? new Date(cred.fecha_hora_canje).toLocaleString('es-VE') : 'No canjeada';
@@ -297,7 +297,7 @@ function verQRCanje(codigo) {
 
 // Ver detalle de experiencia en modal
 function verDetalleExperiencia(titulo, fechaActivacion) {
-    apiRequest('/experiencias/' + encodeURIComponent(titulo) + '/' + encodeURIComponent(fechaActivacion))
+    apiRequest('/api/experiencias/' + encodeURIComponent(titulo) + '/' + encodeURIComponent(fechaActivacion))
         .done(function(exp) {
             const fechaAct = exp.fecha_activacion ? new Date(exp.fecha_activacion).toLocaleDateString('es-VE') : 'N/A';
             const fechaVenc = exp.fecha_vencimiento ? new Date(exp.fecha_vencimiento).toLocaleDateString('es-VE') : 'N/A';

@@ -10,7 +10,7 @@ from app.schemas.gamificacion import RecomendacionRutaResponse
 from app.services.recomendacion_service import RecomendacionService
 from app.db import get_db
 
-router = APIRouter(prefix="/recomendaciones", tags=["recomendaciones"])
+router = APIRouter(prefix="/api/recomendaciones", tags=["recomendaciones"])
 
 
 def get_recomendacion_service(db: connection = Depends(get_db)) -> RecomendacionService:

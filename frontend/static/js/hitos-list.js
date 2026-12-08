@@ -1,8 +1,113 @@
 // frontend/static/js/hitos-list.js
-// Lógica para la tabla de hitos con DataTables
+// Lógica para la tabla de hitos con DataTables y mapa Leaflet
 
 $(document).ready(function() {
-    // Inicializar DataTables
+    // ============================================================
+    // INICIALIZAR MAPA LEAFLET
+    // ============================================================
+    let mapaHitos;
+    let marcadoresLayer = L.layerGroup();
+    
+    function inicializarMapa() {
+        // Centrar en Venezuela (aprox. Caracas)
+        mapaHitos = L.map('mapa-hitos').setView([10.4806, -66.9036], 6);
+        
+        // Capa base OpenStreetMap
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 18
+        }).addTo(mapaHitos);
+        
+        // Añadir capa de marcadores
+        marcadoresLayer.addTo(mapaHitos);
+        
+        // Ajustar tamaño del mapa después de un breve delay
+        setTimeout(() => {
+            mapaHitos.invalidateSize();
+        }, 100);
+    }
+    
+    // Iconos personalizados para marcadores
+    const iconoHito = L.icon({
+        iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+        iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+        shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    });
+    
+    const iconoHitoLibre = L.icon({
+        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+        iconRetinaUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+        shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    });
+    
+    // Función para actualizar marcadores en el mapa
+    function actualizarMarcadores(hitos) {
+        if (!mapaHitos) return;
+        
+        marcadoresLayer.clearLayers();
+        let bounds = [];
+        
+        hitos.forEach(hito => {
+            const lat = parseFloat(hito.latitud);
+            const lng = parseFloat(hito.longitud);
+            
+            if (isNaN(lat) || isNaN(lng)) return;
+            
+            const icono = hito.libre_acceso ? iconoHitoLibre : iconoHito;
+            const marcador = L.marker([lat, lng], { icon: icono });
+            
+            // Popup con información del hito
+            let popupContent = `
+                <div class="hito-popup">
+                    <h6>${escapeHtml(hito.nombre_hito)}</h6>
+                    <p class="mb-1 small text-muted">
+                        ${escapeHtml(hito.nombre_parroquia)}, ${escapeHtml(hito.nombre_municipio)}, ${escapeHtml(hito.nombre_estado)}
+                    </p>
+                    <span class="badge ${hito.estado_operativo === 'disponible' ? 'bg-success' : 
+                                      hito.estado_operativo === 'en_restauracion' ? 'bg-warning text-dark' : 
+                                      hito.estado_operativo === 'clausurado_temporalmente' ? 'bg-danger' : 'bg-secondary'}">
+                        ${hito.estado_operativo.replace('_', ' ')}
+                    </span>
+                    <span class="badge ${hito.libre_acceso ? 'bg-info text-dark ms-1' : 'bg-primary ms-1'}">
+                        ${hito.libre_acceso ? 'Libre Acceso' : 'Con Horarios'}
+                    </span>
+                    <br><br>
+                    <small>Coordenadas: ${lat.toFixed(6)}, ${lng.toFixed(6)}</small>
+                    <br>
+                    <small>Elevación: ${hito.elevacion} m</small>
+                    ${hito.categorias && hito.categorias.length > 0 ? 
+                        '<br><small>Categorías: ' + hito.categorias.map(c => escapeHtml(c)).join(', ') + '</small>' : ''}
+                </div>
+            `;
+            
+            marcador.bindPopup(popupContent);
+            marcadoresLayer.addLayer(marcador);
+            bounds.push([lat, lng]);
+        });
+        
+        // Ajustar vista del mapa para mostrar todos los marcadores
+        if (bounds.length > 0) {
+            mapaHitos.fitBounds(bounds, { padding: [50, 50], maxZoom: 10 });
+        }
+        
+        // Actualizar contador en el mapa
+        $('#map-count').text(bounds.length + ' hitos en mapa');
+    }
+    
+    // Inicializar mapa
+    inicializarMapa();
+    
+    // ============================================================
+    // INICIALIZAR DATATABLES
+    // ============================================================
     const tabla = $('#tabla-hitos').DataTable({
         processing: true,
         serverSide: true,
@@ -35,6 +140,9 @@ $(document).ready(function() {
             dataSrc: function(json) {
                 // Actualizar contador
                 $('#total-count').text(json.recordsTotal + ' hitos');
+                
+                // Actualizar marcadores en el mapa
+                actualizarMarcadores(json.data);
                 
                 // Actualizar filtros de delimitación (solo en primera carga)
                 if (!window.filtrosCargados) {
@@ -169,10 +277,16 @@ $(document).ready(function() {
         drawCallback: function() {
             // Re-enlazar eventos después de cada redibujado
             enlazarEventosBotones();
+            // Asegurar que el mapa se redibuje correctamente
+            if (mapaHitos) {
+                setTimeout(() => mapaHitos.invalidateSize(), 50);
+            }
         }
     });
-
-    // Cargar filtros de delimitación
+    
+    // ============================================================
+    // FILTROS DE DELIMITACIÓN
+    // ============================================================
     function cargarFiltrosDelimitacion() {
         $.get('/api/estados', function(data) {
             const $select = $('#filter-estado');
@@ -182,7 +296,7 @@ $(document).ready(function() {
             console.warn('No se pudieron cargar los estados');
         });
     }
-
+    
     // Cargar municipios al cambiar estado
     $('#filter-estado').on('change', function() {
         const estado = $(this).val();
@@ -199,7 +313,7 @@ $(document).ready(function() {
         }
         tabla.ajax.reload();
     });
-
+    
     // Cargar parroquias al cambiar municipio
     $('#filter-municipio').on('change', function() {
         const estado = $('#filter-estado').val();
@@ -215,33 +329,35 @@ $(document).ready(function() {
         }
         tabla.ajax.reload();
     });
-
+    
     // Filtros que recargan la tabla
     $('#filter-parroquia, #filter-estado-operativo, #filter-libre-acceso').on('change', function() {
         tabla.ajax.reload();
     });
-
+    
     // Limpiar filtros
     $('#btn-limpiar-filtros').on('click', function() {
         $('#filter-estado, #filter-municipio, #filter-parroquia, #filter-estado-operativo, #filter-libre-acceso').val('');
         $('#filter-municipio, #filter-parroquia').prop('disabled', true).empty().append('<option value="">Todos</option>');
         tabla.ajax.reload();
     });
-
-    // Enlazar eventos de botones de acción
+    
+    // ============================================================
+    // EVENTOS DE BOTONES DE ACCIÓN
+    // ============================================================
     function enlazarEventosBotones() {
         // Ver detalles
         $('.btn-ver').off('click').on('click', function() {
             const pk = $(this).data('pk');
             verDetalles(pk);
         });
-
+    
         // Editar
         $('.btn-editar').off('click').on('click', function() {
             const pk = $(this).data('pk');
             window.location.href = '/hitos/editar/' + pk;
         });
-
+    
         // Desactivar
         $('.btn-desactivar').off('click').on('click', function() {
             const pk = $(this).data('pk');
@@ -249,7 +365,7 @@ $(document).ready(function() {
             confirmarDesactivar(pk, nombre);
         });
     }
-
+    
     // Ver detalles en modal
     function verDetalles(pk) {
         const parts = pk.split('/');
@@ -312,7 +428,7 @@ $(document).ready(function() {
             $('#modal-detalles-content').html('<div class="alert alert-danger">Error al cargar detalles: ' + xhr.responseText + '</div>');
         });
     }
-
+    
     // Confirmar desactivación
     let pkDesactivar = null;
     function confirmarDesactivar(pk, nombre) {
@@ -320,7 +436,7 @@ $(document).ready(function() {
         $('#modal-hito-nombre').text(nombre);
         $('#modalConfirmarDesactivar').modal('show');
     }
-
+    
     $('#btn-confirmar-desactivar').on('click', function() {
         if (!pkDesactivar) return;
         
@@ -344,7 +460,7 @@ $(document).ready(function() {
             }
         });
     });
-
+    
     // Función utilitaria para escapar HTML
     function escapeHtml(text) {
         if (text === null || text === undefined) return '';
@@ -357,7 +473,7 @@ $(document).ready(function() {
         };
         return text.toString().replace(/[&<>"']/g, m => map[m]);
     }
-
+    
     // Mostrar alerta toast
     function mostrarAlerta(mensaje, tipo) {
         const alertHtml = `

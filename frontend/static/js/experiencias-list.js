@@ -8,7 +8,7 @@ $(document).ready(function() {
         serverSide: true,
         responsive: true,
         ajax: {
-            url: '/experiencias',
+            url: '/api/experiencias',
             type: 'GET',
             data: function(d) {
                 // Mapear parámetros de DataTables a API
@@ -312,7 +312,7 @@ $(document).ready(function() {
         const fecha_activacion = parts[1];
         
         $.ajax({
-            url: '/experiencias/' + titulo + '/' + fecha_activacion,
+            url: '/api/experiencias/' + titulo + '/' + fecha_activacion,
             type: 'DELETE',
             success: function() {
                 $('#modalConfirmarEliminar').modal('hide');

@@ -89,7 +89,7 @@ $('#filter-estado').on('change', function() {
 
 // Cargar recomendaciones desde la API
 function cargarRecomendaciones() {
-    return apiRequest('/recomendaciones')
+    return apiRequest('/api/recomendaciones')
         .done(function(data) {
             rutasRecomendadas = data || [];
             renderRecomendaciones(rutasRecomendadas);

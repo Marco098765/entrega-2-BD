@@ -150,10 +150,96 @@ def api_parroquias(estado: str, municipio: str):
             return [{"nombre_parroquia": row[0]} for row in cur.fetchall()]
 
 
+@app.get("/api/vias", tags=["frontend-api"])
+def api_vias(estado: str = None, municipio: str = None, solo_activas: bool = True):
+    """
+    Lista de tramos de vía para selección en formulario de paradas.
+    Retorna tramos con ID sintético, nombre de vía y número de tramo.
+    """
+    import psycopg2
+    from app.db import get_db_connection
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            # Construir query con filtros opcionales
+            where_clauses = []
+            params = []
+            
+            if solo_activas:
+                where_clauses.append("v.estado_operativo = 'operativa'")
+            
+            if estado:
+                where_clauses.append("v.nombre_estado = %s")
+                params.append(estado)
+            
+            if municipio:
+                where_clauses.append("v.nombre_municipio = %s")
+                params.append(municipio)
+            
+            where_sql = " AND ".join(where_clauses) if where_clauses else "1=1"
+            
+            # Generar ID sintético usando ROW_NUMBER()
+            cur.execute(f"""
+                SELECT 
+                    ROW_NUMBER() OVER (ORDER BY v.nombre_via, tv.nro_tramo) as id,
+                    v.nombre_via,
+                    tv.nro_tramo,
+                    tv.nombre_municipio_via as municipio,
+                    v.nombre_estado as estado,
+                    tv.condicion_terreno,
+                    tv.longitud_m
+                FROM tramo_via tv
+                JOIN via v ON v.nombre_via = tv.nombre_via 
+                    AND v.nombre_municipio = tv.nombre_municipio_via 
+                    AND v.nombre_estado = tv.nombre_estado_via
+                WHERE {where_sql}
+                ORDER BY v.nombre_via, tv.nro_tramo
+            """, params)
+            
+            rows = cur.fetchall()
+            return [
+                {
+                    "id": row[0],
+                    "nombre_via": row[1],
+                    "nro_tramo": row[2],
+                    "municipio": row[3],
+                    "estado": row[4],
+                    "condicion_terreno": row[5],
+                    "longitud_m": float(row[6]) if row[6] else 0
+                }
+                for row in rows
+            ]
+
+
 @app.get("/health", tags=["health"])
 def health_check():
     """Endpoint de salud para monitoring."""
     return {"status": "ok"}
+
+
+# ============================================================
+# RUTAS FRONTEND (Jinja2) - Paradas de Transporte (Módulo 002)
+# ============================================================
+
+@app.get("/paradas", response_class=HTMLResponse, tags=["frontend"])
+def paradas_list(request: Request):
+    """Listado de paradas con DataTables."""
+    return templates.TemplateResponse("paradas/list.html", {"request": request})
+
+
+@app.get("/paradas/crear", response_class=HTMLResponse, tags=["frontend"])
+def parada_create(request: Request):
+    """Formulario para crear nueva parada."""
+    return templates.TemplateResponse("paradas/form.html", {"request": request, "parada": None, "modo": "crear"})
+
+
+@app.get("/paradas/editar/{parada_id}", response_class=HTMLResponse, tags=["frontend"])
+def parada_edit(request: Request, parada_id: int):
+    """Formulario para editar parada existente."""
+    return templates.TemplateResponse("paradas/form.html", {
+        "request": request,
+        "parada": {"id": parada_id},
+        "modo": "editar"
+    })
 
 
 # ============================================================
@@ -245,6 +331,22 @@ def incidencia_detalle(request: Request, numero_reporte: int):
 def incidencias_panel(request: Request):
     """Panel institucional de gestión de incidencias."""
     return templates.TemplateResponse("incidencias/panel.html", {"request": request})
+
+
+# ============================================================
+# RUTAS FRONTEND (Jinja2) - Evaluaciones (Módulo 005)
+# ============================================================
+
+@app.get("/evaluaciones", response_class=HTMLResponse, tags=["frontend"])
+def evaluaciones_list(request: Request):
+    """Listado de evaluaciones con DataTables."""
+    return templates.TemplateResponse("evaluaciones/list.html", {"request": request})
+
+
+@app.get("/evaluaciones/crear", response_class=HTMLResponse, tags=["frontend"])
+def evaluacion_create(request: Request):
+    """Formulario para crear nueva evaluación."""
+    return templates.TemplateResponse("evaluaciones/form.html", {"request": request, "evaluacion": None, "modo": "crear"})
 
 
 # ============================================================
@@ -356,21 +458,101 @@ def actor_edit(request: Request, tipo: str, identificador: str):
 # ============================================================
 
 @app.get("/reportes/afluencia", response_class=HTMLResponse, tags=["frontend"])
-def reporte_afluencia(request: Request):
+def reporte_afluencia(request: Request, fecha_inicio: str = None, fecha_fin: str = None):
     """Vista del reporte de afluencia y demanda."""
-    return templates.TemplateResponse("reportes/afluencia.html", {"request": request})
+    from datetime import date
+    from fastapi import Depends
+    from psycopg2.extensions import connection
+    from app.services.reporte_service import ReporteService
+    from app.db import get_db
+    
+    # Valores por defecto: año actual
+    if fecha_inicio is None:
+        fecha_inicio = date(date.today().year, 1, 1)
+    else:
+        fecha_inicio = date.fromisoformat(fecha_inicio)
+    if fecha_fin is None:
+        fecha_fin = date(date.today().year, 12, 31)
+    else:
+        fecha_fin = date.fromisoformat(fecha_fin)
+    
+    # Validar rango
+    if fecha_inicio > fecha_fin:
+        fecha_inicio, fecha_fin = fecha_fin, fecha_inicio
+    
+    # Obtener datos del servicio
+    db: connection = next(get_db())
+    service = ReporteService(db)
+    try:
+        datos = service.get_afluencia(fecha_inicio, fecha_fin)
+    except ValueError:
+        datos = []
+    
+    return templates.TemplateResponse("reportes/afluencia.html", {
+        "request": request,
+        "datos": datos,
+        "fecha_inicio": fecha_inicio,
+        "fecha_fin": fecha_fin,
+        "titulo": "Reporte de Afluencia y Demanda"
+    })
 
 
 @app.get("/reportes/incidencias", response_class=HTMLResponse, tags=["frontend"])
-def reporte_incidencias(request: Request):
+def reporte_incidencias(request: Request, fecha_inicio: str = None, fecha_fin: str = None):
     """Vista del reporte de incidencias y tiempos de respuesta."""
-    return templates.TemplateResponse("reportes/incidencias.html", {"request": request})
+    from datetime import date
+    from psycopg2.extensions import connection
+    from app.services.reporte_service import ReporteService
+    from app.db import get_db
+    
+    if fecha_inicio is None:
+        fecha_inicio = date(date.today().year, 1, 1)
+    else:
+        fecha_inicio = date.fromisoformat(fecha_inicio)
+    if fecha_fin is None:
+        fecha_fin = date(date.today().year, 12, 31)
+    else:
+        fecha_fin = date.fromisoformat(fecha_fin)
+    
+    if fecha_inicio > fecha_fin:
+        fecha_inicio, fecha_fin = fecha_fin, fecha_inicio
+    
+    db: connection = next(get_db())
+    service = ReporteService(db)
+    try:
+        datos = service.get_incidencias(fecha_inicio, fecha_fin)
+    except ValueError:
+        datos = []
+    
+    return templates.TemplateResponse("reportes/incidencias.html", {
+        "request": request,
+        "datos": datos,
+        "fecha_inicio": fecha_inicio,
+        "fecha_fin": fecha_fin,
+        "titulo": "Reporte de Incidencias y Tiempos de Respuesta"
+    })
 
 
 @app.get("/reportes/calidad", response_class=HTMLResponse, tags=["frontend"])
-def reporte_calidad(request: Request):
+def reporte_calidad(request: Request, prestador_id: str = None):
     """Vista del reporte de calidad turística."""
-    return templates.TemplateResponse("reportes/calidad.html", {"request": request})
+    from psycopg2.extensions import connection
+    from app.services.reporte_service import ReporteService
+    from app.db import get_db
+    
+    db: connection = next(get_db())
+    service = ReporteService(db)
+    try:
+        datos = service.get_calidad(prestador_id)
+    except ValueError:
+        datos = []
+    
+    return templates.TemplateResponse("reportes/calidad.html", {
+        "request": request,
+        "datos": datos,
+        "prestador_id": prestador_id,
+        "titulo": "Reporte de Calidad Turística"
+    })
 
 
 # ============================================================

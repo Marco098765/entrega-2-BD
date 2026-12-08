@@ -11,7 +11,7 @@ from app.db import get_db
 from app.services.auth_service import hash_password, verify_password
 
 
-router = APIRouter(prefix="/auth", tags=["auth"])
+router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
 class LoginRequest(BaseModel):

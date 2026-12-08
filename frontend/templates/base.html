@@ -39,6 +39,11 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('paradas_list') }}">
+                            <i class="fas fa-bus me-1"></i>Paradas
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link" href="{{ url_for('rutas_list') }}">
                             <i class="fas fa-route me-1"></i>Rutas
                         </a>
@@ -46,6 +51,11 @@
                     <li class="nav-item">
                         <a class="nav-link" href="{{ url_for('incidencias_list') }}">
                             <i class="fas fa-exclamation-triangle me-1"></i>Incidencias
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('evaluaciones_list') }}">
+                            <i class="fas fa-star me-1"></i>Evaluaciones
                         </a>
                     </li>
                     <li class="nav-item dropdown">
@@ -58,8 +68,25 @@
                             <li><a class="dropdown-item" href="{{ url_for('reporte_calidad') }}"><i class="fas fa-star me-2"></i>Calidad Turística</a></li>
                         </ul>
                     </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarValorAgregado" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-gem me-1"></i>Valor Agregado
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{{ url_for('gamificacion_perfil') }}"><i class="fas fa-trophy me-2"></i>Mi Perfil</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('recomendaciones_list') }}"><i class="fas fa-compass me-2"></i>Mis Recomendaciones</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('wallet_list') }}"><i class="fas fa-wallet me-2"></i>Mi Wallet</a></li>
+                        </ul>
+                    </li>
                 </ul>
-                <span class="navbar-text text-white">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('login_page') }}">
+                            <i class="fas fa-sign-in-alt me-1"></i>Login
+                        </a>
+                    </li>
+                </ul>
+                <span class="navbar-text text-white ms-3">
                     <i class="fas fa-circle text-success me-1" id="connection-status"></i>
                     <span id="connection-text">Conectado</span>
                 </span>

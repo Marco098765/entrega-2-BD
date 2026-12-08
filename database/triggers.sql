@@ -701,12 +701,25 @@ DECLARE
     v_total_pasos        INTEGER;
     v_max_orden          INTEGER;
     v_min_orden          INTEGER;
+    v_has_old_table      BOOLEAN := FALSE;
+    v_sql                TEXT;
 BEGIN
+    -- Check if OLD_TABLE is available (only for UPDATE trigger)
+    BEGIN
+        PERFORM 1 FROM old_table LIMIT 1;
+        v_has_old_table := TRUE;
+    EXCEPTION WHEN undefined_table THEN
+        v_has_old_table := FALSE;
+    END;
+
     -- Recopilar las rutas afectadas (filas nuevas y previas de un UPDATE)
-    FOR v_ruta_nombre, v_ruta_municipio, v_ruta_estado IN
-        SELECT DISTINCT nombre_ruta, nombre_municipio_ruta, nombre_estado_ruta FROM NEW_TABLE
-        UNION
-        SELECT DISTINCT nombre_ruta, nombre_municipio_ruta, nombre_estado_ruta FROM OLD_TABLE
+    -- Usar SQL dinámico porque old_table solo existe en UPDATE
+    v_sql := 'SELECT DISTINCT nombre_ruta, nombre_municipio_ruta, nombre_estado_ruta FROM new_table';
+    IF v_has_old_table THEN
+        v_sql := v_sql || ' UNION SELECT DISTINCT nombre_ruta, nombre_municipio_ruta, nombre_estado_ruta FROM old_table';
+    END IF;
+
+    FOR v_ruta_nombre, v_ruta_municipio, v_ruta_estado IN EXECUTE v_sql
     LOOP
         -- Contar pasos y verificar continuidad del nro_orden para la ruta
         SELECT COUNT(*), MAX(nro_orden), MIN(nro_orden)
@@ -737,8 +750,14 @@ $$ LANGUAGE plpgsql
    SECURITY DEFINER
    SET search_path = public, pg_temp;
 
-CREATE TRIGGER trg_ruta_secuencia_pasos
-    AFTER INSERT OR UPDATE ON paso_ruta
+CREATE TRIGGER trg_ruta_secuencia_pasos_insert
+    AFTER INSERT ON paso_ruta
+    REFERENCING NEW TABLE AS new_table
+    FOR EACH STATEMENT
+    EXECUTE FUNCTION fn_trg_ruta_secuencia_pasos();
+
+CREATE TRIGGER trg_ruta_secuencia_pasos_update
+    AFTER UPDATE ON paso_ruta
     REFERENCING NEW TABLE AS new_table OLD TABLE AS old_table
     FOR EACH STATEMENT
     EXECUTE FUNCTION fn_trg_ruta_secuencia_pasos();
@@ -820,8 +839,9 @@ SELECT
     event_manipulation AS evento,
     CASE
         WHEN action_timing = 'AFTER'
-         AND tgdeferrable                                  THEN 'DEFERRED'
-        WHEN action_timing = 'AFTER'                       THEN 'INMEDIATO'
+         AND action_orientation = 'ROW' THEN 'INMEDIATO'
+        WHEN action_timing = 'AFTER'
+         AND action_orientation = 'STATEMENT' THEN 'DEFERRED'
         ELSE 'BEFORE'
     END AS timing
 FROM information_schema.triggers

@@ -9,7 +9,7 @@ from app.schemas.gamificacion import WalletResponse
 from app.services.wallet_service import WalletService
 from app.db import get_db
 
-router = APIRouter(prefix="/wallet", tags=["wallet"])
+router = APIRouter(prefix="/api/wallet", tags=["wallet"])
 
 
 def get_wallet_service(db: connection = Depends(get_db)) -> WalletService:

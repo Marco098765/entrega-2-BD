@@ -41,8 +41,8 @@ $(document).ready(function() {
 
         const formData = serializarFormulario();
         const url = isEdit 
-            ? '/experiencias/' + encodeURIComponent(formData.titulo_original) + '/' + encodeURIComponent(formData.fecha_activacion_original)
-            : '/experiencias';
+            ? '/api/experiencias/' + encodeURIComponent(formData.titulo_original) + '/' + encodeURIComponent(formData.fecha_activacion_original)
+            : '/api/experiencias';
         const method = isEdit ? 'PUT' : 'POST';
 
         const $submitBtn = $form.find('button[type="submit"]');
@@ -112,7 +112,7 @@ $(document).ready(function() {
         $select.empty().append('<option value="">Seleccione...</option>').prop('disabled', !(estado && municipio));
         
         if (estado && municipio) {
-            $.get('/rutas', { estado: estado, municipio: municipio })
+            $.get('/api/rutas', { estado: estado, municipio: municipio })
                 .done(function(data) {
                     data.forEach(r => $select.append('<option value="' + escapeHtml(r.nombre_ruta) + '">' + escapeHtml(r.nombre_ruta) + '</option>'));
                     if (rutaSeleccionada) {
@@ -139,7 +139,7 @@ $(document).ready(function() {
         const titulo = $form.find('input[name="titulo_original"]').val();
         const fecha_activacion = $form.find('input[name="fecha_activacion_original"]').val();
 
-        $.get('/experiencias/' + encodeURIComponent(titulo) + '/' + encodeURIComponent(fecha_activacion))
+        $.get('/api/experiencias/' + encodeURIComponent(titulo) + '/' + encodeURIComponent(fecha_activacion))
             .done(function(exp) {
                 // Llenar campos
                 $('#titulo').val(exp.titulo);

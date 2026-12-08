@@ -14,7 +14,7 @@ from app.schemas.credencial import (
 from app.services.credencial_service import CredencialService
 from app.db import get_db
 
-router = APIRouter(prefix="/credenciales", tags=["credenciales"])
+router = APIRouter(prefix="/api/credenciales", tags=["credenciales"])
 
 
 def get_credencial_service(db: connection = Depends(get_db)) -> CredencialService:

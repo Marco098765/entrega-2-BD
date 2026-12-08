@@ -14,7 +14,7 @@ from app.schemas.incidencia import (
 from app.services.incidencia_service import IncidenciaService
 from app.db import get_db
 
-router = APIRouter(prefix="/incidencias", tags=["incidencias"])
+router = APIRouter(prefix="/api/incidencias", tags=["incidencias"])
 
 
 class CerrarIncidenciaRequest(BaseModel):

@@ -12,10 +12,7 @@ from app.services.reporte_service import ReporteService
 from app.utils.pdf import generar_pdf
 from app.db import get_db
 
-router = APIRouter(prefix="/reportes", tags=["reportes"])
-
-# Templates para vistas HTML
-templates = Jinja2Templates(directory="frontend/templates")
+router = APIRouter(prefix="/api/reportes", tags=["reportes"])
 
 
 def get_reporte_service(db: connection = Depends(get_db)) -> ReporteService:
@@ -27,16 +24,15 @@ def get_reporte_service(db: connection = Depends(get_db)) -> ReporteService:
 # REPORTE 1: AFLUENCIA Y DEMANDA
 # ============================================================
 
-@router.get("/afluencia", response_class=HTMLResponse, summary="Vista HTML Reporte de Afluencia")
-def reporte_afluencia_html(
-    request: Request,
+@router.get("/afluencia/data", summary="Datos JSON para Reporte de Afluencia")
+def reporte_afluencia_data(
     fecha_inicio: Optional[date] = Query(None, description="Fecha inicio (YYYY-MM-DD)"),
     fecha_fin: Optional[date] = Query(None, description="Fecha fin (YYYY-MM-DD)"),
     service: ReporteService = Depends(get_reporte_service)
 ):
     """
-    Muestra el reporte de afluencia y demanda por parroquia.
-    Incluye filtros de fecha y tabla con nivel de demanda.
+    Retorna los datos del reporte de afluencia y demanda por parroquia en formato JSON.
+    Compatible con DataTables (server-side processing).
     """
     # Valores por defecto: año actual
     if fecha_inicio is None:
@@ -53,13 +49,11 @@ def reporte_afluencia_html(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     
-    return templates.TemplateResponse("reportes/afluencia.html", {
-        "request": request,
-        "datos": datos,
-        "fecha_inicio": fecha_inicio,
-        "fecha_fin": fecha_fin,
-        "titulo": "Reporte de Afluencia y Demanda"
-    })
+    return {
+        "data": datos,
+        "recordsTotal": len(datos),
+        "recordsFiltered": len(datos)
+    }
 
 
 @router.get("/afluencia/pdf", summary="Descargar Reporte de Afluencia en PDF")
@@ -100,15 +94,15 @@ def reporte_afluencia_pdf(
 # REPORTE 2: INCIDENCIAS Y TIEMPOS DE RESPUESTA
 # ============================================================
 
-@router.get("/incidencias", response_class=HTMLResponse, summary="Vista HTML Reporte de Incidencias")
-def reporte_incidencias_html(
-    request: Request,
+@router.get("/incidencias/data", summary="Datos JSON para Reporte de Incidencias")
+def reporte_incidencias_data(
     fecha_inicio: Optional[date] = Query(None, description="Fecha inicio (YYYY-MM-DD)"),
     fecha_fin: Optional[date] = Query(None, description="Fecha fin (YYYY-MM-DD)"),
     service: ReporteService = Depends(get_reporte_service)
 ):
     """
-    Muestra el reporte de incidencias agrupadas por severidad con tiempo promedio de resolución.
+    Retorna los datos del reporte de incidencias agrupadas por severidad en formato JSON.
+    Compatible con DataTables (server-side processing).
     """
     if fecha_inicio is None:
         fecha_inicio = date(date.today().year, 1, 1)
@@ -123,13 +117,11 @@ def reporte_incidencias_html(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     
-    return templates.TemplateResponse("reportes/incidencias.html", {
-        "request": request,
-        "datos": datos,
-        "fecha_inicio": fecha_inicio,
-        "fecha_fin": fecha_fin,
-        "titulo": "Reporte de Incidencias y Tiempos de Respuesta"
-    })
+    return {
+        "data": datos,
+        "recordsTotal": len(datos),
+        "recordsFiltered": len(datos)
+    }
 
 
 @router.get("/incidencias/pdf", summary="Descargar Reporte de Incidencias en PDF")
@@ -170,26 +162,25 @@ def reporte_incidencias_pdf(
 # REPORTE 3: CALIDAD TURÍSTICA
 # ============================================================
 
-@router.get("/calidad", response_class=HTMLResponse, summary="Vista HTML Reporte de Calidad")
-def reporte_calidad_html(
-    request: Request,
+@router.get("/calidad/data", summary="Datos JSON para Reporte de Calidad")
+def reporte_calidad_data(
     prestador_id: Optional[str] = Query(None, description="ID del prestador (opcional)"),
     service: ReporteService = Depends(get_reporte_service)
 ):
     """
-    Muestra el reporte de calidad turística con promedios y reseñas.
+    Retorna los datos del reporte de calidad turística en formato JSON.
+    Compatible con DataTables (server-side processing).
     """
     try:
         datos = service.get_calidad(prestador_id)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     
-    return templates.TemplateResponse("reportes/calidad.html", {
-        "request": request,
-        "datos": datos,
-        "prestador_id": prestador_id,
-        "titulo": "Reporte de Calidad Turística"
-    })
+    return {
+        "data": datos,
+        "recordsTotal": len(datos) if isinstance(datos, list) else 1,
+        "recordsFiltered": len(datos) if isinstance(datos, list) else 1
+    }
 
 
 @router.get("/calidad/pdf", summary="Descargar Reporte de Calidad en PDF")

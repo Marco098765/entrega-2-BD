@@ -8,7 +8,7 @@ $(document).ready(function() {
         serverSide: true,
         responsive: true,
         ajax: {
-            url: '/credenciales',
+            url: '/api/credenciales',
             type: 'GET',
             data: function(d) {
                 // Mapear parámetros de DataTables a API

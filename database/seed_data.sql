@@ -10,8 +10,6 @@
 
 BEGIN;
 
-SET CONSTRAINTS ALL DEFERRED;
-
 DO $$
 DECLARE
     -- Variables para IDs de cuentas y prestadores
@@ -143,10 +141,10 @@ BEGIN
         ('Parque Henri Pittier',    'El Limón',      'Mario Briceño Iragorry','Aragua','Parque nacional más antiguo de Venezuela',              'disponible', FALSE, 'excelente', 10.300000, -67.600000,  50.00),
 
         -- Carabobo
-        ('Plaza Bolívar Valencia',  'Valencia',      'Valencia',   'Carabobo',      'Plaza histórica del centro de Valencia',                   'disponible', TRUE,  'bueno',     10.180000, -68.000000,  460.00),
+        ('Plaza Bolívar Valencia',  'Valencia',      'Valencia',   'Carabobo',      'Plaza histórica del centro de Valencia',                   'disponible', FALSE,  'bueno',     10.180000, -68.000000,  460.00),
 
         -- La Guaira
-        ('Plaza Bolívar La Guaira', 'La Guaira',     'Vargas',     'La Guaira',     'Plaza principal de La Guaira',                            'disponible', TRUE,  'bueno',     10.600000, -66.930000,  10.00),
+        ('Plaza Bolívar La Guaira', 'La Guaira',     'Vargas',     'La Guaira',     'Plaza principal de La Guaira',                            'disponible', FALSE,  'bueno',     10.600000, -66.930000,  10.00),
         ('Cayo de Agua',            'La Guaira',     'Vargas',     'La Guaira',     'Cayo paradisíaco en Los Roques',                          'disponible', TRUE,  'excelente', 11.800000, -66.750000,  0.00);
 
     -- Horarios de visita (solo hitos con libre_acceso = FALSE)
@@ -731,7 +729,7 @@ BEGIN
         cod_terminal
     ) VALUES
         ('Ruta Ávila Natural', 'Chacao', 'Miranda', 1,
-         'a_pie', 30, 'Parque Nacional Waraira Repano', 'Chacao', 'Chacao', 'Miranda', 'P-TELEF'),
+         'a_pie', 30, 'Parque Nacional Waraira Repano', 'Chacao', 'Chacao', 'Miranda', NULL),
         ('Ruta Ávila Natural', 'Chacao', 'Miranda', 2,
          'a_pie', 60, 'Hotel Humboldt', 'Baruta', 'Baruta', 'Miranda', NULL),
         ('Ruta Ávila Natural', 'Chacao', 'Miranda', 3,
@@ -757,11 +755,11 @@ BEGIN
         cod_terminal
     ) VALUES
         ('Ruta del Cacao Aragua', 'Girardot', 'Aragua', 1,
-         'a_pie', 15, 'Plaza Bolívar de Maracay', 'Maracay', 'Girardot', 'Aragua', 'P-MARACAY'),
+         'a_pie', 15, 'Plaza Bolívar de Maracay', 'Maracay', 'Girardot', 'Aragua', NULL),
         ('Ruta del Cacao Aragua', 'Girardot', 'Aragua', 2,
          'a_pie', 10, 'Catedral de Maracay', 'Maracay', 'Girardot', 'Aragua', NULL),
         ('Ruta del Cacao Aragua', 'Girardot', 'Aragua', 3,
-         'transporte_publico', 45, 'Hacienda Cacao Chuao', 'Las Delicias', 'Girardot', 'Aragua', 'P-CHUAO'),
+         'transporte_publico', 45, 'Hacienda Cacao Chuao', 'Las Delicias', 'Girardot', 'Aragua', NULL),
         ('Ruta del Cacao Aragua', 'Girardot', 'Aragua', 4,
          'a_pie', 120, 'Parque Henri Pittier', 'El Limón', 'Mario Briceño Iragorry', 'Aragua', NULL);
 
@@ -813,13 +811,13 @@ BEGIN
         ('Tour Histórico Centro', '2026-01-01',
          'Tour guiado por el centro histórico', 50.00, 20, 10.00,
          '2026-12-31', 'TOURHIST2026',
-         'J-30000001-1', 'RTN-001', 'LIC-001',
+         NULL, 'RTN-001', 'LIC-001',
          'Ruta Histórica Centro', 'Libertador', 'Distrito Capital'),
 
         ('Café & Historia', '2026-06-01',
          'Café + recorrido cultural', 35.00, 15, 15.00,
          '2026-12-31', 'CAFEHIST2026',
-         'J-30000002-2', 'RTN-002', 'LIC-002',
+         NULL, 'RTN-002', 'LIC-002',
          'Ruta Bellas Artes', 'Libertador', 'Distrito Capital'),
 
         ('Aventura en el Ávila', '2026-02-01',
@@ -991,78 +989,62 @@ BEGIN
     -- =================================================================
     -- Emitida (futura, Plaza Bolívar - libre_acceso)
     INSERT INTO credencial_digital (
-        codigo_verificacion, fecha_hora_visita, monto,
+        codigo_verificacion, fecha_hora_programada, monto,
         beneficiarios, estado,
-        tipo_documento, numero_documento,
-        nombre_hito, nombre_parroquia, nombre_municipio, nombre_estado,
-        id_prestador
+        visitante_id, hito_id,
+        nombre_parroquia_hito, nombre_municipio_hito, nombre_estado_hito
     ) VALUES (
         'CRED-V1-PLAZA-001', v_hoy + INTERVAL '10 days', 10.00,
         2, 'emitido',
-        'cedula', 'V-12345678',
-        'Plaza Bolívar', 'Catedral', 'Libertador', 'Distrito Capital',
-        v_prest_g1
+        v_cuenta_v1, 'Plaza Bolívar',
+        'Catedral', 'Libertador', 'Distrito Capital'
     );
 
     -- Canjeada (viernes 10:00, dentro de horario Catedral 08:00-17:00)
     INSERT INTO credencial_digital (
-        codigo_verificacion, fecha_hora_visita, monto,
+        codigo_verificacion, fecha_hora_programada, monto,
         beneficiarios, estado, fecha_hora_canje,
-        tipo_documento, numero_documento,
-        nombre_hito, nombre_parroquia, nombre_municipio, nombre_estado,
-        id_prestador
+        visitante_id, hito_id,
+        nombre_parroquia_hito, nombre_municipio_hito, nombre_estado_hito
     ) VALUES (
         'CRED-V1-CATEDRAL-001',
         '2026-11-27 09:00:00'::timestamp, 25.00,
         1, 'canjeado', '2026-11-27 10:00:00'::timestamp,
-        'cedula', 'V-12345678',
-        'Catedral de Caracas', 'Catedral', 'Libertador', 'Distrito Capital',
-        v_prest_g1
+        v_cuenta_v1, 'Catedral de Caracas',
+        'Catedral', 'Libertador', 'Distrito Capital'
     );
 
     -- Emitida para comercio
     INSERT INTO credencial_digital (
-        codigo_verificacion, fecha_hora_visita, monto,
+        codigo_verificacion, fecha_hora_programada, monto,
         beneficiarios, estado,
-        tipo_documento, numero_documento,
-        rif_comercio,
-        id_prestador
+        visitante_id, rif_comercio
     ) VALUES (
         'CRED-V1-COMERCIO-001', v_hoy + INTERVAL '5 days', 50.00,
         2, 'emitido',
-        'cedula', 'V-12345678',
-        'J-30000001-1',
-        v_prest_c1
+        v_cuenta_v1, 'J-30000001-1'
     );
 
     -- Emitida para guía
     INSERT INTO credencial_digital (
-        codigo_verificacion, fecha_hora_visita, monto,
+        codigo_verificacion, fecha_hora_programada, monto,
         beneficiarios, estado,
-        tipo_documento, numero_documento,
-        nro_rtn_guia, codigo_licencia_guia,
-        id_prestador
+        visitante_id, nro_rtn_guia, codigo_licencia_guia
     ) VALUES (
         'CRED-V1-GUIA-001', v_hoy + INTERVAL '7 days', 100.00,
         1, 'emitido',
-        'cedula', 'V-12345678',
-        'RTN-001', 'LIC-001',
-        v_prest_g1
+        v_cuenta_v1, 'RTN-001', 'LIC-001'
     );
 
     -- Canjeada en comercio (dentro de horario)
     INSERT INTO credencial_digital (
-        codigo_verificacion, fecha_hora_visita, monto,
+        codigo_verificacion, fecha_hora_programada, monto,
         beneficiarios, estado, fecha_hora_canje,
-        tipo_documento, numero_documento,
-        rif_comercio,
-        id_prestador
+        visitante_id, rif_comercio
     ) VALUES (
         'CRED-V2-COMERCIO-001', v_hoy - INTERVAL '2 days', 35.00,
         1, 'canjeado', v_hoy - INTERVAL '1 day',
-        'cedula', 'V-23456789',
-        'J-30000002-2',
-        v_prest_c2
+        v_cuenta_v2, 'J-30000002-2'
     );
 
     -- =================================================================
@@ -1131,7 +1113,7 @@ BEGIN
     ) VALUES (
         v_hoy - INTERVAL '2 days', CURRENT_DATE + 15,
         'Árbol caído bloquea sendero principal',
-        'derrumbe', 'activo', 'medio',
+        'derrumbe', 'preliminar', 'medio',
         v_cuenta_v4,
         'Parque Nacional Waraira Repano', 'Chacao', 'Chacao', 'Miranda'
     );
@@ -1142,79 +1124,79 @@ BEGIN
 
     -- Juan evalúa Ruta Histórica Centro (la completó)
     PERFORM sp_evaluacion_registrar(
-        'cedula', 'V-12345678', 5, 4,
-        'Excelente recorrido, muy bien guiado, hitos impresionantes',
-        'Ruta Histórica Centro', 'Libertador', 'Distrito Capital',
-        NULL, NULL, NULL, NULL);
+        'cedula'::VARCHAR, 'V-12345678'::VARCHAR, 5::SMALLINT, 4::SMALLINT,
+        'Excelente recorrido, muy bien guiado, hitos impresionantes'::TEXT,
+        'Ruta Histórica Centro'::VARCHAR, 'Libertador'::VARCHAR, 'Distrito Capital'::VARCHAR,
+        NULL::VARCHAR, NULL::VARCHAR, NULL::VARCHAR, NULL::VARCHAR);
 
     -- Juan evalúa Ruta Bellas Artes (la completó)
     PERFORM sp_evaluacion_registrar(
-        'cedula', 'V-12345678', 4, 5,
-        'Muy buena, aunque podría mejorar el tiempo de espera entre hitos',
-        'Ruta Bellas Artes', 'Libertador', 'Distrito Capital',
-        NULL, NULL, NULL, NULL);
+        'cedula'::VARCHAR, 'V-12345678'::VARCHAR, 4::SMALLINT, 5::SMALLINT,
+        'Muy buena, aunque podría mejorar el tiempo de espera entre hitos'::TEXT,
+        'Ruta Bellas Artes'::VARCHAR, 'Libertador'::VARCHAR, 'Distrito Capital'::VARCHAR,
+        NULL::VARCHAR, NULL::VARCHAR, NULL::VARCHAR, NULL::VARCHAR);
 
     -- Juan evalúa Ruta Ávila Natural (la completó)
     PERFORM sp_evaluacion_registrar(
-        'cedula', 'V-12345678', 5, 5,
-        'Experiencia única, naturaleza impresionante, guía experto',
-        'Ruta Ávila Natural', 'Chacao', 'Miranda',
-        NULL, NULL, NULL, NULL);
+        'cedula'::VARCHAR, 'V-12345678'::VARCHAR, 5::SMALLINT, 5::SMALLINT,
+        'Experiencia única, naturaleza impresionante, guía experto'::TEXT,
+        'Ruta Ávila Natural'::VARCHAR, 'Chacao'::VARCHAR, 'Miranda'::VARCHAR,
+        NULL::VARCHAR, NULL::VARCHAR, NULL::VARCHAR, NULL::VARCHAR);
 
     -- Juan evalúa Plaza Bolívar (la visitó)
     PERFORM sp_evaluacion_registrar(
-        'cedula', 'V-12345678', 5, 5,
-        'Impecable, muy segura, corazón histórico de Caracas',
-        NULL, NULL, NULL,
-        'Plaza Bolívar', 'Catedral', 'Libertador', 'Distrito Capital');
+        'cedula'::VARCHAR, 'V-12345678'::VARCHAR, 5::SMALLINT, 5::SMALLINT,
+        'Impecable, muy segura, corazón histórico de Caracas'::TEXT,
+        NULL::VARCHAR, NULL::VARCHAR, NULL::VARCHAR,
+        'Plaza Bolívar'::VARCHAR, 'Catedral'::VARCHAR, 'Libertador'::VARCHAR, 'Distrito Capital'::VARCHAR);
 
     -- Juan evalúa Parque Nacional Waraira Repano (lo visitó)
     PERFORM sp_evaluacion_registrar(
-        'cedula', 'V-12345678', 5, 4,
-        'Naturaleza pura, senderos bien marcados, vistas espectaculares',
-        NULL, NULL, NULL,
-        'Parque Nacional Waraira Repano', 'Chacao', 'Chacao', 'Miranda');
+        'cedula'::VARCHAR, 'V-12345678'::VARCHAR, 5::SMALLINT, 4::SMALLINT,
+        'Naturaleza pura, senderos bien marcados, vistas espectaculares'::TEXT,
+        NULL::VARCHAR, NULL::VARCHAR, NULL::VARCHAR,
+        'Parque Nacional Waraira Repano'::VARCHAR, 'Chacao'::VARCHAR, 'Chacao'::VARCHAR, 'Miranda'::VARCHAR);
 
     -- María evalúa Ruta Histórica Centro (la completó)
     PERFORM sp_evaluacion_registrar(
-        'cedula', 'V-23456789', 4, 4,
-        'Muy interesante, aprendí mucho de la historia de Caracas',
-        'Ruta Histórica Centro', 'Libertador', 'Distrito Capital',
-        NULL, NULL, NULL, NULL);
+        'cedula'::VARCHAR, 'V-23456789'::VARCHAR, 4::SMALLINT, 4::SMALLINT,
+        'Muy interesante, aprendí mucho de la historia de Caracas'::TEXT,
+        'Ruta Histórica Centro'::VARCHAR, 'Libertador'::VARCHAR, 'Distrito Capital'::VARCHAR,
+        NULL::VARCHAR, NULL::VARCHAR, NULL::VARCHAR, NULL::VARCHAR);
 
     -- María evalúa Museo Bolivariano (lo visitó)
     PERFORM sp_evaluacion_registrar(
-        'cedula', 'V-23456789', 3, 3,
-        'Interesante pero necesita mantenimiento en algunas salas',
-        NULL, NULL, NULL,
-        'Museo Bolivariano', 'Altagracia', 'Libertador', 'Distrito Capital');
+        'cedula'::VARCHAR, 'V-23456789'::VARCHAR, 3::SMALLINT, 3::SMALLINT,
+        'Interesante pero necesita mantenimiento en algunas salas'::TEXT,
+        NULL::VARCHAR, NULL::VARCHAR, NULL::VARCHAR,
+        'Museo Bolivariano'::VARCHAR, 'Altagracia'::VARCHAR, 'Libertador'::VARCHAR, 'Distrito Capital'::VARCHAR);
 
     -- Pedro evalúa Ruta del Cacao (la completó)
     PERFORM sp_evaluacion_registrar(
-        'pasaporte', 'PA-987654', 5, 5,
-        'Experiencia gastronómica increíble, el cacao venezolano es único',
-        'Ruta del Cacao Aragua', 'Girardot', 'Aragua',
-        NULL, NULL, NULL, NULL);
+        'pasaporte'::VARCHAR, 'PA-987654'::VARCHAR, 5::SMALLINT, 5::SMALLINT,
+        'Experiencia gastronómica increíble, el cacao venezolano es único'::TEXT,
+        'Ruta del Cacao Aragua'::VARCHAR, 'Girardot'::VARCHAR, 'Aragua'::VARCHAR,
+        NULL::VARCHAR, NULL::VARCHAR, NULL::VARCHAR, NULL::VARCHAR);
 
     -- Pedro evalúa Hacienda Cacao Chuao (la visitó)
     PERFORM sp_evaluacion_registrar(
-        'pasaporte', 'PA-987654', 5, 4,
-        'Tour educativo y delicioso, recomiendo ampliamente',
-        NULL, NULL, NULL,
-        'Hacienda Cacao Chuao', 'Las Delicias', 'Girardot', 'Aragua');
+        'pasaporte'::VARCHAR, 'PA-987654'::VARCHAR, 5::SMALLINT, 4::SMALLINT,
+        'Tour educativo y delicioso, recomiendo ampliamente'::TEXT,
+        NULL::VARCHAR, NULL::VARCHAR, NULL::VARCHAR,
+        'Hacienda Cacao Chuao'::VARCHAR, 'Las Delicias'::VARCHAR, 'Girardot'::VARCHAR, 'Aragua'::VARCHAR);
 
     -- Ana evalúa Parque del Este (la visitó)
     PERFORM sp_evaluacion_registrar(
-        'cedula', 'V-34567890', 4, 5,
-        'Hermoso parque, ideal para familias, muy seguro',
-        NULL, NULL, NULL,
-        'Parque del Este', 'El Recreo', 'Libertador', 'Distrito Capital');
+        'cedula'::VARCHAR, 'V-34567890'::VARCHAR, 4::SMALLINT, 5::SMALLINT,
+        'Hermoso parque, ideal para familias, muy seguro'::TEXT,
+        NULL::VARCHAR, NULL::VARCHAR, NULL::VARCHAR,
+        'Parque del Este'::VARCHAR, 'El Recreo'::VARCHAR, 'Libertador'::VARCHAR, 'Distrito Capital'::VARCHAR);
 
     -- Ana evalúa Pico Naiguatá (lo visitó)
     PERFORM sp_evaluacion_registrar(
-        'cedula', 'V-34567890', 5, 3,
-        'Caminata exigente pero vale la pena por la vista',
-        NULL, NULL, NULL,
+        'cedula'::VARCHAR, 'V-34567890'::VARCHAR, 5::SMALLINT, 3::SMALLINT,
+        'Caminata exigente pero vale la pena por la vista'::TEXT,
+        NULL::VARCHAR, NULL::VARCHAR, NULL::VARCHAR,
         'Pico Naiguatá', 'Petare', 'Sucre', 'Miranda');
 
     -- =================================================================
@@ -1253,12 +1235,8 @@ BEGIN
         'cedula', 'V-12345678', 'Pionero', v_rec1_ini
     );
 
-    -- Insignia Aventurero para Juan (5 hitos visitados)
-    INSERT INTO visitante_insignia (
-        tipo_documento, numero_documento, nombre_insignia, fecha_obtencion
-    ) VALUES (
-        'cedula', 'V-12345678', 'Aventurero', v_rec3_ini
-    );
+    -- Insignia Aventurero para Juan se otorga automáticamente por trigger al alcanzar 250 pts
+    -- (no insertar manualmente para evitar conflicto PK)
 
     -- Insignia Pionero para María
     INSERT INTO visitante_insignia (

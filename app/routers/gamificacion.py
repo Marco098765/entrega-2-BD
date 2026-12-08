@@ -9,7 +9,7 @@ from app.schemas.gamificacion import PerfilGamificacionResponse
 from app.services.gamificacion_service import GamificacionService
 from app.db import get_db
 
-router = APIRouter(prefix="/gamificacion", tags=["gamificacion"])
+router = APIRouter(prefix="/api/gamificacion", tags=["gamificacion"])
 
 
 def get_gamificacion_service(db: connection = Depends(get_db)) -> GamificacionService:

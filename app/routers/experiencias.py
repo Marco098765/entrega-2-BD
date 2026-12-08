@@ -15,7 +15,7 @@ from app.schemas.experiencia import (
 from app.services.experiencia_service import ExperienciaService
 from app.db import get_db
 
-router = APIRouter(prefix="/experiencias", tags=["experiencias"])
+router = APIRouter(prefix="/api/experiencias", tags=["experiencias"])
 
 
 def get_experiencia_service(db: connection = Depends(get_db)) -> ExperienciaService:

@@ -13,7 +13,7 @@ from app.schemas.hito import (
 from app.services.hito_service import HitoService
 from app.db import get_db
 
-router = APIRouter(prefix="/hitos", tags=["hitos"])
+router = APIRouter(prefix="/api/hitos", tags=["hitos"])
 
 
 def get_hito_service(db: connection = Depends(get_db)) -> HitoService:

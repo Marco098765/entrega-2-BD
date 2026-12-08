@@ -12,7 +12,7 @@ from app.services.evaluacion_service import (
     desactivar_evaluacion
 )
 
-router = APIRouter(prefix="/evaluaciones", tags=["Evaluaciones"])
+router = APIRouter(prefix="/api/evaluaciones", tags=["Evaluaciones"])
 
 
 @router.post("/", response_model=dict, status_code=status.HTTP_201_CREATED)

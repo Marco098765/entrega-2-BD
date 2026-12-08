@@ -253,13 +253,20 @@ END;
 $$;
 
 -- ============================================================
--- PROCEDIMIENTOS ALMACENADOS (para compatibilidad)
+-- FUNCIONES WRAPPER (para compatibilidad con procedimientos)
 -- ============================================================
 
--- Procedimiento 1: Reporte de afluencia
-CREATE OR REPLACE PROCEDURE sp_reporte_afluencia(
+-- Función 1: Reporte de afluencia
+CREATE OR REPLACE FUNCTION sp_reporte_afluencia(
     p_fecha_inicio DATE,
     p_fecha_fin DATE
+)
+RETURNS TABLE (
+    nombre_parroquia VARCHAR(80),
+    nombre_municipio VARCHAR(80),
+    nombre_estado VARCHAR(60),
+    total_visitas BIGINT,
+    nivel_demanda VARCHAR(10)
 )
 LANGUAGE plpgsql
 AS $$
@@ -275,8 +282,13 @@ BEGIN
 END;
 $$;
 
--- Procedimiento 2: Reporte de incidencias
-CREATE OR REPLACE PROCEDURE sp_reporte_incidencias()
+-- Función 2: Reporte de incidencias
+CREATE OR REPLACE FUNCTION sp_reporte_incidencias()
+RETURNS TABLE (
+    nivel_severidad VARCHAR(10),
+    total_incidencias BIGINT,
+    tiempo_promedio_resolucion_horas NUMERIC
+)
 LANGUAGE plpgsql
 AS $$
 BEGIN
@@ -285,8 +297,8 @@ BEGIN
 END;
 $$;
 
--- Procedimiento 3: Reporte de calidad (parámetros opcionales para filtros)
-CREATE OR REPLACE PROCEDURE sp_reporte_calidad(
+-- Función 3: Reporte de calidad (parámetros opcionales para filtros)
+CREATE OR REPLACE FUNCTION sp_reporte_calidad(
     p_tipo_documento VARCHAR(10) DEFAULT NULL,
     p_numero_documento VARCHAR(20) DEFAULT NULL,
     p_nombre_ruta VARCHAR(150) DEFAULT NULL,
@@ -295,6 +307,12 @@ CREATE OR REPLACE PROCEDURE sp_reporte_calidad(
     p_nombre_hito VARCHAR(150) DEFAULT NULL,
     p_nombre_parroquia_hito VARCHAR(80) DEFAULT NULL,
     p_nombre_estado_hito VARCHAR(60) DEFAULT NULL
+)
+RETURNS TABLE (
+    entidad VARCHAR(150),
+    promedio_calificacion NUMERIC,
+    indice_seguridad_promedio NUMERIC,
+    total_evaluaciones BIGINT
 )
 LANGUAGE plpgsql
 AS $$

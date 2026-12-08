@@ -8,7 +8,7 @@ $(document).ready(function() {
 
 // Cargar perfil de gamificación
 function cargarPerfilGamificacion() {
-    apiRequest('/gamificacion/perfil')
+    apiRequest('/api/gamificacion/perfil')
         .done(function(data) {
             // Actualizar resumen
             $('#puntos-totales').text(formatNumber(data.puntos_totales));

@@ -207,19 +207,22 @@ CREATE OR REPLACE FUNCTION sp_visitante_registrar(
 ) RETURNS INT AS $$
 DECLARE
     v_id_cuenta INT;
+    v_password_hash VARCHAR;
 BEGIN
+    v_password_hash := crypt(p_contrasena, gen_salt('bf'));
+    
     INSERT INTO cuenta (contrasena, tipo_miembro)
-    VALUES (crypt(p_contrasena, gen_salt('bf')), 'VISITANTE')
+    VALUES (v_password_hash, 'VISITANTE')
     RETURNING id_cuenta INTO v_id_cuenta;
 
     INSERT INTO visitante (
         tipo_documento, numero_documento, nombres, apellidos,
         pais_origen, idioma_nativo, telefono_emergencia, grupo_sanguineo,
-        id_cuenta
+        password_hash, id_cuenta
     ) VALUES (
         p_tipo_documento, p_numero_documento, p_nombres, p_apellidos,
         p_pais_origen, p_idioma_nativo, p_telefono_emergencia, p_grupo_sanguineo,
-        v_id_cuenta
+        v_password_hash, v_id_cuenta
     );
 
     RETURN v_id_cuenta;
@@ -309,9 +312,12 @@ CREATE OR REPLACE FUNCTION sp_guia_registrar(
 DECLARE
     v_id_cuenta    INT;
     v_id_prestador INT;
+    v_password_hash VARCHAR;
 BEGIN
+    v_password_hash := crypt(p_contrasena, gen_salt('bf'));
+    
     INSERT INTO cuenta (contrasena, tipo_miembro)
-    VALUES (crypt(p_contrasena, gen_salt('bf')), 'GUIA')
+    VALUES (v_password_hash, 'GUIA')
     RETURNING id_cuenta INTO v_id_cuenta;
 
     INSERT INTO prestador (tipo_miembro) VALUES ('GUIA')
@@ -320,11 +326,11 @@ BEGIN
     INSERT INTO guia (
         nro_rtn, codigo_licencia, acreditacion_oficial,
         anios_trayectoria, tarifa_horaria, zona_geografica_asignada,
-        id_cuenta, id_prestador
+        password_hash, id_cuenta, id_prestador
     ) VALUES (
         p_nro_rtn, p_codigo_licencia, p_acreditacion_oficial,
         p_anios_trayectoria, p_tarifa_horaria, p_zona_geografica,
-        v_id_cuenta, v_id_prestador
+        v_password_hash, v_id_cuenta, v_id_prestador
     );
 
     RETURN v_id_cuenta;
@@ -413,9 +419,12 @@ CREATE OR REPLACE FUNCTION sp_comercio_registrar(
 DECLARE
     v_id_cuenta    INT;
     v_id_prestador INT;
+    v_password_hash VARCHAR;
 BEGIN
+    v_password_hash := crypt(p_contrasena, gen_salt('bf'));
+    
     INSERT INTO cuenta (contrasena, tipo_miembro)
-    VALUES (crypt(p_contrasena, gen_salt('bf')), 'COMERCIO')
+    VALUES (v_password_hash, 'COMERCIO')
     RETURNING id_cuenta INTO v_id_cuenta;
 
     INSERT INTO prestador (tipo_miembro) VALUES ('COMERCIO')
@@ -426,13 +435,13 @@ BEGIN
         nro_permiso_sanitario, cuenta_bancaria,
         latitud, longitud, elevacion,
         nombre_parroquia, nombre_municipio, nombre_estado,
-        id_cuenta, id_prestador
+        password_hash, id_cuenta, id_prestador
     ) VALUES (
         p_rif, p_razon_social, p_categoria_comercial, p_aforo,
         p_nro_permiso_sanitario, p_cuenta_bancaria,
         p_latitud, p_longitud, p_elevacion,
         p_nombre_parroquia, p_nombre_municipio, p_nombre_estado,
-        v_id_cuenta, v_id_prestador
+        v_password_hash, v_id_cuenta, v_id_prestador
     );
 
     RETURN v_id_cuenta;
@@ -518,17 +527,20 @@ CREATE OR REPLACE FUNCTION sp_institucion_registrar(
 ) RETURNS INT AS $$
 DECLARE
     v_id_cuenta INT;
+    v_password_hash VARCHAR;
 BEGIN
+    v_password_hash := crypt(p_contrasena, gen_salt('bf'));
+    
     INSERT INTO cuenta (contrasena, tipo_miembro)
-    VALUES (crypt(p_contrasena, gen_salt('bf')), 'INSTITUCION')
+    VALUES (v_password_hash, 'INSTITUCION')
     RETURNING id_cuenta INTO v_id_cuenta;
 
     INSERT INTO institucion (
         rif_institucional, denominacion_oficial, nivel_territorial,
-        funcionario_enlace, decreto_adscripcion, id_cuenta
+        funcionario_enlace, decreto_adscripcion, password_hash, id_cuenta
     ) VALUES (
         p_rif_institucional, p_denominacion_oficial, p_nivel_territorial,
-        p_funcionario_enlace, p_decreto_adscripcion, v_id_cuenta
+        p_funcionario_enlace, p_decreto_adscripcion, v_password_hash, v_id_cuenta
     );
 
     RETURN v_id_cuenta;
@@ -1388,52 +1400,6 @@ $$ LANGUAGE plpgsql
 -- =====================================================================
 -- §5. CRUD DE PARADAS DE TRANSPORTE
 -- =====================================================================
-
-CREATE OR REPLACE FUNCTION sp_parada_crear(
-    p_cod_terminal              VARCHAR,
-    p_nombre                    VARCHAR,
-    p_modalidad                 VARCHAR,
-    p_tarifa_basica             NUMERIC,
-    p_nivel_accesibilidad       VARCHAR,
-    p_estado_disponibilidad     VARCHAR,
-    p_frecuencia_paso_min       INT,
-    p_aforo_maximo              INT,
-    p_latitud                   NUMERIC,
-    p_longitud                  NUMERIC,
-    p_elevacion                 NUMERIC,
-    p_hora_apertura             TIME,
-    p_hora_cierre               TIME,
-    p_tiene_techo               BOOLEAN,
-    p_tiene_iluminacion         BOOLEAN,
-    p_tiene_taquilla            BOOLEAN,
-    p_tiene_vigilancia          BOOLEAN,
-    p_tiene_estacionamiento     BOOLEAN,
-    p_tiene_resguardo_bicicletas BOOLEAN
-) RETURNS BOOLEAN AS $$
-BEGIN
-    INSERT INTO parada_transporte (
-        cod_terminal, nombre, modalidad, tarifa_basica,
-        nivel_accesibilidad, estado_disponibilidad,
-        frecuencia_paso_min, aforo_maximo,
-        latitud, longitud, elevacion,
-        hora_apertura, hora_cierre,
-        tiene_techo, tiene_iluminacion, tiene_taquilla,
-        tiene_vigilancia, tiene_estacionamiento, tiene_resguardo_bicicletas
-    ) VALUES (
-        p_cod_terminal, p_nombre, p_modalidad, p_tarifa_basica,
-        p_nivel_accesibilidad, p_estado_disponibilidad,
-        p_frecuencia_paso_min, p_aforo_maximo,
-        p_latitud, p_longitud, p_elevacion,
-        p_hora_apertura, p_hora_cierre,
-        p_tiene_techo, p_tiene_iluminacion, p_tiene_taquilla,
-        p_tiene_vigilancia, p_tiene_estacionamiento, p_tiene_resguardo_bicicletas
-    );
-    RETURN TRUE;
-END;
-$$ LANGUAGE plpgsql
-   SECURITY DEFINER
-   SET search_path = public, pg_temp;
-
 
 CREATE OR REPLACE FUNCTION sp_parada_actualizar(
     p_cod_terminal              VARCHAR,

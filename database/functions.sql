@@ -531,23 +531,20 @@ BEGIN
     END LOOP;
 
     -- 3. Actualizar nivel en visitante_nivel basado en el mayor umbral alcanzado
-    UPDATE visitante_nivel vn
-       SET nombre_nivel = COALESCE((
-           SELECT n.nombre_nivel
-           FROM nivel n
-           JOIN visitante v ON v.id_cuenta = p_visitante_id
-           WHERE n.puntos_requeridos <= v.puntos_experiencia
-           ORDER BY n.puntos_requeridos DESC
-           LIMIT 1
-       ), 'Viajero')
-     WHERE vn.tipo_documento = (SELECT tipo_documento FROM visitante WHERE id_cuenta = p_visitante_id)
-       AND vn.numero_documento = (SELECT numero_documento FROM visitante WHERE id_cuenta = p_visitante_id)
-       AND vn.nombre_nivel = (
-           SELECT nombre_nivel FROM visitante_nivel
-           WHERE tipo_documento = (SELECT tipo_documento FROM visitante WHERE id_cuenta = p_visitante_id)
-             AND numero_documento = (SELECT numero_documento FROM visitante WHERE id_cuenta = p_visitante_id)
-           ORDER BY fecha_obtencion DESC LIMIT 1
-       );
+    -- Insertar nuevo nivel (no UPDATE porque nombre_nivel es parte de la PK)
+    INSERT INTO visitante_nivel (tipo_documento, numero_documento, nombre_nivel, fecha_obtencion)
+    SELECT v.tipo_documento, v.numero_documento,
+           COALESCE((
+               SELECT n.nombre_nivel
+               FROM nivel n
+               WHERE n.puntos_requeridos <= v.puntos_experiencia
+               ORDER BY n.puntos_requeridos DESC
+               LIMIT 1
+           ), 'Viajero'),
+           CURRENT_TIMESTAMP
+    FROM visitante v
+    WHERE v.id_cuenta = p_visitante_id
+    ON CONFLICT DO NOTHING;
 END;
 $$ LANGUAGE plpgsql
    SECURITY DEFINER

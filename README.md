@@ -2,7 +2,7 @@
 
 Sistema de gestión de rutas turísticas construido con FastAPI, PostgreSQL, Jinja2, Bootstrap y DataTables.
 
-## 🚀 Inicio Rápido
+## Inicio Rápido
 
 ### Prerrequisitos
 - Docker y Docker Compose instalados
@@ -19,6 +19,18 @@ Esto levantará tres servicios:
 - **db** (PostgreSQL 16): puerto 5432
 - **adminer** (Adminer): http://localhost:8080
 
+
+### inicializar base de datos
+
+# Ejecutar los scripts en el orden correcto
+docker compose exec -T db psql -U rutas_user -d rutas_venezuela < database/ddl.sql
+docker compose exec -T db psql -U rutas_user -d rutas_venezuela < database/constraints.sql
+docker compose exec -T db psql -U rutas_user -d rutas_venezuela < database/functions.sql
+docker compose exec -T db psql -U rutas_user -d rutas_venezuela < database/triggers.sql
+docker compose exec -T db psql -U rutas_user -d rutas_venezuela < database/security_roles.sql
+docker compose exec -T db psql -U rutas_user -d rutas_venezuela < database/seed_data.sql
+
+
 ### URLs de acceso
 
 | Servicio | URL | Credenciales |
@@ -28,7 +40,7 @@ Esto levantará tres servicios:
 | **ReDoc** | http://localhost:8000/redoc | - |
 | **Adminer (DB Admin)** | http://localhost:8080 | Sistema: PostgreSQL<br>Servidor: db<br>Usuario: rutas_user<br>Contraseña: rutas_password<br>Base de datos: rutas_venezuela |
 
-## 🧪 Ejecutar Tests
+##  Ejecutar Tests
 
 ```bash
 # Todos los tests

@@ -12,7 +12,7 @@ from app.schemas.ruta import (
 from app.services.ruta_service import RutaService
 from app.db import get_db
 
-router = APIRouter(prefix="/rutas", tags=["rutas"])
+router = APIRouter(prefix="/api/rutas", tags=["rutas"])
 
 
 def get_ruta_service(db: connection = Depends(get_db)) -> RutaService:

@@ -12,7 +12,7 @@ from app.services.auth_service import hash_password
 from app.services.actor_service import ActorService
 
 
-router = APIRouter(prefix="/actores", tags=["actores"])
+router = APIRouter(prefix="/api/actores", tags=["actores"])
 
 
 # ============================================================

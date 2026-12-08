@@ -127,6 +127,25 @@
 - **Todos los módulos 001-010 completados al 100%** ✅
 - El proyecto está listo para integración completa y despliegue.
 
+## 8. Fix Crítico de Routing (2026-12-08)
+- **Problema**: Frontend views mostraban respuestas JSON de API en lugar de templates HTML. Las rutas API y frontend estaban mezcladas.
+- **Solución**: Separación completa de rutas:
+  - **API endpoints** → Prefijo `/api/...` (12 routers actualizados: hitos, paradas, rutas, incidencias, evaluaciones, experiencias, credenciales, auth, actores, reportes, gamificacion, recomendaciones, wallet)
+  - **Frontend HTML routes** → Rutas raíz (`/hitos`, `/rutas`, `/paradas`, `/incidencias`, `/evaluaciones`, `/experiencias`, `/credenciales`, `/auth/login`, `/reportes/*`, `/perfil`, `/mis-recomendaciones`, `/mi-wallet`)
+- **Cambios en `app/main.py`**:
+  - Actualizados imports y registro de routers con prefijos `/api/`
+  - Agregadas rutas frontend faltantes para `paradas` y `evaluaciones`
+  - Reportes router ahora solo sirve endpoints JSON (`/api/reportes/*/data`) y PDF
+  - Agregado endpoint auxiliar `/api/vias` para formulario de paradas (retorna tramos de vía con ID sintético via ROW_NUMBER(), filtros opcionales por estado/municipio y solo operativas)
+- **Cambios en Frontend**:
+  - `base.html`: Navbar Bootstrap actualizado con enlaces a todos los módulos (Hitos, Paradas, Rutas, Incidencias, Evaluaciones, Reportes dropdown, Valor Agregado dropdown, Login)
+  - `hitos/list.html`: Sección Leaflet.js con mapa interactivo y marcadores personalizados
+  - `hitos-list.js`: Inicialización Leaflet y actualización de marcadores desde API
+  - `reportes/*.html`: Links PDF actualizados a `/api/reportes/.../pdf`
+  - 8 archivos JS actualizados para usar endpoints `/api/...`
+  - Creados `paradas-list.js` y `paradas-form.js` con DataTables y lógica de formulario
+- **Estado**: ✅ Implementado. Pendiente: ejecutar regresión completa cuando esté disponible entorno Python/Docker.
+
 ### Módulo 010 — Valor Agregado (COMPLETADO)
 - [x] T-01 DDL: Tablas de Gamificación (`database/31_schema_gamificacion.sql` — perfil_gamificacion, insignia, usuario_insignia)
 - [x] T-02 Triggers PL/pgSQL: Puntos e Insignias (`database/32_integrity_gamificacion.sql` — +50 XP por recorrido completado, +10 XP por visita a hito, asignación automática de insignias por umbrales)

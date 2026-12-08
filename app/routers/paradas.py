@@ -12,7 +12,7 @@ from app.schemas.parada import (
 from app.services.parada_service import ParadaService
 from app.db import get_db
 
-router = APIRouter(prefix="/paradas", tags=["paradas"])
+router = APIRouter(prefix="/api/paradas", tags=["paradas"])
 
 
 def get_parada_service(db: connection = Depends(get_db)) -> ParadaService:
