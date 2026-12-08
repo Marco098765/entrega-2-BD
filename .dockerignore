@@ -1,0 +1,18 @@
+# Carpetas locales que Docker NO debe leer
+venv/
+.venv/
+__pycache__/
+*.pyc
+.git/
+.github/
+.pytest_cache/
+
+# Archivos de configuración locales
+.env
+freellmapi-data/
+especificaciones/
+herramienta opencode/
+
+# Archivos generados
+*.pdf
+*.log
