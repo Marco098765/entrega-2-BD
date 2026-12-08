@@ -10,7 +10,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.db import init_db_pool, close_db_pool
-from app.routers import hitos, paradas, rutas, incidencias, evaluaciones, experiencias, credenciales, auth, actores, reportes
+from app.routers import hitos, paradas, rutas, incidencias, evaluaciones, experiencias, credenciales, auth, actores, reportes, gamificacion, recomendaciones, wallet
 from app.config import SECRET_KEY
 
 
@@ -60,6 +60,9 @@ app.include_router(credenciales.router)
 app.include_router(auth.router)
 app.include_router(actores.router)
 app.include_router(reportes.router)
+app.include_router(gamificacion.router)
+app.include_router(recomendaciones.router)
+app.include_router(wallet.router)
 
 # Templates (para servir frontend Jinja2)
 templates = Jinja2Templates(directory="frontend/templates")
@@ -368,3 +371,25 @@ def reporte_incidencias(request: Request):
 def reporte_calidad(request: Request):
     """Vista del reporte de calidad turística."""
     return templates.TemplateResponse("reportes/calidad.html", {"request": request})
+
+
+# ============================================================
+# RUTAS FRONTEND (Jinja2) - Valor Agregado (Módulo 010)
+# ============================================================
+
+@app.get("/perfil", response_class=HTMLResponse, tags=["frontend"])
+def gamificacion_perfil(request: Request):
+    """Vista del perfil de gamificación del visitante."""
+    return templates.TemplateResponse("gamificacion/perfil.html", {"request": request})
+
+
+@app.get("/mis-recomendaciones", response_class=HTMLResponse, tags=["frontend"])
+def recomendaciones_list(request: Request):
+    """Vista de rutas recomendadas para el visitante."""
+    return templates.TemplateResponse("recomendaciones/list.html", {"request": request})
+
+
+@app.get("/mi-wallet", response_class=HTMLResponse, tags=["frontend"])
+def wallet_list(request: Request):
+    """Vista de la wallet digital del visitante."""
+    return templates.TemplateResponse("wallet/list.html", {"request": request})

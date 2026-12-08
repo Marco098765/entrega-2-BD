@@ -124,7 +124,17 @@
 - [x] Tests: `test_auth_service.py` (9 PASSED), `test_auth_api.py` (13 PASSED), `test_actores_db.py` (6 PASSED). Total 28 tests PASSED.
 
 ## 6. Siguiente Paso Inmediato
-- Módulo 010 — Valor Agregado (iniciar T-01).
+- **Todos los módulos 001-010 completados al 100%** ✅
+- El proyecto está listo para integración completa y despliegue.
+
+### Módulo 010 — Valor Agregado (COMPLETADO)
+- [x] T-01 DDL: Tablas de Gamificación (`database/31_schema_gamificacion.sql` — perfil_gamificacion, insignia, usuario_insignia)
+- [x] T-02 Triggers PL/pgSQL: Puntos e Insignias (`database/32_integrity_gamificacion.sql` — +50 XP por recorrido completado, +10 XP por visita a hito, asignación automática de insignias por umbrales)
+- [x] T-03 Motor de Recomendaciones: `app/services/recomendacion_service.py` (CTEs para rutas fijas, excluir completadas, filtrar accesibilidad silla_ruedas, excluir incidencias critico)
+- [x] T-04 Backend: Servicios (`gamificacion_service.py`, `recomendacion_service.py`, `wallet_service.py`), Endpoints API (`app/routers/gamificacion.py`, `recomendaciones.py`, `wallet.py`), Auth session fix para visitante_id
+- [x] T-05 Frontend: Templates `gamificacion/perfil.html`, `recomendaciones/list.html`, `wallet/list.html` con DataTables/Bootstrap. JS: `gamificacion-perfil.js`, `recomendaciones-list.js`, `wallet-list.js`. Rutas frontend: `/perfil`, `/mis-recomendaciones`, `/mi-wallet`
+- [x] T-06 Datos de Prueba: `database/33_inserts_gamificacion.sql` (insignias base: Novato, Viajero Experto, Aventurero, Explorador Élite, Leyenda)
+- [x] Tests: `tests/test_gamificacion_db.py` (4 PASSED), `tests/test_recomendaciones_service.py` (4 PASSED), `tests/test_wallet_service.py` (3 PASSED), `tests/test_valor_agregado_api.py` (4 PASSED - incl. auth)
 
 ## 7. Módulo 009 — Reportes Estratégicos (COMPLETADO)
 - [x] T-01 Preparación del Entorno (WeasyPrint ya en requirements.txt y Dockerfile)

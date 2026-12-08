@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}Mi Wallet - RutasVenezuela{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h1><i class="fas fa-wallet me-2"></i>Mi Wallet Digital</h1>
+        <p class="text-muted">Credenciales activas y experiencias promocionales disponibles</p>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <a href="{{ url_for('gamificacion_perfil') }}" class="btn btn-outline-primary">
+            <i class="fas fa-trophy me-1"></i>Mi Perfil
+        </a>
+        <a href="{{ url_for('recomendaciones_list') }}" class="btn btn-outline-secondary ms-2">
+            <i class="fas fa-compass me-1"></i>Recomendaciones
+        </a>
+    </div>
+</div>
+
+<!-- Resumen Wallet -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white h-100">
+            <div class="card-body text-center">
+                <h2 class="mb-1" id="credenciales-activas">0</h2>
+                <p class="mb-0">Credenciales Activas</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white h-100">
+            <div class="card-body text-center">
+                <h2 class="mb-1" id="experiencias-vigentes">0</h2>
+                <p class="mb-0">Experiencias Vigentes</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white h-100">
+            <div class="card-body text-center">
+                <h2 class="mb-1" id="total-ahorro">$0.00</h2>
+                <p class="mb-0">Descuentos Totales</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white h-100">
+            <div class="card-body text-center">
+                <h2 class="mb-1" id="proximas-vencer">0</h2>
+                <p class="mb-0">Por Vencer (7 días)</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Credenciales Digitales (Estado: Emitido) -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-ticket-alt me-1"></i>Credenciales Digitales (Emitidas)</h5>
+                <span class="badge bg-primary" id="count-credenciales">0 credenciales</span>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table id="tabla-credenciales" class="table table-striped table-hover table-sm" style="width:100%">
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Hito / Comercio</th>
+                                <th>Fecha Programada</th>
+                                <th>Monto</th>
+                                <th>Beneficiarios</th>
+                                <th class="text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="credenciales-tbody">
+                            <!-- Los datos se cargan vía AJAX -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="credenciales-empty" class="text-center py-4" style="display: none;">
+                    <i class="fas fa-ticket-alt fa-3x text-muted mb-2"></i>
+                    <p class="text-muted">No tienes credenciales en estado "emitido"</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Experiencias Promocionales Vigentes -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-gift me-1"></i>Experiencias Promocionales Vigentes</h5>
+                <span class="badge bg-success" id="count-experiencias">0 experiencias</span>
+            </div>
+            <div class="card-body">
+                <div class="row" id="experiencias-container">
+                    <!-- Las experiencias se cargan dinámicamente como tarjetas -->
+                </div>
+                <div id="experiencias-empty" class="text-center py-4" style="display: none;">
+                    <i class="fas fa-gift fa-3x text-muted mb-2"></i>
+                    <p class="text-muted">No hay experiencias promocionales vigentes</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para ver detalles de credencial -->
+<div class="modal fade" id="modalCredencial" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Detalles de Credencial</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modal-credencial-content">
+                <!-- Cargado dinámicamente -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para ver detalles de experiencia -->
+<div class="modal fade" id="modalExperiencia" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Detalles de Experiencia Promocional</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modal-experiencia-content">
+                <!-- Cargado dinámicamente -->
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', path='js/wallet-list.js') }}"></script>
+{% endblock %}

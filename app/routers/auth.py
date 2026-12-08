@@ -43,7 +43,7 @@ async def login(
 ):
     """
     Inicia sesión validando credenciales contra la vista unificada vista_actores_login.
-    Crea una sesión con el identificador y rol del actor.
+    Crea una sesión con el identificador, rol y datos específicos del actor.
     """
     with db.cursor(cursor_factory=RealDictCursor) as cur:
         # Buscar actor en la vista unificada
@@ -67,6 +67,22 @@ async def login(
         # Guardar en sesión
         request.session["identificador"] = actor["identificador"]
         request.session["rol"] = actor["rol"]
+        
+        # Para visitantes, también guardar visitante_id (id_cuenta) y tipo/numero documento
+        if actor["rol"] == "visitante":
+            # identificador = "tipo_documento:numero_documento"
+            tipo_doc, num_doc = actor["identificador"].split(":", 1)
+            request.session["visitante_tipo_documento"] = tipo_doc
+            request.session["visitante_numero_documento"] = num_doc
+            
+            # Obtener id_cuenta del visitante (es el visitante_id para gamificación)
+            cur.execute("""
+                SELECT id_cuenta FROM visitante
+                WHERE tipo_documento = %s AND numero_documento = %s
+            """, (tipo_doc, num_doc))
+            visitante_row = cur.fetchone()
+            if visitante_row:
+                request.session["visitante_id"] = visitante_row["id_cuenta"]
         
         return LoginResponse(
             success=True,
