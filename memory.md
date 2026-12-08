@@ -125,7 +125,9 @@
 
 ## 6. Siguiente Paso Inmediato
 - **Todos los módulos 001-010 completados al 100%** ✅
+- **Fix crítico TemplateResponse (2026-12-08)**: 33 endpoints corregidos en `app/main.py` para usar la nueva firma de Starlette.
 - El proyecto está listo para integración completa y despliegue.
+- **Pendiente**: Verificar con `curl http://localhost:8000/rutas` y `curl http://localhost:8000/hitos` que devuelven 200 OK cuando esté disponible entorno Python/Docker.
 
 ## 8. Fix Crítico de Routing (2026-12-08)
 - **Problema**: Frontend views mostraban respuestas JSON de API en lugar de templates HTML. Las rutas API y frontend estaban mezcladas.
@@ -145,6 +147,14 @@
   - 8 archivos JS actualizados para usar endpoints `/api/...`
   - Creados `paradas-list.js` y `paradas-form.js` con DataTables y lógica de formulario
 - **Estado**: ✅ Implementado. Pendiente: ejecutar regresión completa cuando esté disponible entorno Python/Docker.
+
+## 9. Fix Crítico de TemplateResponse (2026-12-08)
+- **Problema**: `TypeError: unhashable type: 'dict'` en todas las vistas frontend. Las llamadas a `templates.TemplateResponse` usaban la firma antigua de Starlette (`templates.TemplateResponse("template.html", {"request": request})`), incompatible con versiones nuevas de Starlette/FastAPI.
+- **Solución**: Cambio masivo en `app/main.py` (33 ocurrencias) a la nueva firma:
+  - **Antes**: `templates.TemplateResponse("template.html", {"request": request, "var": valor})`
+  - **Después**: `templates.TemplateResponse(request=request, name="template.html", context={"var": valor})`
+- **Vistas corregidas**: hitos (3), paradas (3), rutas (4), incidencias (4), evaluaciones (2), experiencias (3), credenciales (4), auth/login (1), actores (3), reportes (3), gamificacion/perfil (1), recomendaciones (1), wallet (1). Total: 33 endpoints.
+- **Estado**: ✅ Implementado. Pendiente: verificar con curl cuando esté disponible entorno Python/Docker.
 
 ### Módulo 010 — Valor Agregado (COMPLETADO)
 - [x] T-01 DDL: Tablas de Gamificación (`database/31_schema_gamificacion.sql` — perfil_gamificacion, insignia, usuario_insignia)

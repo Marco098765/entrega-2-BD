@@ -85,20 +85,19 @@ def frontend_root(request: Request):
 @app.get("/hitos", response_class=HTMLResponse, tags=["frontend"])
 def hitos_list(request: Request):
     """Listado de hitos con DataTables."""
-    return templates.TemplateResponse("hitos/list.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="hitos/list.html")
 
 
 @app.get("/hitos/crear", response_class=HTMLResponse, tags=["frontend"])
 def hito_create(request: Request):
     """Formulario para crear nuevo hito."""
-    return templates.TemplateResponse("hitos/form.html", {"request": request, "hito": None, "modo": "crear"})
+    return templates.TemplateResponse(request=request, name="hitos/form.html", context={"hito": None, "modo": "crear"})
 
 
 @app.get("/hitos/editar/{nombre_hito}/{nombre_parroquia}/{nombre_municipio}/{nombre_estado}", response_class=HTMLResponse, tags=["frontend"])
 def hito_edit(request: Request, nombre_hito: str, nombre_parroquia: str, nombre_municipio: str, nombre_estado: str):
     """Formulario para editar hito existente."""
-    return templates.TemplateResponse("hitos/form.html", {
-        "request": request,
+    return templates.TemplateResponse(request=request, name="hitos/form.html", context={
         "hito": {
             "nombre_hito": nombre_hito,
             "nombre_parroquia": nombre_parroquia,
@@ -223,20 +222,19 @@ def health_check():
 @app.get("/paradas", response_class=HTMLResponse, tags=["frontend"])
 def paradas_list(request: Request):
     """Listado de paradas con DataTables."""
-    return templates.TemplateResponse("paradas/list.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="paradas/list.html")
 
 
 @app.get("/paradas/crear", response_class=HTMLResponse, tags=["frontend"])
 def parada_create(request: Request):
     """Formulario para crear nueva parada."""
-    return templates.TemplateResponse("paradas/form.html", {"request": request, "parada": None, "modo": "crear"})
+    return templates.TemplateResponse(request=request, name="paradas/form.html", context={"parada": None, "modo": "crear"})
 
 
 @app.get("/paradas/editar/{parada_id}", response_class=HTMLResponse, tags=["frontend"])
 def parada_edit(request: Request, parada_id: int):
     """Formulario para editar parada existente."""
-    return templates.TemplateResponse("paradas/form.html", {
-        "request": request,
+    return templates.TemplateResponse(request=request, name="paradas/form.html", context={
         "parada": {"id": parada_id},
         "modo": "editar"
     })
@@ -249,20 +247,19 @@ def parada_edit(request: Request, parada_id: int):
 @app.get("/rutas", response_class=HTMLResponse, tags=["frontend"])
 def rutas_list(request: Request):
     """Listado de rutas con DataTables."""
-    return templates.TemplateResponse("rutas/list.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="rutas/list.html")
 
 
 @app.get("/rutas/crear", response_class=HTMLResponse, tags=["frontend"])
 def ruta_create(request: Request):
     """Formulario para crear nueva ruta."""
-    return templates.TemplateResponse("rutas/form.html", {"request": request, "ruta": None, "modo": "crear"})
+    return templates.TemplateResponse(request=request, name="rutas/form.html", context={"ruta": None, "modo": "crear"})
 
 
 @app.get("/rutas/editar/{ruta_id}", response_class=HTMLResponse, tags=["frontend"])
 def ruta_edit(request: Request, ruta_id: int):
     """Formulario para editar ruta existente."""
-    return templates.TemplateResponse("rutas/form.html", {
-        "request": request,
+    return templates.TemplateResponse(request=request, name="rutas/form.html", context={
         "ruta": {"id": ruta_id},
         "modo": "editar"
     })
@@ -271,8 +268,7 @@ def ruta_edit(request: Request, ruta_id: int):
 @app.get("/rutas/{ruta_id}", response_class=HTMLResponse, tags=["frontend"])
 def ruta_detalle(request: Request, ruta_id: int):
     """Ficha de detalle de una ruta."""
-    return templates.TemplateResponse("rutas/detalle.html", {
-        "request": request,
+    return templates.TemplateResponse(request=request, name="rutas/detalle.html", context={
         "ruta": {"id": ruta_id}
     })
 
@@ -284,7 +280,7 @@ def ruta_detalle(request: Request, ruta_id: int):
 @app.get("/incidencias", response_class=HTMLResponse, tags=["frontend"])
 def incidencias_list(request: Request):
     """Listado de incidencias con DataTables."""
-    return templates.TemplateResponse("incidencias/list.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="incidencias/list.html")
 
 
 @app.get("/incidencias/nueva", response_class=HTMLResponse, tags=["frontend"])
@@ -308,8 +304,7 @@ def incidencia_create(request: Request):
             """)
             tramos = [{"id": r[0], "nombre_via": r[1], "nro_tramo": r[2]} for r in cur.fetchall()]
     
-    return templates.TemplateResponse("incidencias/form.html", {
-        "request": request, 
+    return templates.TemplateResponse(request=request, name="incidencias/form.html", context={
         "incidencia": None, 
         "modo": "crear",
         "hitos": hitos,
@@ -320,8 +315,7 @@ def incidencia_create(request: Request):
 @app.get("/incidencias/{numero_reporte}", response_class=HTMLResponse, tags=["frontend"])
 def incidencia_detalle(request: Request, numero_reporte: int):
     """Ficha de detalle de una incidencia."""
-    return templates.TemplateResponse("incidencias/form.html", {
-        "request": request,
+    return templates.TemplateResponse(request=request, name="incidencias/form.html", context={
         "incidencia": {"numero_reporte": numero_reporte},
         "modo": "ver"
     })
@@ -330,7 +324,7 @@ def incidencia_detalle(request: Request, numero_reporte: int):
 @app.get("/incidencias/panel", response_class=HTMLResponse, tags=["frontend"])
 def incidencias_panel(request: Request):
     """Panel institucional de gestión de incidencias."""
-    return templates.TemplateResponse("incidencias/panel.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="incidencias/panel.html")
 
 
 # ============================================================
@@ -340,13 +334,13 @@ def incidencias_panel(request: Request):
 @app.get("/evaluaciones", response_class=HTMLResponse, tags=["frontend"])
 def evaluaciones_list(request: Request):
     """Listado de evaluaciones con DataTables."""
-    return templates.TemplateResponse("evaluaciones/list.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="evaluaciones/list.html")
 
 
 @app.get("/evaluaciones/crear", response_class=HTMLResponse, tags=["frontend"])
 def evaluacion_create(request: Request):
     """Formulario para crear nueva evaluación."""
-    return templates.TemplateResponse("evaluaciones/form.html", {"request": request, "evaluacion": None, "modo": "crear"})
+    return templates.TemplateResponse(request=request, name="evaluaciones/form.html", context={"evaluacion": None, "modo": "crear"})
 
 
 # ============================================================
@@ -356,20 +350,19 @@ def evaluacion_create(request: Request):
 @app.get("/experiencias", response_class=HTMLResponse, tags=["frontend"])
 def experiencias_list(request: Request):
     """Listado de experiencias promocionales con DataTables."""
-    return templates.TemplateResponse("experiencias/list.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="experiencias/list.html")
 
 
 @app.get("/experiencias/crear", response_class=HTMLResponse, tags=["frontend"])
 def experiencia_create(request: Request):
     """Formulario para crear nueva experiencia promocional."""
-    return templates.TemplateResponse("experiencias/form.html", {"request": request, "experiencia": None, "modo": "crear"})
+    return templates.TemplateResponse(request=request, name="experiencias/form.html", context={"experiencia": None, "modo": "crear"})
 
 
 @app.get("/experiencias/editar/{titulo}/{fecha_activacion}", response_class=HTMLResponse, tags=["frontend"])
 def experiencia_edit(request: Request, titulo: str, fecha_activacion: str):
     """Formulario para editar experiencia existente."""
-    return templates.TemplateResponse("experiencias/form.html", {
-        "request": request,
+    return templates.TemplateResponse(request=request, name="experiencias/form.html", context={
         "experiencia": {
             "titulo": titulo,
             "fecha_activacion": fecha_activacion
@@ -385,20 +378,19 @@ def experiencia_edit(request: Request, titulo: str, fecha_activacion: str):
 @app.get("/credenciales", response_class=HTMLResponse, tags=["frontend"])
 def credenciales_list(request: Request):
     """Listado de credenciales digitales con DataTables."""
-    return templates.TemplateResponse("credenciales/list.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="credenciales/list.html")
 
 
 @app.get("/credenciales/crear", response_class=HTMLResponse, tags=["frontend"])
 def credencial_create(request: Request):
     """Formulario para crear nueva credencial digital."""
-    return templates.TemplateResponse("credenciales/form.html", {"request": request, "credencial": None, "modo": "crear"})
+    return templates.TemplateResponse(request=request, name="credenciales/form.html", context={"credencial": None, "modo": "crear"})
 
 
 @app.get("/credenciales/editar/{credencial_id}", response_class=HTMLResponse, tags=["frontend"])
 def credencial_edit(request: Request, credencial_id: int):
     """Formulario para editar credencial existente."""
-    return templates.TemplateResponse("credenciales/form.html", {
-        "request": request,
+    return templates.TemplateResponse(request=request, name="credenciales/form.html", context={
         "credencial": {"id": credencial_id},
         "modo": "editar"
     })
@@ -407,7 +399,7 @@ def credencial_edit(request: Request, credencial_id: int):
 @app.get("/credenciales/validador", response_class=HTMLResponse, tags=["frontend"])
 def credencial_validador(request: Request):
     """Validador público de credenciales (escaneo QR)."""
-    return templates.TemplateResponse("credenciales/validador.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="credenciales/validador.html")
 
 
 # ============================================================
@@ -417,7 +409,7 @@ def credencial_validador(request: Request):
 @app.get("/login", response_class=HTMLResponse, tags=["frontend"])
 def login_page(request: Request):
     """Página de inicio de sesión."""
-    return templates.TemplateResponse("auth/login.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="auth/login.html")
 
 
 # ============================================================
@@ -427,7 +419,7 @@ def login_page(request: Request):
 @app.get("/actores", response_class=HTMLResponse, tags=["frontend"])
 def actores_list(request: Request):
     """Listado de actores con DataTables."""
-    return templates.TemplateResponse("actores/list.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="actores/list.html")
 
 
 @app.get("/actores/crear/{tipo}", response_class=HTMLResponse, tags=["frontend"])
@@ -436,7 +428,7 @@ def actor_create(request: Request, tipo: str):
     if tipo not in ['visitante', 'guia', 'comercio', 'institucion']:
         from fastapi.responses import RedirectResponse
         return RedirectResponse(url="/actores")
-    return templates.TemplateResponse("actores/form.html", {"request": request, "actor": None, "modo": "crear", "tipo": tipo})
+    return templates.TemplateResponse(request=request, name="actores/form.html", context={"actor": None, "modo": "crear", "tipo": tipo})
 
 
 @app.get("/actores/editar/{tipo}/{identificador}", response_class=HTMLResponse, tags=["frontend"])
@@ -445,8 +437,7 @@ def actor_edit(request: Request, tipo: str, identificador: str):
     if tipo not in ['visitante', 'guia', 'comercio', 'institucion']:
         from fastapi.responses import RedirectResponse
         return RedirectResponse(url="/actores")
-    return templates.TemplateResponse("actores/form.html", {
-        "request": request,
+    return templates.TemplateResponse(request=request, name="actores/form.html", context={
         "actor": {"identificador": identificador},
         "modo": "editar",
         "tipo": tipo
@@ -488,8 +479,7 @@ def reporte_afluencia(request: Request, fecha_inicio: str = None, fecha_fin: str
     except ValueError:
         datos = []
     
-    return templates.TemplateResponse("reportes/afluencia.html", {
-        "request": request,
+    return templates.TemplateResponse(request=request, name="reportes/afluencia.html", context={
         "datos": datos,
         "fecha_inicio": fecha_inicio,
         "fecha_fin": fecha_fin,
@@ -524,8 +514,7 @@ def reporte_incidencias(request: Request, fecha_inicio: str = None, fecha_fin: s
     except ValueError:
         datos = []
     
-    return templates.TemplateResponse("reportes/incidencias.html", {
-        "request": request,
+    return templates.TemplateResponse(request=request, name="reportes/incidencias.html", context={
         "datos": datos,
         "fecha_inicio": fecha_inicio,
         "fecha_fin": fecha_fin,
@@ -547,8 +536,7 @@ def reporte_calidad(request: Request, prestador_id: str = None):
     except ValueError:
         datos = []
     
-    return templates.TemplateResponse("reportes/calidad.html", {
-        "request": request,
+    return templates.TemplateResponse(request=request, name="reportes/calidad.html", context={
         "datos": datos,
         "prestador_id": prestador_id,
         "titulo": "Reporte de Calidad Turística"
@@ -562,16 +550,16 @@ def reporte_calidad(request: Request, prestador_id: str = None):
 @app.get("/perfil", response_class=HTMLResponse, tags=["frontend"])
 def gamificacion_perfil(request: Request):
     """Vista del perfil de gamificación del visitante."""
-    return templates.TemplateResponse("gamificacion/perfil.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="gamificacion/perfil.html")
 
 
 @app.get("/mis-recomendaciones", response_class=HTMLResponse, tags=["frontend"])
 def recomendaciones_list(request: Request):
     """Vista de rutas recomendadas para el visitante."""
-    return templates.TemplateResponse("recomendaciones/list.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="recomendaciones/list.html")
 
 
 @app.get("/mi-wallet", response_class=HTMLResponse, tags=["frontend"])
 def wallet_list(request: Request):
     """Vista de la wallet digital del visitante."""
-    return templates.TemplateResponse("wallet/list.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="wallet/list.html")
