@@ -124,11 +124,11 @@ class RutaService:
         """Lista rutas con paginación, búsqueda y ordenamiento."""
         # Validar order_by para prevenir inyección SQL
         allowed_order_fields = {
-            "id", "nombre", "municipio_origen_id", "tipo",
+            "id", "nombre_ruta", "municipio_origen_id", "tipo",
             "duracion_estimada", "mejor_horario", "nivel_dificultad", "activo"
         }
         if order_by not in allowed_order_fields:
-            order_by = "nombre"
+            order_by = "nombre_ruta"
         if order_dir.lower() not in ("asc", "desc"):
             order_dir = "asc"
 

@@ -135,7 +135,8 @@ $(document).ready(function() {
                 d.municipio = $('#filter-municipio').val();
                 d.parroquia = $('#filter-parroquia').val();
                 d.estado_operativo = $('#filter-estado-operativo').val();
-                d.libre_acceso = $('#filter-libre-acceso').val() === '' ? null : $('#filter-libre-acceso').val() === 'true';
+                const libreAcceso = $('#filter-libre-acceso').val();
+                d.libre_acceso = libreAcceso && libreAcceso !== '' ? libreAcceso === 'true' : null;
             },
             dataSrc: function(json) {
                 // Actualizar contador

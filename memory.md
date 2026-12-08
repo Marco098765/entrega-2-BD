@@ -43,21 +43,24 @@
 - [x] T-05 Backend: Esquemas Pydantic (`app/schemas/hito.py`) y Servicio (`app/services/hito_service.py`).
 - [x] T-06 Backend: Endpoints CRUD y Haversine (`app/routers/hitos.py`).
 - [x] T-07 Frontend: Template base (`frontend/templates/base.html`) y Listado con DataTables (`frontend/templates/hitos/list.html`).
+- [x] T-08 Frontend: JS filtros hitos - parámetro `libre_acceso` solo se envía si tiene valor real.
+
+### Módulo 002 — Paradas de Transporte (COMPLETADO)
 
 ### Módulo 002 — Paradas de Transporte (COMPLETADO)
 - [x] T-01 DDL Tablas (database/05_schema_paradas.sql) — via, parada_transporte, equipamiento_parada.
 - [x] T-02 Trigger de Vía Cerrada (database/06_integrity_paradas.sql) — fn_trg_parada_via_cerrada.
 - [x] T-03 Backend: Esquemas Pydantic (app/schemas/parada.py) y Servicio (app/services/parada_service.py).
 - [x] T-04 Backend: Endpoints API CRUD (app/routers/paradas.py).
-- [x] T-05 Frontend: Templates list.html y form.html con DataTables.
+- [x] T-05 Frontend: Templates list.html y form.html con DataTables. **Fix: Cambiado `accesible` por `es_accesible` en paradas-list.js para coincidir con el schema de Python**.
 - [x] T-06 Datos de prueba (database/08_inserts_paradas.sql).
 
 ### Módulo 003 — Rutas Turísticas (COMPLETADO)
 - [x] T-01 DDL Tablas (database/09_schema_rutas.sql) — via, ruta, ruta_paso, guia_ruta + tablas mínimas temporales para FKs (municipio, hito, guia, visitante, parada_transporte).
 - [x] T-02 Trigger de secuencia de pasos (database/10_integrity_rutas.sql) — fn_trg_ruta_secuencia_pasos (RN-02: >=2 pasos; RN-03: sin saltos en nro_orden). Trigger STATEMENT con tablas de transición NEW_TABLE/OLD_TABLE.
-- [x] T-03 Backend: Esquemas y Servicio (app/schemas/ruta.py, app/services/ruta_service.py) — transacción atómica ruta+pasos, paginación/búsqueda/orden.
+- [x] T-03 Backend: Esquemas y Servicio (app/schemas/ruta.py, app/services/ruta_service.py) — transacción atómica ruta+pasos, paginación/búsqueda/orden. **Fix: Corregido ORDER BY de r.nombre a r.nombre_ruta en ruta_service.py**.
 - [x] T-04 Backend: Endpoints API (app/routers/rutas.py) — CRUD, adscripción/desadscripción de guías (RN-05), historial de recorridos (RN-06), borrado lógico (RN-07).
-- [x] T-05 Frontend: Listado/DataTables (rutas/list.html), Formulario con orden numérico de pasos (rutas/form.html), Detalle con pasos y guías (rutas/detalle.html). Rutas frontend registradas en app/main.py.
+- [x] T-05 Frontend: Listado/DataTables (rutas/list.html), Formulario con orden numérico de pasos (rutas/form.html), Detalle con pasos y guías (rutas/detalle.html). Rutas frontend registradas en app/main.py. **Fix: Corregido r.nombre por r.nombre_ruta en consulta SQL**.
 - [x] T-06 Datos de Prueba y Verificación Final (database/12_inserts_rutas.sql) — "Ruta del Cacao", "Ruta Histórica Caracas", "Ruta Ávila Dinámica" (3 rutas, >=2 pasos cada una), guías adscritos, historial de recorridos.
 
 ### Módulo 004 — Incidencias en Ruta (COMPLETADO)
@@ -78,7 +81,7 @@
 - [x] T-03 Backend: Esquemas Pydantic (`app/schemas/evaluacion.py`) y Servicio (`app/services/evaluacion_service.py`) implementados.
 - [x] T-04 Backend: Endpoints API (`app/routers/evaluaciones.py`) registrados en `app/main.py`.
 - [x] T-05 Frontend: Templates `list.html` (DataTables) y `form.html` (formulario con estrellas 1-5) creados en `frontend/templates/evaluaciones/`.
-- [x] T-06 Datos de Prueba: `database/20_inserts_evaluaciones.sql` creado y verificado flow end-to-end.
+- [x] T-06 Datos de Prueba: `database/20_inserts_evaluaciones.sql` creado y verificado flow end-to-end. **Fix: Parámetros `calificacion_minima` y `verificado` solo se envían si tienen valor, y se eliminó la barra diagonal final en la URL del fetch**.
 
 ### Módulo 006 — Experiencias Promocionales (COMPLETADO)
 - [x] T-01 DDL: Tabla `experiencia_promocional` integrada en `database/ddl.sql` (líneas 435-460) con constraints CHECK y XOR comercio/guia. Columnas rif_comercio, nro_rtn_guia, codigo_licencia_guia como NULL para permitir XOR.

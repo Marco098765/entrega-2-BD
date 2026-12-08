@@ -28,7 +28,7 @@ $(document).ready(function() {
                 // Filtros personalizados
                 d.modalidad = $('#filter-modalidad').val();
                 d.estado_disponibilidad = $('#filter-estado-operativo').val();
-                d.nivel_accesibilidad = $('#filter-accesible').val() === '' ? null : $('#filter-accesible').val();
+                d.nivel_accesibilidad = $('#filter-es_accesible').val() === '' ? null : $('#filter-es_accesible').val();
             },
             dataSrc: function(json) {
                 // Actualizar contador

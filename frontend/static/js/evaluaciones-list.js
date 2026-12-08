@@ -25,8 +25,10 @@ $(document).ready(function() {
                 }
 
                 // Filtros personalizados
-                d.calificacion_minima = $('#filter-calificacion').val() ? parseInt($('#filter-calificacion').val()) : null;
-                d.verificado = $('#filter-verificado').val() === '' ? null : $('#filter-verificado').val() === 'true';
+                const calificacion = $('#filter-calificacion').val();
+                d.calificacion_minima = calificacion !== '' ? parseInt(calificacion) : null;
+                const verificadoVal = $('#filter-verificado').val();
+                d.verificado = verificadoVal !== '' ? verificadoVal === 'true' : null;
                 d.buscar = $('#filter-buscar').val() || null;
             },
             dataSrc: function(json) {
