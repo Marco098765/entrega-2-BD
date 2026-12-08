@@ -332,6 +332,7 @@ GRANT EXECUTE ON FUNCTION
     fn_promedio_calificacion_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR),
     fn_indice_seguridad_promedio_ruta(VARCHAR, VARCHAR, VARCHAR),
     fn_indice_seguridad_promedio_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR),
+    fn_gamificacion_actualizar_puntos_y_insignias(INTEGER, INTEGER),
     sp_reporte_afluencia(DATE, DATE),
     sp_reporte_incidencias(),
     sp_reporte_calidad(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
@@ -382,7 +383,8 @@ GRANT EXECUTE ON FUNCTION
     fn_credencial_listar(VARCHAR, VARCHAR, TEXT, INT, INT),
     fn_incidencia_historial(INT),
     fn_verificar_credencial(VARCHAR, TIMESTAMP),
-    fn_haversine_distancia_m(NUMERIC, NUMERIC, NUMERIC, NUMERIC)
+    fn_haversine_distancia_m(NUMERIC, NUMERIC, NUMERIC, NUMERIC),
+    fn_gamificacion_actualizar_puntos_y_insignias(INTEGER, INTEGER)
     TO rutas_guia;
 
 
@@ -504,6 +506,7 @@ GRANT EXECUTE ON FUNCTION
     fn_haversine_distancia_m(NUMERIC, NUMERIC, NUMERIC, NUMERIC),
     fn_eta_ruta_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR),
     fn_contar_incidencias_activas_vencidas(),
+    fn_gamificacion_actualizar_puntos_y_insignias(INTEGER, INTEGER),
     sp_reporte_afluencia(DATE, DATE),
     sp_reporte_incidencias(),
     sp_reporte_calidad(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)

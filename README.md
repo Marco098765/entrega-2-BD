@@ -1,221 +1,138 @@
-# RutasVenezuela — Segunda Entrega (Grupo 7)
+# Rutas Turísticas - Sistema de Gestión
 
-Plataforma web para la gestión de rutas turísticas patrimoniales de Venezuela. Incluye
-observatorio de infraestructura, paradas de transporte, monitoreo de incidencias, Reporte 2,
-puntos de anclaje de realidad aumentada y seguridad lógica real en PostgreSQL.
+Sistema de gestión de rutas turísticas construido con FastAPI, PostgreSQL, Jinja2, Bootstrap y DataTables.
 
-## Stack
+## 🚀 Inicio Rápido
 
-- **Frontend:** React 19 + Vite + Bootstrap 5 (sin router externo; navegación por estado).
-- **Backend:** Node.js + Express 5 + `pg`.
-- **Base de datos:** PostgreSQL 18 (`rutas_venezuela`), 49 tablas, roles reales, triggers,
-  funciones, procedimientos y vistas de reportes.
-- **Seguridad:** autenticación con bcrypt (`pgcrypto`), token HMAC propio y `SET LOCAL ROLE`
-  sobre la cuenta `usr_app_backend` (`NOINHERIT`).
+### Prerrequisitos
+- Docker y Docker Compose instalados
+- Puerto 8000, 8080 y 5432 disponibles
 
-## Requisitos
+### Levantar la aplicación
 
-- Node.js 20 o superior (probado con Node 24).
-- PostgreSQL 18 (probado con 18.6).
-- `psql` en el `PATH` o ruta completa al binario.
-- npm.
-
----
-
-## 1. Base de datos
-
-Crear la base:
-
-```sql
-CREATE DATABASE rutas_venezuela;
+```bash
+docker compose up --build
 ```
 
-Ejecutar los scripts **en orden estricto** desde `database/`:
+Esto levantará tres servicios:
+- **api** (FastAPI): http://localhost:8000
+- **db** (PostgreSQL 16): puerto 5432
+- **adminer** (Adminer): http://localhost:8080
 
-| Orden | Script | Contenido |
-|-------|--------|-----------|
-| 01 | `ddl.sql` | 49 tablas, PK/FK, CHECKs, triggers base e índices de apoyo. |
-| 02 | `constraints.sql` | Restricciones adicionales. |
-| 03 | `functions.sql` | Funciones utilitarias, búsqueda RA 3D y triggers base. |
-| 04 | `triggers.sql` | Reglas de negocio (hitos, paradas, vías y prórrogas). |
-| 05 | `procedures.sql` | Procedimientos transaccionales y listados paginados. |
-| 06 | `seed_data.sql` | Datos de prueba realistas de Venezuela. |
-| 07 | `reportes.sql` | Vistas de Reporte 1, 2, 3, dashboard y panel de incidencias. |
-| 08 | `security_roles.sql` | Roles, cuentas, privilegios y grants. |
+### URLs de acceso
 
-Ejemplo en PowerShell:
+| Servicio | URL | Credenciales |
+|----------|-----|--------------|
+| **Aplicación Web** | http://localhost:8000 | - |
+| **Documentación Swagger** | http://localhost:8000/docs | - |
+| **ReDoc** | http://localhost:8000/redoc | - |
+| **Adminer (DB Admin)** | http://localhost:8080 | Sistema: PostgreSQL<br>Servidor: db<br>Usuario: rutas_user<br>Contraseña: rutas_password<br>Base de datos: rutas_venezuela |
 
-```powershell
-$env:PGPASSWORD='admin123'
-$psql='C:\Program Files\PostgreSQL\18\bin\psql.exe'
-$dir='.\entrega-2-BD\database'
-foreach ($f in @('ddl.sql','constraints.sql','functions.sql','triggers.sql',
-                 'procedures.sql','seed_data.sql','reportes.sql','security_roles.sql')) {
-  & $psql -U postgres -h localhost -d rutas_venezuela -v ON_ERROR_STOP=1 -f (Join-Path $dir $f)
-}
+## 🧪 Ejecutar Tests
+
+```bash
+# Todos los tests
+docker compose exec api python -m pytest -v
+
+# Tests específicos
+docker compose exec api python -m pytest tests/test_rutas.py -v
+
+# Con coverage
+docker compose exec api python -m pytest --cov=app -v
 ```
 
-Datos iniciales: 16 hitos, 8 paradas, 8 vías, 12 incidencias, 10 anclajes RA, 15 cuentas.
+## 📁 Estructura del Proyecto
 
-> `ddl.sql` elimina y recrea las tablas. Ejecutar siempre sobre una base limpia o de pruebas.
-
----
-
-## 2. Backend
-
-```powershell
-cd entrega-2-BD\backend
-npm install
+```
+.
+├── backend/
+│   ├── app/
+│   │   ├── main.py              # Punto de entrada FastAPI
+│   │   ├── routers/             # Endpoints HTTP
+│   │   ├── schemas/             # Modelos Pydantic (request/response)
+│   │   └── services/            # Lógica de negocio
+│   ├── Dockerfile
+│   └── requirements.txt
+├── database/
+│   ├── ddl.sql                  # Esquema completo (tablas, índices)
+│   ├── constraints.sql          # Constraints CHECK, FK, UNIQUE
+│   ├── functions.sql            # Funciones PL/pgSQL
+│   ├── triggers.sql             # Triggers de integridad y gamificación
+│   ├── procedures.sql           # Procedimientos almacenados (sp_*)
+│   ├── views.sql                # Vistas materializadas/regulares
+│   ├── reportes.sql             # Consultas de reporting
+│   ├── security_roles.sql       # Roles, grants, RLS
+│   └── seed_data.sql            # Datos de prueba masivos (5E, 10M, 15P, 20H, 10P, 5R, 3G, 3C, 2I, 5V + más)
+├── frontend/
+│   ├── templates/               # Jinja2 + Bootstrap + DataTables
+│   └── static/                  # CSS, JS, imágenes
+├── docker-compose.yml
+└── README.md
 ```
 
-Crear `backend/.env` (puede copiarse de `.env.example`):
+## 🗄️ Base de Datos
 
+### Roles de Seguridad
+- **rutas_owner**: DDL + DML completo (dueño del esquema)
+- **rutas_app**: Backend/API (usa SET ROLE a roles funcionales para RLS)
+- **rutas_admin**: Operador BD (BYPASSRLS, login)
+- **rutas_reporte**: Solo lectura de vistas de reporte (BI, login)
+- **rutas_visitante/guia/comercio/institucion**: Roles funcionales (NOLOGIN, SET ROLE desde la app)
+
+### Datos de Prueba (seed_data.sql)
+El seed incluye datos realistas:
+- **5 Estados** (Distrito Capital, Miranda, Aragua, Carabobo, La Guaira)
+- **10 Municipios** (Libertador, Chacao, Baruta, Sucre, Girardot, Mario Briceño Iragorry, Valencia, Naguanagua, Vargas, Carlos Soublette)
+- **15 Parroquias**
+- **20 Hitos** (naturales, culturales, históricos, religiosos, gastronómicos, recreativos)
+- **10 Paradas** (con coordenadas NUMERIC, elevación, accesibilidad; metro, bus, teleférico)
+- **5 Rutas** (4 fijas + 1 dinámica; dificultad fácil/moderado/difícil)
+- **3 Guías Turísticos** (certificados, idiomas, especialidades: historia, ecoturismo, ornitología)
+- **3 Comercios** (restaurantes, café, posada)
+- **2 Instituciones** (Alcaldía, Gobernación)
+- **5 Visitantes** (perfiles diversos: 3 cédula VE, 2 pasaporte; 3 español, 1 inglés)
+- **Incidencias, Evaluaciones, Experiencias, Credenciales, Gamificación** (XP, insignias, niveles)
+
+> **Nota**: Contraseña de todos los usuarios de prueba: `pass1234`
+
+> **Nota**: Los actores (guías, comercios, instituciones, visitantes) se registran vía procedimientos `sp_registrar_*` para respetar triggers de integridad (P1, P1b).
+
+### Coordenadas
+- Latitud, Longitud, Elevación: tipo `NUMERIC` (sin PostGIS)
+
+## 🔧 Desarrollo
+
+### Variables de Entorno (.env)
 ```env
-PORT=3001
-CORS_ORIGIN=http://localhost:5173
+# Application
+APP_ENV=development
 
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=rutas_venezuela
-DB_USER=postgres
-DB_PASSWORD=admin123
+# FreeLLMAPI
+FREELLMAPI_API_KEY=freellmapi-xxxxxxxxxxxx
+ENCRYPTION_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
-DB_APP_USER=usr_app_backend
-DB_APP_PASSWORD=Rutas_Backend_2026!
-AUTH_SECRET=rutas_venezuela_local_secret_2026
+# Database
+POSTGRES_USER=rutas_user
+POSTGRES_PASSWORD=rutas_password
+POSTGRES_DB=rutas_venezuela
+DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+TEST_DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/rutas_venezuela_test
+
+# Security
+JWT_SECRET_KEY=tu-clave-secreta-super-segura
 ```
 
-Iniciar:
+### Migraciones / Cambios en BD
+1. Modifica los archivos SQL en `database/` (orden: ddl → constraints → functions → triggers → procedures → views → security_roles → seed_data)
+2. Reinicia contenedores: `docker compose down -v && docker compose up --build`
 
-```powershell
-npm run dev
-```
+## 📦 Despliegue Producción
 
-API en `http://localhost:3001/api`. Health checks: `/api/health` y `/api/health/db`.
+1. Cambia `SECRET_KEY` y contraseñas en `.env`
+2. Usa `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d`
+3. Configura proxy reverso (nginx/Traefik) con TLS
+4. Habilita backups automáticos de PostgreSQL
 
----
+## 📄 Licencia
 
-## 3. Frontend
-
-```powershell
-cd entrega-2-BD\frontend
-npm install
-npm run dev
-```
-
-Abrir `http://localhost:5173`. Vite proxifica `/api` hacia `http://localhost:3001`.
-También puede definirse `VITE_API_URL` en `frontend/.env`.
-
-Build de producción:
-
-```powershell
-npm run build
-```
-
----
-
-## 4. Usuarios demo
-
-| Rol | Identificador | Contraseña | Uso |
-|-----|---------------|------------|-----|
-| Institución | `G-20000001-1` | `ClaveSegura123` | CRUD de hitos, paradas, vías, incidencias, Reporte 2 y anclajes. |
-| Visitante | `V-26123456` | `ClaveSegura123` | Consulta y reporte de incidencias propias. |
-| Institución | `G-20000003-3` | `ClaveSegura123` | Segunda institución demo. |
-| Visitante | `V-27456789` | `ClaveSegura123` | Segundo visitante demo. |
-
-Cuentas directas de PostgreSQL para pruebas en `psql`:
-
-| Cuenta | Contraseña | Rol |
-|--------|------------|-----|
-| `usr_institucion_demo` | `Rutas_Inst_2026!` | `rol_institucion` |
-| `usr_visitante_demo` | `Rutas_Vis_2026!` | `rol_visitante` |
-| `usr_admin_rutas` | `Rutas_Admin_2026!` | `rol_admin_bd` |
-| `usr_app_backend` | `Rutas_Backend_2026!` | `NOINHERIT` (backend) |
-
----
-
-## 5. Seguridad lógica
-
-Roles de negocio: `rol_admin_bd`, `rol_auth`, `rol_institucion`, `rol_visitante`, `rol_guia`,
-`rol_comercio`.
-
-- El backend usa `usr_app_backend` con `NOINHERIT`; cada petición abre una transacción y ejecuta
-  `SET LOCAL ROLE <rol>` según el actor autenticado.
-- `rol_visitante` no puede crear/modificar/eliminar hitos, paradas, vías, anclajes ni gestionar
-  incidencias.
-- `rol_institucion` gestiona el observatorio, las incidencias y los anclajes.
-- `cuenta.contrasena` está protegida a nivel de columna: los roles de negocio no pueden leerla.
-
-Prueba de bloqueo real (`42501`):
-
-```sql
-SET ROLE rol_visitante;
-SELECT contrasena FROM cuenta LIMIT 1;       -- falla
-DELETE FROM hito;                             -- falla
-SELECT * FROM fn_hito_listar_filtrado();      -- funciona
-RESET ROLE;
-```
-
----
-
-## 6. Módulos y pantallas
-
-| Módulo | Pantalla | Descripción |
-|--------|----------|-------------|
-| Acceso y actores | Login / Acceso y Actores | Login, registro de visitantes e instituciones, perfil, accesibilidad, directorios y demostración de seguridad. |
-| Observatorio | Hitos W-02 / W-03 | Listado filtrable, ficha con métricas, CRUD, categorías, horarios, coordenadas 3D y libre acceso. |
-| Observatorio | Paradas y Panel de Vías | CRUD de paradas, equipamiento, vías e hitos asociados, cambio de estado de vías y trigger de `en_mantenimiento`. |
-| Monitoreo | W-05 Panel de Incidencias | Reporte, confirmación, prórrogas, rechazo y cierre según rol. |
-| Monitoreo | Reporte 2 | KPIs, severidades, tiempos de respuesta, incidencias vencidas e impresión/PDF. |
-| Anclajes RA | Anclajes RA + Cercanía 3D | CRUD de anclajes por hito y búsqueda de cercanía 3D en radio configurable (demo 50 m). |
-
-### Enlace W-03 → Anclajes RA
-
-En la edición de un hito, el botón **Gestionar Anclajes RA** abre la pantalla de anclajes
-filtrada por ese hito.
-
----
-
-## 7. Endpoints principales
-
-- `POST /api/auth/login`, `/register/visitante`, `/register/institucion`, `GET /me`,
-  `POST /change-password`.
-- `GET /api/territorio/estados`, `/municipios`, `/parroquias`, `/categorias`.
-- `GET|POST|PUT|DELETE /api/hitos` y `GET /api/hitos/detalle`.
-- `GET|POST|PUT|DELETE /api/paradas` y `GET /api/paradas/detalle`.
-- `GET /api/vias`, `/catalogo`, `/detalle` y `PUT /api/vias/estado`.
-- `GET|POST /api/incidencias`, `GET /detalle`, `POST /:numero/confirmar`, `/:numero/prorroga`,
-  `/:numero/rechazar`, `/:numero/cerrar`.
-- `GET /api/reportes/incidencias`.
-- `GET|POST|PUT|DELETE /api/anclajes-ra` y `GET /api/anclajes-ra/cercanos`.
-
----
-
-## 8. Verificación final para la defensa
-
-1. Login institución y visitante con las cuentas demo.
-2. Hitos: listar, filtrar, crear, editar, tocar `libre_acceso` y horarios; intentar dejar un
-   hito sin categorías o sin horarios y comprobar el error.
-3. Paradas: crear una parada activa con vía habilitada; intentar crearla sin vías o con una vía
-   en `cierre_total`.
-4. Panel de Vías: pasar una vía a `cierre_total` y comprobar el paso automático de paradas a
-   `en_mantenimiento`.
-5. Incidencias: reportar como visitante; confirmar, prorrogar y cerrar como institución;
-   comprobar que una confirmación con fecha vencida exige prórroga.
-6. Reporte 2: revisar KPIs, detalle y alertas de vencidas; usar **Imprimir / Guardar PDF**.
-7. Anclajes RA: abrir desde W-03, crear/editar/eliminar un anclaje y verificar el filtro por
-   hito.
-8. Cercanía 3D: buscar con las coordenadas de Plaza Bolívar (`10.506000, -66.914600, 900.00`) y
-   radio 50 → deben aparecer **3 anclajes**; con radio 100 → **4**.
-9. Visitante: comprobar que solo puede consultar y reportar incidencias, sin acciones de gestión.
-10. Seguridad: `SET ROLE rol_visitante` y verificar los bloqueos `42501`.
-
----
-
-## 9. Notas
-
-- La incidencia modela el destino con un XOR hito/tramo mediante columnas nullable y el
-  `CHECK ck_incidencia_hito_o_tramo` (no existen tablas separadas `incidencia_hito`/`incidencia_tramo`).
-- La cercanía 3D usa Haversine + diferencia de elevación, sin PostGIS.
-- El Reporte 2 se exporta a PDF con la impresión del navegador.
-- `PLAN_SPRINTS_AZAEL.md` es un archivo local de seguimiento y está ignorado por Git.
+Proyecto interno - Todos los derechos reservados.

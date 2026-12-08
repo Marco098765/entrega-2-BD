@@ -2,7 +2,9 @@
 -- RutasVenezuela — triggers.sql
 -- Triggers de negocio (R-E, R-F, R-G, R-H, R-J, R-K,
 --                     P1, P1b, P2, P3, canje en horario,
---                     regla 4 cierre inmutable, regla 5 vigencia)
+--                     regla 4 cierre inmutable, regla 5 vigencia,
+--                     RN-02/RN-03 secuencia de ruta,
+--                     gamificación XP automático)
 -- Requiere: ddl.sql + constraints.sql + functions.sql
 -- =====================================================================
 
@@ -38,14 +40,24 @@ DROP TRIGGER IF EXISTS trg_prestador_tiene_subrow          ON prestador;
 DROP TRIGGER IF EXISTS trg_via_tiene_tramo_1               ON tramo_via;
 DROP TRIGGER IF EXISTS trg_tramo_via_proteger_tramo_1      ON tramo_via;
 
+-- RN-02/RN-03 Secuencia de pasos de ruta
+DROP TRIGGER IF EXISTS trg_ruta_secuencia_pasos            ON paso_ruta;
+
 -- Reglas 4, 5 y 9
 DROP TRIGGER IF EXISTS trg_validar_canje_credencial        ON credencial_digital;
 DROP TRIGGER IF EXISTS trg_incidencia_activa_vigente       ON incidencia;
 DROP TRIGGER IF EXISTS trg_incidencia_cierre_inmutable     ON incidencia;
 
+-- Gamificación
+DROP TRIGGER IF EXISTS trg_recorrido_completado_xp         ON recorrido;
+DROP TRIGGER IF EXISTS trg_visita_hito_completada_xp       ON visita_hito;
+
 -- Funciones de trigger
 DROP FUNCTION IF EXISTS fn_trg_validar_subtipo_cuenta()           CASCADE;
 DROP FUNCTION IF EXISTS fn_trg_validar_subtipo_prestador()        CASCADE;
+DROP FUNCTION IF EXISTS fn_trg_ruta_secuencia_pasos()             CASCADE;
+DROP FUNCTION IF EXISTS fn_trg_recorrido_completado_xp()          CASCADE;
+DROP FUNCTION IF EXISTS fn_trg_visita_hito_completada_xp()        CASCADE;
 
 -- §0.1: P1 — Subtipos de cuenta coinciden con el discriminador
 CREATE OR REPLACE FUNCTION fn_trg_validar_subtipo_cuenta()
@@ -673,7 +685,133 @@ CREATE TRIGGER trg_incidencia_cierre_inmutable
 
 
 -- =====================================================================
--- §11. VERIFICACIÓN
+-- §12. RN-02/RN-03 — Secuencia de pasos de ruta
+--        RN-02: Una ruta debe tener al menos 2 pasos.
+--        RN-03: La secuencia nro_orden debe ser 1..n sin saltos.
+--        Trigger a nivel de SENTENCIA (FOR EACH STATEMENT) con
+--        tablas de transición para validar multi-fila.
+-- =====================================================================
+
+CREATE OR REPLACE FUNCTION fn_trg_ruta_secuencia_pasos()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_ruta_nombre        VARCHAR(150);
+    v_ruta_municipio     VARCHAR(80);
+    v_ruta_estado        VARCHAR(60);
+    v_total_pasos        INTEGER;
+    v_max_orden          INTEGER;
+    v_min_orden          INTEGER;
+BEGIN
+    -- Recopilar las rutas afectadas (filas nuevas y previas de un UPDATE)
+    FOR v_ruta_nombre, v_ruta_municipio, v_ruta_estado IN
+        SELECT DISTINCT nombre_ruta, nombre_municipio_ruta, nombre_estado_ruta FROM NEW_TABLE
+        UNION
+        SELECT DISTINCT nombre_ruta, nombre_municipio_ruta, nombre_estado_ruta FROM OLD_TABLE
+    LOOP
+        -- Contar pasos y verificar continuidad del nro_orden para la ruta
+        SELECT COUNT(*), MAX(nro_orden), MIN(nro_orden)
+        INTO v_total_pasos, v_max_orden, v_min_orden
+        FROM paso_ruta
+        WHERE nombre_ruta = v_ruta_nombre
+          AND nombre_municipio_ruta = v_ruta_municipio
+          AND nombre_estado_ruta = v_ruta_estado;
+
+        -- RN-02: al menos 2 pasos
+        IF v_total_pasos < 2 THEN
+            RAISE EXCEPTION
+                'La ruta % debe tener al menos 2 pasos (RN-02). Actualmente tiene %.',
+                v_ruta_nombre, v_total_pasos;
+        END IF;
+
+        -- RN-03: no saltos en el orden. El nro_orden debe ser 1..n sin interrupciones.
+        IF v_max_orden <> v_total_pasos OR v_min_orden <> 1 THEN
+            RAISE EXCEPTION
+                'La ruta % tiene saltos en nro_orden (RN-03). La secuencia debe ser 1..% sin interrupciones (min=%, max=%).',
+                v_ruta_nombre, v_total_pasos, v_min_orden, v_max_orden;
+        END IF;
+    END LOOP;
+
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+CREATE TRIGGER trg_ruta_secuencia_pasos
+    AFTER INSERT OR UPDATE ON paso_ruta
+    REFERENCING NEW TABLE AS new_table OLD TABLE AS old_table
+    FOR EACH STATEMENT
+    EXECUTE FUNCTION fn_trg_ruta_secuencia_pasos();
+
+
+-- =====================================================================
+-- §13. GAMIFICACIÓN — XP automático por recorrido y visita completados
+-- =====================================================================
+
+CREATE OR REPLACE FUNCTION fn_trg_recorrido_completado_xp()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_visitante_id INTEGER;
+BEGIN
+    -- Solo actuar si el recorrido se marca como completado
+    IF NEW.completado = TRUE THEN
+        -- Obtener id_cuenta del visitante (FK via cuenta)
+        SELECT id_cuenta INTO v_visitante_id
+        FROM visitante
+        WHERE tipo_documento = NEW.tipo_documento
+          AND numero_documento = NEW.numero_documento;
+
+        IF v_visitante_id IS NOT NULL THEN
+            -- Otorgar 50 XP y evaluar insignias
+            PERFORM fn_gamificacion_actualizar_puntos_y_insignias(v_visitante_id, 50);
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+CREATE TRIGGER trg_recorrido_completado_xp
+    AFTER INSERT ON recorrido
+    FOR EACH ROW
+    EXECUTE FUNCTION fn_trg_recorrido_completado_xp();
+
+
+CREATE OR REPLACE FUNCTION fn_trg_visita_hito_completada_xp()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_visitante_id INTEGER;
+BEGIN
+    -- Solo actuar si la visita se marca como completada
+    IF NEW.completada = TRUE THEN
+        -- Obtener id_cuenta del visitante
+        SELECT id_cuenta INTO v_visitante_id
+        FROM visitante
+        WHERE tipo_documento = NEW.tipo_documento
+          AND numero_documento = NEW.numero_documento;
+
+        IF v_visitante_id IS NOT NULL THEN
+            -- Otorgar 10 XP y evaluar insignias
+            PERFORM fn_gamificacion_actualizar_puntos_y_insignias(v_visitante_id, 10);
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+CREATE TRIGGER trg_visita_hito_completada_xp
+    AFTER INSERT ON visita_hito
+    FOR EACH ROW
+    EXECUTE FUNCTION fn_trg_visita_hito_completada_xp();
+
+
+-- =====================================================================
+-- §14. VERIFICACIÓN
 -- =====================================================================
 SELECT
     trigger_name,

@@ -473,7 +473,89 @@ $$ LANGUAGE sql STABLE
 
 
 -- =====================================================================
--- §6. VERIFICACIÓN
+-- §6. GAMIFICACIÓN — Función auxiliar centralizada
+-- =====================================================================
+-- Actualiza puntos totales del visitante, evalúa insignias cruzadas
+-- y actualiza el nivel basado en el mayor umbral alcanzado.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION fn_gamificacion_actualizar_puntos_y_insignias(
+    p_visitante_id INTEGER,
+    p_puntos_ganados INTEGER
+) RETURNS VOID AS $$
+DECLARE
+    v_puntos_anteriores INTEGER;
+    v_puntos_nuevos INTEGER;
+    v_nueva_insignia RECORD;
+BEGIN
+    -- 1. Obtener o crear perfil de gamificación
+    INSERT INTO visitante_nivel (tipo_documento, numero_documento, nombre_nivel, fecha_obtencion)
+    SELECT v.tipo_documento, v.numero_documento, 'Viajero', CURRENT_TIMESTAMP
+    FROM visitante v
+    WHERE v.id_cuenta = p_visitante_id
+    ON CONFLICT DO NOTHING;
+
+    -- Actualizar puntos_experiencia en visitante
+    UPDATE visitante
+       SET puntos_experiencia = puntos_experiencia + p_puntos_ganados
+     WHERE id_cuenta = p_visitante_id
+     RETURNING puntos_experiencia INTO v_puntos_nuevos;
+
+    v_puntos_anteriores := v_puntos_nuevos - p_puntos_ganados;
+
+    -- 2. Evaluar insignias: buscar insignias cuyo umbral se cruzó
+    --    (puntos_anteriores < puntos_requeridos <= puntos_nuevos)
+    FOR v_nueva_insignia IN
+        SELECT i.nombre_insignia
+        FROM insignia i
+        WHERE i.nombre_insignia IN (
+            SELECT nombre_nivel FROM nivel
+            WHERE puntos_requeridos > v_puntos_anteriores
+              AND puntos_requeridos <= v_puntos_nuevos
+        )
+          AND NOT EXISTS (
+              SELECT 1 FROM visitante_insignia ui
+              JOIN visitante v ON v.tipo_documento = ui.tipo_documento
+                                AND v.numero_documento = ui.numero_documento
+              WHERE v.id_cuenta = p_visitante_id
+                AND ui.nombre_insignia = i.nombre_insignia
+          )
+        ORDER BY (
+            SELECT puntos_requeridos FROM nivel n WHERE n.nombre_nivel = i.nombre_insignia
+        ) ASC
+    LOOP
+        -- Insertar insignia ganada (usar visitante real, no id_cuenta)
+        INSERT INTO visitante_insignia (tipo_documento, numero_documento, nombre_insignia, fecha_obtencion)
+        SELECT v.tipo_documento, v.numero_documento, v_nueva_insignia.nombre_insignia, CURRENT_TIMESTAMP
+        FROM visitante v
+        WHERE v.id_cuenta = p_visitante_id;
+    END LOOP;
+
+    -- 3. Actualizar nivel en visitante_nivel basado en el mayor umbral alcanzado
+    UPDATE visitante_nivel vn
+       SET nombre_nivel = COALESCE((
+           SELECT n.nombre_nivel
+           FROM nivel n
+           JOIN visitante v ON v.id_cuenta = p_visitante_id
+           WHERE n.puntos_requeridos <= v.puntos_experiencia
+           ORDER BY n.puntos_requeridos DESC
+           LIMIT 1
+       ), 'Viajero')
+     WHERE vn.tipo_documento = (SELECT tipo_documento FROM visitante WHERE id_cuenta = p_visitante_id)
+       AND vn.numero_documento = (SELECT numero_documento FROM visitante WHERE id_cuenta = p_visitante_id)
+       AND vn.nombre_nivel = (
+           SELECT nombre_nivel FROM visitante_nivel
+           WHERE tipo_documento = (SELECT tipo_documento FROM visitante WHERE id_cuenta = p_visitante_id)
+             AND numero_documento = (SELECT numero_documento FROM visitante WHERE id_cuenta = p_visitante_id)
+           ORDER BY fecha_obtencion DESC LIMIT 1
+       );
+END;
+$$ LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp;
+
+
+-- =====================================================================
+-- §7. VERIFICACIÓN
 -- =====================================================================
 -- Listar todas las funciones utilitarias
 SELECT
@@ -494,6 +576,7 @@ WHERE pronamespace = 'public'::regnamespace
     'fn_verificar_credencial',
     'fn_puede_evaluar_ruta',
     'fn_puede_evaluar_hito',
-    'fn_contar_incidencias_activas_vencidas'
+    'fn_contar_incidencias_activas_vencidas',
+    'fn_gamificacion_actualizar_puntos_y_insignias'
   )
 ORDER BY proname;
