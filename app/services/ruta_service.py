@@ -147,7 +147,7 @@ class RutaService:
             stats = cur.fetchone()
         
         return {
-            "id": row["id"],
+            "id": row["nombre_ruta"],
             "nombre": row["nombre_ruta"],
             "tipo": tipo,
             "duracion_min": stats["duracion_total"] if stats else 0,
