@@ -3,7 +3,7 @@
 
 from datetime import time
 from decimal import Decimal
-from typing import Optional, List
+from typing import Optional, List, Union
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -55,7 +55,10 @@ class PasoResponse(PasoBase):
 class RutaBase(BaseModel):
     """Campos base comunes para creación y actualización de ruta."""
     nombre: str = Field(..., min_length=1, max_length=150, description="Nombre de la ruta")
-    municipio_origen_id: int = Field(..., gt=0, description="ID del municipio de origen")
+    # municipio_origen_id puede ser int (esquema tests) o str=nombre_municipio (esquema real)
+    municipio_origen_id: Union[int, str] = Field(..., description="ID o nombre del municipio de origen")
+    # Campo opcional para nombre_estado (requerido en esquema real si se usa nombre_municipio)
+    estado_origen: Optional[str] = Field(None, description="Nombre del estado (requerido si municipio_origen_id es nombre)")
     tipo: str = Field(..., description="Tipo de ruta: 'fija' o 'dinamica'")
     duracion_estimada: int = Field(..., gt=0, description="Duración estimada en minutos")
     mejor_horario: Optional[time] = Field(None, description="Mejor horario de inicio")
@@ -84,7 +87,8 @@ class RutaCreate(RutaBase):
 class RutaUpdate(BaseModel):
     """Esquema para actualizar una ruta (campos parciales)."""
     nombre: Optional[str] = Field(None, min_length=1, max_length=150)
-    municipio_origen_id: Optional[int] = Field(None, gt=0)
+    municipio_origen_id: Optional[Union[int, str]] = Field(None, description="ID o nombre del municipio de origen")
+    estado_origen: Optional[str] = Field(None, description="Nombre del estado")
     tipo: Optional[str] = None
     duracion_estimada: Optional[int] = Field(None, gt=0)
     mejor_horario: Optional[time] = None

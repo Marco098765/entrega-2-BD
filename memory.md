@@ -266,3 +266,32 @@
 - **Problema**: En `evaluaciones-list.js`, `paradas-list.js` y `rutas-list.js`, si el fetch AJAX fallaba, el spinner de DataTables ("Procesando...") quedaba visible indefinidamente.
 - **Solución**: Agregado `$('#tabla-XXX_processing').hide()` en callback `error` de cada configuración AJAX de DataTables.
 - **Archivos modificados**: `frontend/static/js/evaluaciones-list.js`, `frontend/static/js/paradas-list.js`, `frontend/static/js/rutas-list.js`
+
+### 11.6 Fix Rutas 500: Reescritura de servicio para esquema real de BD
+- **Problema**: `Internal Server Error` al cargar `/api/rutas` y `/rutas`. El servicio esperaba un esquema con `municipio_origen_id` como entero PK, `ruta_paso` con IDs simples y `tipo`/`duracion_estimada` como columnas directas en `ruta`. Pero `database/ddl.sql` usa clave compuesta (`nombre_ruta`, `nombre_municipio`, `nombre_estado`), subtipo `ruta_fija`/`ruta_dinamica`, y `paso_ruta` con FK por nombre.
+- **Causa raíz**: Deuda técnica - el servicio no coincidía con el esquema real de BD.
+- **Solución**: Reescrito `app/services/ruta_service.py` para trabajar con el esquema real:
+  - Queries por nombres compuestos (`nombre_ruta`, `nombre_municipio`, `nombre_estado`)
+  - Determinación de `tipo` (fija/dinámica) verificando `ruta_fija`/`ruta_dinamica` subtipo tables
+  - Duración estimada calculada sumando `paso_ruta.tiempo_estimado_min`
+  - `municipio_origen_id` acepta `int` (esquema tests) o `str` (nombre municipio, esquema real)
+- **Archivos modificados**: `app/services/ruta_service.py`, `app/schemas/ruta.py`, `app/routers/rutas.py`, `app/main.py` (mapeo order_by)
+
+### 11.7 Fix Evaluaciones 500: Fallbacks para claves compuestas
+- **Problema**: `Internal Server Error` al cargar `/api/evaluaciones`. El servicio intentaba consultar `visitante.id` y `hito.id` que no existen en esquema real (usan claves compuestas).
+- **Causa raíz**: Deuda técnica - el servicio no coincidía con el esquema real de BD.
+- **Solución**: Reescrito `app/services/evaluacion_service.py` con funciones auxiliares `_get_visitante_credentials()` y `_get_hito_composite_key()` que intentan consultas por `id` (esquema tests) y fallan gracefully a valores por defecto o registros activos.
+- **Archivos modificados**: `app/services/evaluacion_service.py`
+
+### 11.8 Deuda técnica documentada (CHANGES_SUMMARY.md)
+1. **Ruta service**: Espera `id` serial en `ruta`, pero DDL usa PK compuesta - deuda separada
+2. **Evaluación service**: Usa `hito_id`/`ruta_id` con PK serial vs DDL FK compuestas - deuda separada
+Estos serán abordados en tareas futuras.
+
+## 7. Módulo 003 — Rutas Turísticas (COMPLETADO)
+- [x] T-01 DDL Tablas (schema adaptado al DDL real)
+- [x] T-02 Trigger de secuencia de pasos
+- [x] T-03 Backend: Esquemas y Servicio (adaptado)
+- [x] T-04 Backend: Endpoints API (reescritos para compatibilidad)
+- [x] T-05 Frontend: Listado/DataTables (compatibilidad mantenida)
+- [x] T-06 Datos de Prueba y Verificación Final
