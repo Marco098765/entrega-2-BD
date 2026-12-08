@@ -190,6 +190,7 @@ CREATE TABLE ruta (
     descripcion          TEXT,
     mejor_horario_inicio TIME         NOT NULL,
     nivel_dificultad     VARCHAR(20)  NOT NULL,
+    activo               BOOLEAN      NOT NULL DEFAULT TRUE,
     CONSTRAINT pk_ruta PRIMARY KEY (nombre_ruta, nombre_municipio, nombre_estado),
     CONSTRAINT fk_ruta_municipio FOREIGN KEY (nombre_municipio, nombre_estado)
         REFERENCES municipio (nombre_municipio, nombre_estado) ON UPDATE CASCADE
@@ -201,6 +202,7 @@ CREATE TABLE via (
     nombre_estado    VARCHAR(60)  NOT NULL,
     tipo_via         VARCHAR(20)  NOT NULL,
     estado_operativo VARCHAR(30)  NOT NULL,
+    activo           BOOLEAN      NOT NULL DEFAULT TRUE,
     CONSTRAINT pk_via PRIMARY KEY (nombre_via, nombre_municipio, nombre_estado),
     CONSTRAINT fk_via_municipio FOREIGN KEY (nombre_municipio, nombre_estado)
         REFERENCES municipio (nombre_municipio, nombre_estado) ON UPDATE CASCADE
@@ -262,6 +264,7 @@ CREATE TABLE parada_transporte (
     tiene_vigilancia           BOOLEAN       NOT NULL,
     tiene_estacionamiento      BOOLEAN       NOT NULL,
     tiene_resguardo_bicicletas BOOLEAN       NOT NULL,
+    activo                     BOOLEAN       NOT NULL DEFAULT TRUE,
     CONSTRAINT pk_parada_transporte PRIMARY KEY (cod_terminal)
 );
 
@@ -466,6 +469,7 @@ CREATE TABLE experiencia_promocional (
     nombre_ruta          VARCHAR(150)  NOT NULL,
     nombre_municipio     VARCHAR(80)   NOT NULL,
     nombre_estado        VARCHAR(60)   NOT NULL,
+    activo               BOOLEAN       NOT NULL DEFAULT TRUE,
     CONSTRAINT pk_experiencia_promocional PRIMARY KEY (titulo, fecha_activacion),
     CONSTRAINT uq_experiencia_promocional_codigo_promocional UNIQUE (codigo_promocional),
     CONSTRAINT fk_experiencia_promocional_comercio FOREIGN KEY (rif_comercio)
@@ -563,6 +567,7 @@ CREATE TABLE incidencia (
     nombre_municipio_via      VARCHAR(80),
     nombre_estado_via         VARCHAR(60),
     nro_tramo                 INTEGER,
+    activo                    BOOLEAN     NOT NULL DEFAULT TRUE,
     CONSTRAINT pk_incidencia PRIMARY KEY (numero_reporte),
     CONSTRAINT fk_incidencia_cuenta FOREIGN KEY (id_cuenta_genera)
         REFERENCES cuenta (id_cuenta) ON UPDATE CASCADE,
@@ -625,6 +630,7 @@ CREATE TABLE evaluacion (
     fecha_emision         DATE        NOT NULL,
     opinion               TEXT,
     verificada            BOOLEAN     NOT NULL DEFAULT FALSE,
+    activo                BOOLEAN     NOT NULL DEFAULT TRUE,
     tipo_documento        VARCHAR(10) NOT NULL,
     numero_documento      VARCHAR(20) NOT NULL,
     nombre_ruta           VARCHAR(150),

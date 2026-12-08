@@ -42,6 +42,13 @@ class ReporteService:
                 AND vh.fecha_hora_visita >= %s
                 AND vh.fecha_hora_visita <= %s
                 AND vh.completada = TRUE
+            LEFT JOIN hito h
+                ON h.nombre_hito = vh.nombre_hito
+                AND h.nombre_parroquia = vh.nombre_parroquia
+                AND h.nombre_municipio = vh.nombre_municipio
+                AND h.nombre_estado = vh.nombre_estado
+                AND h.activo = TRUE
+            WHERE h.nombre_hito IS NOT NULL OR vh.nombre_hito IS NULL
             GROUP BY p.nombre_parroquia, p.nombre_municipio, p.nombre_estado
             ORDER BY total_visitas DESC, p.nombre_parroquia
         """
@@ -74,6 +81,7 @@ class ReporteService:
               AND i.fecha_hora_deteccion <= %s
               AND i.estado_reporte = 'resuelto'
               AND i.fecha_hora_cierre IS NOT NULL
+              AND i.activo = TRUE
             GROUP BY i.nivel_severidad
             ORDER BY 
                 CASE i.nivel_severidad 
@@ -95,13 +103,9 @@ class ReporteService:
         Reporte 3: Calidad Turística.
         
         RN-03: Solo evaluaciones activas (activo = true)
-               Nota: La tabla evaluacion no tiene columna 'activo', 
-               se asume que verificada = TRUE indica evaluación válida
+               Filtra por evaluacion.activo = TRUE, ruta.activo = TRUE, hito.activo = TRUE
         """
-        # La tabla evaluacion no tiene columna 'activo' según el DDL
-        # Usamos verificada = TRUE como filtro de calidad
-        
-        where_clauses = ["e.verificada = TRUE"]
+        where_clauses = ["e.verificada = TRUE", "e.activo = TRUE"]
         params = []
 
         if prestador_id:
@@ -135,11 +139,13 @@ class ReporteService:
                 ON e.nombre_ruta = r.nombre_ruta 
                 AND e.nombre_municipio_ruta = r.nombre_municipio 
                 AND e.nombre_estado_ruta = r.nombre_estado
+                AND r.activo = TRUE
             LEFT JOIN hito h 
                 ON e.nombre_hito = h.nombre_hito 
                 AND e.nombre_parroquia_hito = h.nombre_parroquia 
                 AND e.nombre_municipio_hito = h.nombre_municipio 
                 AND e.nombre_estado_hito = h.nombre_estado
+                AND h.activo = TRUE
             WHERE {where_sql}
             GROUP BY r.nombre_ruta, h.nombre_hito
             ORDER BY promedio_calificacion DESC NULLS LAST

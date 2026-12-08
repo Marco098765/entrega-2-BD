@@ -130,6 +130,14 @@
   1. **Paradas 500**: Reescrito `app/services/parada_service.py` y `app/routers/paradas.py` para usar el esquema real de BD (PK `cod_terminal` en `parada_transporte`, equipamiento en la misma tabla, relación vía vía `parada_via` + `tramo_via`). Actualizados schemas en `app/schemas/parada.py`, templates `paradas/form.html` y `paradas-list.js`/`paradas-form.js`.
   2. **Reportes 404/500**: Corregidas rutas frontend en `app/main.py` para usar `get_db_connection()` context manager en lugar de `next(get_db())`. Endpoints API correctos: `/api/reportes/afluencia/data`, `/api/reportes/afluencia/pdf`, etc.
   3. **Evaluaciones navbar faltante**: Templates `evaluaciones/list.html` y `evaluaciones/form.html` ahora extienden `base.html` con bloques `{% block content %}`. Creados `evaluaciones-list.js` y `evaluaciones-form.js` compatibles con DataTables.
+- **Fix crítico Columna `activo` Borrado Lógico (2026-12-08)**: Agregada columna `activo BOOLEAN NOT NULL DEFAULT TRUE` a 6 tablas que la faltaban:
+  - `parada_transporte` (error crítico: `psycopg2.errors.UndefinedColumn: column p.activo does not exist`)
+  - `ruta` (referenciado en `ruta_service.py` y `RutaResponse`)
+  - `via` (consistencia para borrado lógico)
+  - `evaluacion` (referenciado en `evaluacion_service.py` y `EvaluacionUpdate`)
+  - `incidencia` (referenciado en `incidencia_service.py` y `IncidenciaBase`, separado de `estado_reporte`)
+  - `experiencia_promocional` (consistencia para borrado lógico)
+  - Archivos modificados: `database/ddl.sql` (CREATE TABLE), `database/alter_activo_columns.sql` (ALTER TABLE para BD en vivo), `database/views.sql` (vistas y funciones de reportes filtran por `activo`), `app/services/reporte_service.py` (consultas filtran por `activo`).
 - El proyecto está listo para integración completa y despliegue.
 - **Pendiente**: Verificar con `curl http://localhost:8000/rutas` y `curl http://localhost:8000/hitos` que devuelven 200 OK cuando esté disponible entorno Python/Docker.
 

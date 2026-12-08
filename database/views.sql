@@ -24,6 +24,13 @@ LEFT JOIN visita_hito vh
     AND vh.nombre_municipio = p.nombre_municipio
     AND vh.nombre_estado = p.nombre_estado
     AND vh.completada = TRUE
+LEFT JOIN hito h
+    ON h.nombre_hito = vh.nombre_hito
+    AND h.nombre_parroquia = vh.nombre_parroquia
+    AND h.nombre_municipio = vh.nombre_municipio
+    AND h.nombre_estado = vh.nombre_estado
+    AND h.activo = TRUE
+WHERE h.nombre_hito IS NOT NULL OR vh.nombre_hito IS NULL
 GROUP BY p.nombre_parroquia, p.nombre_municipio, p.nombre_estado;
 
 -- Vista 2: Incidencias agrupadas por severidad (solo resueltas con fecha cierre)
@@ -37,6 +44,7 @@ SELECT
 FROM incidencia i
 WHERE i.estado_reporte = 'resuelto'
   AND i.fecha_hora_cierre IS NOT NULL
+  AND i.activo = TRUE
 GROUP BY i.nivel_severidad;
 
 -- Vista 3: Detalle de incidencias para reporte
@@ -54,6 +62,7 @@ SELECT
 FROM incidencia i
 WHERE i.estado_reporte = 'resuelto'
   AND i.fecha_hora_cierre IS NOT NULL
+  AND i.activo = TRUE
 ORDER BY i.fecha_hora_deteccion DESC;
 
 -- Vista 4: Calidad por ruta
@@ -70,7 +79,9 @@ JOIN ruta r
     ON e.nombre_ruta = r.nombre_ruta 
     AND e.nombre_municipio_ruta = r.nombre_municipio 
     AND e.nombre_estado_ruta = r.nombre_estado
+    AND r.activo = TRUE
 WHERE e.verificada = TRUE
+  AND e.activo = TRUE
 GROUP BY r.nombre_ruta, r.nombre_municipio, r.nombre_estado;
 
 -- Vista 5: Calidad por hito
@@ -89,7 +100,9 @@ JOIN hito h
     AND e.nombre_parroquia_hito = h.nombre_parroquia 
     AND e.nombre_municipio_hito = h.nombre_municipio 
     AND e.nombre_estado_hito = h.nombre_estado
+    AND h.activo = TRUE
 WHERE e.verificada = TRUE
+  AND e.activo = TRUE
 GROUP BY h.nombre_hito, h.nombre_parroquia, h.nombre_municipio, h.nombre_estado;
 
 -- ============================================================
@@ -134,6 +147,13 @@ BEGIN
         AND vh.fecha_hora_visita >= p_fecha_inicio
         AND vh.fecha_hora_visita <= p_fecha_fin
         AND vh.completada = TRUE
+    LEFT JOIN hito h
+        ON h.nombre_hito = vh.nombre_hito
+        AND h.nombre_parroquia = vh.nombre_parroquia
+        AND h.nombre_municipio = vh.nombre_municipio
+        AND h.nombre_estado = vh.nombre_estado
+        AND h.activo = TRUE
+    WHERE h.nombre_hito IS NOT NULL OR vh.nombre_hito IS NULL
     GROUP BY p.nombre_parroquia, p.nombre_municipio, p.nombre_estado
     ORDER BY total_visitas DESC, p.nombre_parroquia;
 END;
@@ -159,6 +179,7 @@ BEGIN
     FROM incidencia i
     WHERE i.estado_reporte = 'resuelto'
       AND i.fecha_hora_cierre IS NOT NULL
+      AND i.activo = TRUE
     GROUP BY i.nivel_severidad
     ORDER BY 
         CASE i.nivel_severidad 
@@ -199,7 +220,9 @@ BEGIN
         ON e.nombre_ruta = r.nombre_ruta 
         AND e.nombre_municipio_ruta = r.nombre_municipio 
         AND e.nombre_estado_ruta = r.nombre_estado
+        AND r.activo = TRUE
     WHERE e.verificada = TRUE
+      AND e.activo = TRUE
       AND (p_tipo_documento IS NULL OR e.tipo_documento = p_tipo_documento)
       AND (p_numero_documento IS NULL OR e.numero_documento = p_numero_documento)
       AND (p_nombre_ruta IS NULL OR r.nombre_ruta = p_nombre_ruta)
@@ -240,7 +263,9 @@ BEGIN
         AND e.nombre_parroquia_hito = h.nombre_parroquia 
         AND e.nombre_municipio_hito = h.nombre_municipio 
         AND e.nombre_estado_hito = h.nombre_estado
+        AND h.activo = TRUE
     WHERE e.verificada = TRUE
+      AND e.activo = TRUE
       AND (p_tipo_documento IS NULL OR e.tipo_documento = p_tipo_documento)
       AND (p_numero_documento IS NULL OR e.numero_documento = p_numero_documento)
       AND (p_nombre_hito IS NULL OR h.nombre_hito = p_nombre_hito)
