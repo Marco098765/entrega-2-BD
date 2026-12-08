@@ -8,3 +8,4 @@ itsdangerous
 weasyprint
 pytest
 httpx
+sqlalchemy
