@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registrarse - RutasVenezuela</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', path='css/custom.css') }}">
+    
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .register-card {
+            max-width: 520px;
+            width: 100%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            border: none;
+            border-radius: 16px;
+        }
+        .register-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 16px 16px 0 0;
+            padding: 2rem;
+            text-align: center;
+        }
+        .register-body {
+            padding: 2.5rem;
+        }
+        .form-floating > label {
+            color: #6c757d;
+        }
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.25rem rgba(102, 126, 234, 0.25);
+        }
+        .btn-register {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 0.75rem;
+            font-weight: 600;
+            border-radius: 8px;
+        }
+        .btn-register:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+        .input-group-text {
+            background: #f8f9fa;
+            border-right: none;
+        }
+        .form-control {
+            border-left: none;
+        }
+        .input-group .form-control:focus {
+            z-index: 3;
+        }
+        .role-card {
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+        .role-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+        .role-card.selected {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+        .role-card .role-icon {
+            font-size: 2.5rem;
+        }
+        .field-section {
+            display: none;
+        }
+        .field-section.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .password-strength {
+            height: 4px;
+            border-radius: 2px;
+            background: #e9ecef;
+            margin-top: 0.25rem;
+        }
+        .password-strength-bar {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 0.3s, background-color 0.3s;
+            width: 0%;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-10 col-lg-8">
+                <div class="card register-card">
+                    <!-- Header -->
+                    <div class="register-header">
+                        <i class="fas fa-user-plus fa-3x mb-3"></i>
+                        <h2 class="mb-1">RutasVenezuela</h2>
+                        <p class="mb-0 opacity-75">Crear nueva cuenta</p>
+                    </div>
+                    
+                    <!-- Body -->
+                    <div class="register-body">
+                        <h4 class="text-center mb-4"><i class="fas fa-user-plus me-2"></i>Registrarse</h4>
+                        
+                        <!-- Alertas -->
+                        <div id="alert-container"></div>
+                        
+                        <!-- Paso 1: Seleccionar tipo de actor -->
+                        <div id="step-1" class="step-section">
+                            <h5 class="mb-3"><i class="fas fa-user-tag me-1"></i>Tipo de Cuenta <span class="text-danger">*</span></h5>
+                            <p class="text-muted mb-4">Seleccione el tipo de cuenta que desea crear</p>
+                            
+                            <div class="row g-3" id="role-cards">
+                                <div class="col-6">
+                                    <div class="card role-card h-100 text-center p-3" data-role="visitante">
+                                        <div class="role-icon text-info"><i class="fas fa-compass"></i></div>
+                                        <h6 class="mt-2 mb-1">Visitante / Turista</h6>
+                                        <small class="text-muted">Identificador: cédula o pasaporte</small>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="card role-card h-100 text-center p-3" data-role="guia">
+                                        <div class="role-icon text-success"><i class="fas fa-hiking"></i></div>
+                                        <h6 class="mt-2 mb-1">Guía Turístico</h6>
+                                        <small class="text-muted">Identificador: RTN y Licencia</small>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="card role-card h-100 text-center p-3" data-role="comercio">
+                                        <div class="role-icon text-warning"><i class="fas fa-store"></i></div>
+                                        <h6 class="mt-2 mb-1">Comercio / Establecimiento</h6>
+                                        <small class="text-muted">Identificador: RIF</small>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="card role-card h-100 text-center p-3" data-role="institucion">
+                                        <div class="role-icon text-danger"><i class="fas fa-building-columns"></i></div>
+                                        <h6 class="mt-2 mb-1">Institución / Ente Público</h6>
+                                        <small class="text-muted">Identificador: RIF Institucional</small>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="text-center mt-4">
+                                <button type="button" class="btn btn-primary btn-register w-100" id="btn-continue" disabled>
+                                    <i class="fas fa-arrow-right me-2"></i>Continuar
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Paso 2: Formulario según tipo -->
+                        <div id="step-2" class="step-section d-none">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="mb-0" id="form-title"><i class="fas fa-edit me-1"></i>Completar Datos</h5>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-back">
+                                    <i class="fas fa-arrow-left me-1"></i>Cambiar tipo
+                                </button>
+                            </div>
+                            <hr>
+                            
+                            <form id="form-register" novalidate>
+                                <input type="hidden" name="tipo" id="tipo-input">
+                                
+                                <!-- Visitante -->
+                                <div id="fields-visitante" class="field-section">
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="tipo_documento" class="form-label">Tipo de Documento <span class="text-danger">*</span></label>
+                                            <select class="form-select" id="tipo_documento" name="tipo_documento" required>
+                                                <option value="cedula">Cédula de Identidad</option>
+                                                <option value="pasaporte">Pasaporte</option>
+                                            </select>
+                                            <div class="invalid-feedback">Seleccione el tipo de documento</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="numero_documento" class="form-label">Número de Documento <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="numero_documento" name="numero_documento" maxlength="20" required placeholder="Ej: V-12345678">
+                                            <div class="invalid-feedback">Ingrese el número de documento</div>
+                                        </div>
+                                    </div>
+                                    <hr>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="nombres" class="form-label">Nombres <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="nombres" name="nombres" maxlength="80" required placeholder="Juan Carlos">
+                                            <div class="invalid-feedback">Ingrese los nombres (máx. 80 caracteres)</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="apellidos" class="form-label">Apellidos <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="apellidos" name="apellidos" maxlength="80" required placeholder="Pérez González">
+                                            <div class="invalid-feedback">Ingrese los apellidos (máx. 80 caracteres)</div>
+                                        </div>
+                                    </div>
+                                    <hr>
+                                    <div class="row g-3">
+                                        <div class="col-md-4">
+                                            <label for="pais_origen" class="form-label">País de Origen <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="pais_origen" name="pais_origen" maxlength="60" required placeholder="Venezuela">
+                                            <div class="invalid-feedback">Ingrese el país de origen</div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="idioma_nativo" class="form-label">Idioma Nativo <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="idioma_nativo" name="idioma_nativo" maxlength="40" required placeholder="Español">
+                                            <div class="invalid-feedback">Ingrese el idioma nativo</div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="telefono_emergencia" class="form-label">Teléfono de Emergencia <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="telefono_emergencia" name="telefono_emergencia" maxlength="20" required placeholder="+58 412 1234567">
+                                            <div class="invalid-feedback">Ingrese el teléfono de emergencia</div>
+                                        </div>
+                                    </div>
+                                    <hr>
+                                    <div class="row g-3">
+                                        <div class="col-md-4">
+                                            <label for="grupo_sanguineo" class="form-label">Grupo Sanguíneo <span class="text-danger">*</span></label>
+                                            <select class="form-select" id="grupo_sanguineo" name="grupo_sanguineo" required>
+                                                <option value="">Seleccione...</option>
+                                                <option value="A+">A+</option>
+                                                <option value="A-">A-</option>
+                                                <option value="B+">B+</option>
+                                                <option value="B-">B-</option>
+                                                <option value="AB+">AB+</option>
+                                                <option value="AB-">AB-</option>
+                                                <option value="O+">O+</option>
+                                                <option value="O-">O-</option>
+                                            </select>
+                                            <div class="invalid-feedback">Seleccione el grupo sanguíneo</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Guía -->
+                                <div id="fields-guia" class="field-section">
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="nro_rtn" class="form-label">N° RTN (Registro Turístico Nacional) <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="nro_rtn" name="nro_rtn" maxlength="20" required placeholder="Ej: GU-001">
+                                            <div class="invalid-feedback">Ingrese el número de RTN</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="codigo_licencia" class="form-label">Código de Licencia <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="codigo_licencia" name="codigo_licencia" maxlength="30" required placeholder="Ej: LIC-001">
+                                            <div class="invalid-feedback">Ingrese el código de licencia</div>
+                                        </div>
+                                    </div>
+                                    <hr>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="acreditacion_oficial" class="form-label">Acreditación Oficial <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="acreditacion_oficial" name="acreditacion_oficial" maxlength="100" required placeholder="Ej: INSTITUTO NACIONAL DE TURISMO">
+                                            <div class="invalid-feedback">Ingrese la acreditación oficial</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="anios_trayectoria" class="form-label">Años de Trayectoria <span class="text-danger">*</span></label>
+                                            <input type="number" class="form-control" id="anios_trayectoria" name="anios_trayectoria" min="0" required value="0">
+                                            <div class="invalid-feedback">Ingrese años de trayectoria</div>
+                                        </div>
+                                    </div>
+                                    <hr>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="tarifa_horaria" class="form-label">Tarifa Horaria (BS) <span class="text-danger">*</span></label>
+                                            <input type="number" class="form-control" id="tarifa_horaria" name="tarifa_horaria" step="0.01" min="0" required placeholder="Ej: 50.00">
+                                            <div class="invalid-feedback">Ingrese la tarifa horaria</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="zona_geografica_asignada" class="form-label">Zona Geográfica Asignada <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="zona_geografica_asignada" name="zona_geografica_asignada" maxlength="100" required placeholder="Ej: Región Capital, Miranda">
+                                            <div class="invalid-feedback">Ingrese la zona geográfica</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Comercio -->
+                                <div id="fields-comercio" class="field-section">
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="rif" class="form-label">RIF <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="rif" name="rif" maxlength="12" required placeholder="Ej: J-12345678-1">
+                                            <div class="invalid-feedback">Ingrese el RIF (formato J-XXXXXXXX-X)</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="razon_social" class="form-label">Razón Social <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="razon_social" name="razon_social" maxlength="150" required placeholder="Ej: Restaurante El Llanero C.A.">
+                                            <div class="invalid-feedback">Ingrese la razón social</div>
+                                        </div>
+                                    </div>
+                                    <hr>
+                                    <div class="row g-3">
+                                        <div class="col-md-4">
+                                            <label for="categoria_comercial" class="form-label">Categoría Comercial <span class="text-danger">*</span></label>
+                                            <select class="form-select" id="categoria_comercial" name="categoria_comercial" required>
+                                                <option value="">Seleccione...</option>
+                                                <option value="gastronomico">Gastronómico</option>
+                                                <option value="sanitario">Sanitario</option>
+                                                <option value="alquiler_equipos">Alquiler de Equipos</option>
+                                                <option value="artesania">Artesanía</option>
+                                                <option value="otro">Otro</option>
+                                            </select>
+                                            <div class="invalid-feedback">Seleccione la categoría</div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="aforo" class="form-label">Aforo <span class="text-danger">*</span></label>
+                                            <input type="number" class="form-control" id="aforo" name="aforo" min="1" required placeholder="Ej: 50">
+                                            <div class="invalid-feedback">Ingrese el aforo máximo</div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="nro_permiso_sanitario" class="form-label">N° Permiso Sanitario <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="nro_permiso_sanitario" name="nro_permiso_sanitario" maxlength="30" required placeholder="Ej: PS-2024-001234">
+                                            <div class="invalid-feedback">Ingrese el número de permiso sanitario</div>
+                                        </div>
+                                    </div>
+                                    <hr>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="cuenta_bancaria" class="form-label">Cuenta Bancaria <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="cuenta_bancaria" name="cuenta_bancaria" maxlength="30" required placeholder="Ej: 0102-01234567890123456789">
+                                            <div class="invalid-feedback">Ingrese la cuenta bancaria</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="nombre_parroquia" class="form-label">Parroquia <span class="text-danger">*</span></label>
+                                            <select class="form-select" id="nombre_parroquia" name="nombre_parroquia" required>
+                                                <option value="">Cargando...</option>
+                                            </select>
+                                            <input type="hidden" id="nombre_municipio" name="nombre_municipio">
+                                            <input type="hidden" id="nombre_estado" name="nombre_estado">
+                                            <div class="invalid-feedback">Seleccione una parroquia</div>
+                                        </div>
+                                    </div>
+                                    <hr>
+                                    <div class="row g-3">
+                                        <div class="col-md-4">
+                                            <label for="latitud" class="form-label">Latitud <span class="text-danger">*</span></label>
+                                            <input type="number" class="form-control" id="latitud" name="latitud" step="0.000001" min="-90" max="90" required placeholder="Ej: 10.480600">
+                                            <div class="invalid-feedback">Latitud entre -90 y 90 (6 decimales)</div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="longitud" class="form-label">Longitud <span class="text-danger">*</span></label>
+                                            <input type="number" class="form-control" id="longitud" name="longitud" step="0.000001" min="-180" max="180" required placeholder="Ej: -66.903600">
+                                            <div class="invalid-feedback">Longitud entre -180 y 180 (6 decimales)</div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="elevacion" class="form-label">Elevación (m) <span class="text-danger">*</span></label>
+                                            <input type="number" class="form-control" id="elevacion" name="elevacion" step="0.01" required placeholder="Ej: 100.00">
+                                            <div class="invalid-feedback">Elevación en metros</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Institución -->
+                                <div id="fields-institucion" class="field-section">
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="rif_institucional" class="form-label">RIF Institucional <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="rif_institucional" name="rif_institucional" maxlength="12" required placeholder="Ej: G-99999999-1">
+                                            <div class="invalid-feedback">Ingrese el RIF institucional (formato G-XXXXXXXX-X)</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="denominacion_oficial" class="form-label">Denominación Oficial <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="denominacion_oficial" name="denominacion_oficial" maxlength="200" required placeholder="Ej: Instituto Nacional de Turismo">
+                                            <div class="invalid-feedback">Ingrese la denominación oficial</div>
+                                        </div>
+                                    </div>
+                                    <hr>
+                                    <div class="row g-3">
+                                        <div class="col-md-4">
+                                            <label for="nivel_territorial" class="form-label">Nivel Territorial <span class="text-danger">*</span></label>
+                                            <select class="form-select" id="nivel_territorial" name="nivel_territorial" required>
+                                                <option value="">Seleccione...</option>
+                                                <option value="nacional">Nacional</option>
+                                                <option value="estadal">Estadal</option>
+                                                <option value="municipal">Municipal</option>
+                                            </select>
+                                            <div class="invalid-feedback">Seleccione el nivel territorial</div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="funcionario_enlace" class="form-label">Funcionario de Enlace <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="funcionario_enlace" name="funcionario_enlace" maxlength="100" required placeholder="Ej: Dr. Carlos Rodríguez">
+                                            <div class="invalid-feedback">Ingrese el funcionario de enlace</div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="decreto_adscripcion" class="form-label">Decreto de Adscripción <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="decreto_adscripcion" name="decreto_adscripcion" maxlength="100" required placeholder="Ej: Decreto N° 1.234">
+                                            <div class="invalid-feedback">Ingrese el decreto de adscripción</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Contraseña (común para todos) -->
+                                <hr>
+                                <div class="card bg-light">
+                                    <div class="card-header">
+                                        <h6 class="mb-0"><i class="fas fa-lock me-1"></i>Credenciales de Acceso</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label for="password" class="form-label">Contraseña <span class="text-danger">*</span></label>
+                                                <div class="input-group">
+                                                    <input type="password" class="form-control" id="password" name="password" minlength="8" required placeholder="Mínimo 8 caracteres">
+                                                    <button class="btn btn-outline-secondary" type="button" id="toggle-password" aria-label="Mostrar/ocultar contraseña">
+                                                        <i class="fas fa-eye"></i>
+                                                    </button>
+                                                </div>
+                                                <div class="password-strength">
+                                                    <div class="password-strength-bar" id="password-strength-bar"></div>
+                                                </div>
+                                                <small class="text-muted" id="password-strength-text"></small>
+                                                <div class="invalid-feedback">Ingrese una contraseña (mínimo 8 caracteres)</div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label for="password_confirm" class="form-label">Confirmar Contraseña <span class="text-danger">*</span></label>
+                                                <input type="password" class="form-control" id="password_confirm" name="password_confirm" minlength="8" required placeholder="Repita la contraseña">
+                                                <div class="invalid-feedback">Confirme la contraseña</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Botones de acción -->
+                                <div class="d-flex justify-content-end gap-2 mt-4">
+                                    <button type="button" class="btn btn-secondary" id="btn-cancel">
+                                        <i class="fas fa-times me-1"></i>Cancelar
+                                    </button>
+                                    <button type="submit" class="btn btn-primary btn-register" id="btn-submit">
+                                        <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                                        <i class="fas fa-user-plus me-2"></i>Crear Cuenta
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <!-- Footer -->
+                    <div class="text-center text-white-50 mt-4 small">
+                        <p class="mb-1">¿Ya tiene cuenta? <a href="{{ url_for('login_page') }}" class="text-white text-decoration-underline">Iniciar Sesión</a></p>
+                        <p class="mb-0">RutasVenezuela &copy; 2026</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Estado de la aplicación
+        let selectedRole = null;
+        let estadosData = [];
+        
+        // Elementos DOM
+        const step1 = document.getElementById('step-1');
+        const step2 = document.getElementById('step-2');
+        const roleCards = document.querySelectorAll('.role-card');
+        const btnContinue = document.getElementById('btn-continue');
+        const btnBack = document.getElementById('btn-back');
+        const btnCancel = document.getElementById('btn-cancel');
+        const btnSubmit = document.getElementById('btn-submit');
+        const form = document.getElementById('form-register');
+        const tipoInput = document.getElementById('tipo-input');
+        const formTitle = document.getElementById('form-title');
+        const alertContainer = document.getElementById('alert-container');
+        const passwordInput = document.getElementById('password');
+        const passwordConfirmInput = document.getElementById('password_confirm');
+        const togglePasswordBtn = document.getElementById('toggle-password');
+        const passwordStrengthBar = document.getElementById('password-strength-bar');
+        const passwordStrengthText = document.getElementById('password-strength-text');
+        
+        // Secciones de campos por tipo
+        const fieldSections = {
+            'visitante': document.getElementById('fields-visitante'),
+            'guia': document.getElementById('fields-guia'),
+            'comercio': document.getElementById('fields-comercio'),
+            'institucion': document.getElementById('fields-institucion')
+        };
+        
+        // Títulos por tipo
+        const roleTitles = {
+            'visitante': 'Visitante / Turista',
+            'guia': 'Guía Turístico',
+            'comercio': 'Comercio / Establecimiento',
+            'institucion': 'Institución / Ente Público'
+        };
+        
+        // Iconos por tipo
+        const roleIcons = {
+            'visitante': 'fa-compass',
+            'guia': 'fa-hiking',
+            'comercio': 'fa-store',
+            'institucion': 'fa-building-columns'
+        };
+        
+        // Cargar estados, municipios y parroquias para comercio
+        async function cargarEstados() {
+            try {
+                const response = await fetch('/api/estados');
+                estadosData = await response.json();
+                // No llenamos el select de parroquia aquí, se hace en cascada
+            } catch (error) {
+                console.error('Error cargando estados:', error);
+            }
+        }
+        
+        // Llenar select de parroquias
+        function llenarParroquias(parroquias) {
+            const select = document.getElementById('nombre_parroquia');
+            select.innerHTML = '<option value="">Seleccione...</option>';
+            parroquias.forEach(p => {
+                const option = document.createElement('option');
+                option.value = p.nombre_parroquia;
+                option.dataset.municipio = p.nombre_municipio;
+                option.dataset.estado = p.nombre_estado;
+                option.textContent = `${p.nombre_parroquia} (${p.nombre_municipio}, ${p.nombre_estado})`;
+                select.appendChild(option);
+            });
+        }
+        
+        // Cuando cambie parroquia, actualizar campos hidden
+        document.getElementById('nombre_parroquia').addEventListener('change', function() {
+            const option = this.options[this.selectedIndex];
+            document.getElementById('nombre_municipio').value = option.dataset.municipio || '';
+            document.getElementById('nombre_estado').value = option.dataset.estado || '';
+        });
+        
+        // Cargar datos iniciales
+        cargarEstados();
+        
+        // Seleccionar rol
+        roleCards.forEach(card => {
+            card.addEventListener('click', () => {
+                roleCards.forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+                selectedRole = card.dataset.role;
+                btnContinue.disabled = false;
+            });
+        });
+        
+        // Continuar al formulario
+        btnContinue.addEventListener('click', () => {
+            if (!selectedRole) return;
+            
+            // Ocultar paso 1, mostrar paso 2
+            step1.classList.add('d-none');
+            step2.classList.remove('d-none');
+            
+            // Configurar formulario
+            tipoInput.value = selectedRole;
+            formTitle.innerHTML = `<i class="fas ${roleIcons[selectedRole]} me-1"></i>${roleTitles[selectedRole]}`;
+            
+            // Mostrar solo la sección correspondiente
+            Object.values(fieldSections).forEach(section => section.classList.remove('active'));
+            fieldSections[selectedRole].classList.add('active');
+            
+            // Si es comercio, cargar parroquias
+            if (selectedRole === 'comercio') {
+                cargarParroquias();
+            }
+        });
+        
+        // Cargar parroquias para comercio
+        async function cargarParroquias() {
+            try {
+                const response = await fetch('/api/parroquias');
+                const parroquias = await response.json();
+                llenarParroquias(parroquias);
+            } catch (error) {
+                console.error('Error cargando parroquias:', error);
+                document.getElementById('nombre_parroquia').innerHTML = '<option value="">Error al cargar</option>';
+            }
+        }
+        
+        // Volver al paso 1
+        btnBack.addEventListener('click', () => {
+            step2.classList.add('d-none');
+            step1.classList.remove('d-none');
+        });
+        
+        // Cancelar - volver al login
+        btnCancel.addEventListener('click', () => {
+            window.location.href = '/login';
+        });
+        
+        // Mostrar/ocultar contraseña
+        togglePasswordBtn.addEventListener('click', () => {
+            const type = passwordInput.type === 'password' ? 'text' : 'password';
+            passwordInput.type = type;
+            togglePasswordBtn.innerHTML = type === 'password' ? '<i class="fas fa-eye"></i>' : '<i class="fas fa-eye-slash"></i>';
+        });
+        
+        // Medidor de fortaleza de contraseña
+        passwordInput.addEventListener('input', () => {
+            const password = passwordInput.value;
+            let strength = 0;
+            let text = '';
+            let color = '#dc3545';
+            
+            if (password.length >= 8) strength += 25;
+            if (/[A-Z]/.test(password)) strength += 25;
+            if (/[a-z]/.test(password)) strength += 25;
+            if (/[0-9]/.test(password)) strength += 15;
+            if (/[^A-Za-z0-9]/.test(password)) strength += 10;
+            
+            if (strength <= 25) { text = 'Muy débil'; color = '#dc3545'; }
+            else if (strength <= 50) { text = 'Débil'; color = '#fd7e14'; }
+            else if (strength <= 75) { text = 'Media'; color = '#ffc107'; }
+            else { text = 'Fuerte'; color = '#198754'; }
+            
+            passwordStrengthBar.style.width = strength + '%';
+            passwordStrengthBar.style.backgroundColor = color;
+            passwordStrengthText.textContent = text;
+            passwordStrengthText.style.color = color;
+        });
+        
+        // Validar coincidencia de contraseñas
+        passwordConfirmInput.addEventListener('input', () => {
+            if (passwordConfirmInput.value && passwordInput.value !== passwordConfirmInput.value) {
+                passwordConfirmInput.setCustomValidity('Las contraseñas no coinciden');
+            } else {
+                passwordConfirmInput.setCustomValidity('');
+            }
+        });
+        
+        // Mostrar alerta
+        function showAlert(message, type = 'danger') {
+            alertContainer.innerHTML = `
+                <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+        }
+        
+        function clearAlert() {
+            alertContainer.innerHTML = '';
+        }
+        
+        // Validar formulario
+        function validateForm() {
+            const fields = form.querySelectorAll('[required]');
+            for (let field of fields) {
+                if (!field.value.trim()) {
+                    field.focus();
+                    field.reportValidity();
+                    return false;
+                }
+            }
+            // Validar contraseñas coincidan
+            if (passwordInput.value !== passwordConfirmInput.value) {
+                showAlert('Las contraseñas no coinciden');
+                passwordConfirmInput.focus();
+                return false;
+            }
+            return true;
+        }
+        
+        // Submit registro
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            clearAlert();
+            
+            if (!validateForm()) return;
+            
+            // UI loading
+            btnSubmit.disabled = true;
+            btnSubmit.querySelector('.spinner-border').classList.remove('d-none');
+            btnSubmit.querySelector('i').classList.add('d-none');
+            btnSubmit.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Creando...';
+            
+            try {
+                const formData = new FormData(form);
+                
+                // Convertir FormData a objeto plano
+                const data = {};
+                for (let [key, value] of formData.entries()) {
+                    // Convertir números
+                    if (['anios_trayectoria', 'aforo', 'puntos_experiencia'].includes(key)) {
+                        data[key] = parseInt(value) || 0;
+                    } else if (['tarifa_horaria', 'latitud', 'longitud', 'elevacion'].includes(key)) {
+                        data[key] = parseFloat(value) || 0;
+                    } else {
+                        data[key] = value.trim();
+                    }
+                }
+                
+                const response = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data),
+                    credentials: 'include'
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok && result.success) {
+                    showAlert(result.message + ' Redirigiendo al login...', 'success');
+                    setTimeout(() => {
+                        window.location.href = '/login';
+                    }, 2000);
+                } else {
+                    showAlert(result.detail || 'Error al registrar la cuenta');
+                }
+            } catch (error) {
+                console.error('Register error:', error);
+                showAlert('Error de conexión. Intente nuevamente.');
+            } finally {
+                btnSubmit.disabled = false;
+                btnSubmit.innerHTML = '<i class="fas fa-user-plus me-2"></i>Crear Cuenta';
+            }
+        });
+        
+        // Enter key en campos navega al siguiente
+        form.querySelectorAll('input, select').forEach((field, index, fields) => {
+            field.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (index < fields.length - 1) {
+                        fields[index + 1].focus();
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -130,6 +130,15 @@
 ## 6. Siguiente Paso Inmediato
 - **Todos los módulos 001-010 completados al 100%** ✅
 - **Fix crítico TemplateResponse (2026-12-08)**: 33 endpoints corregidos en `app/main.py` para usar la nueva firma de Starlette.
+- **Registro de usuarios (2026-12-08)**: Implementada funcionalidad completa de registro de nuevos usuarios:
+  - Template `frontend/templates/auth/register.html` con formulario Bootstrap de 2 pasos (selección de tipo → formulario específico)
+  - Endpoint GET `/register` en `app/main.py` para servir la página de registro
+  - Endpoint POST `/api/auth/register` en `app/routers/auth.py` para procesar registro de 4 tipos: Visitante, Guía, Comercio, Institución
+  - Actualizado `frontend/templates/auth/login.html` enlace "Registrarse" → `/register`
+  - Actualizado `/api/parroquias` en `app/main.py` para soportar filtros opcionales (carga completa para registro comercio)
+  - Hash de contraseña con `passlib[bcrypt]` y inserción atómica en `cuenta` + tabla específica
+  - Manejo de errores: duplicados (409), validación campos (400), errores BD (500)
+  - Redirección automática a `/login` tras registro exitoso
 - **Fix crítico Integración Frontend-Backend (2026-12-08)**: 3 problemas críticos resueltos:
   1. **Paradas 500**: Reescrito `app/services/parada_service.py` y `app/routers/paradas.py` para usar el esquema real de BD (PK `cod_terminal` en `parada_transporte`, equipamiento en la misma tabla, relación vía vía `parada_via` + `tramo_via`). Actualizados schemas en `app/schemas/parada.py`, templates `paradas/form.html` y `paradas-list.js`/`paradas-form.js`.
   2. **Reportes 404/500**: Corregidas rutas frontend en `app/main.py` para usar `get_db_connection()` context manager en lugar de `next(get_db())`. Endpoints API correctos: `/api/reportes/afluencia/data`, `/api/reportes/afluencia/pdf`, etc.

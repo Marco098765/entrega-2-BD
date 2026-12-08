@@ -135,18 +135,33 @@ def api_municipios(estado: str):
 
 
 @app.get("/api/parroquias", tags=["frontend-api"])
-def api_parroquias(estado: str, municipio: str):
-    """Lista de parroquias por estado y municipio."""
+def api_parroquias(estado: str = None, municipio: str = None):
+    """Lista de parroquias por estado y municipio (filtros opcionales)."""
     import psycopg2
     from app.db import get_db_connection
     with get_db_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute("""
-                SELECT nombre_parroquia FROM parroquia 
-                WHERE nombre_estado = %s AND nombre_municipio = %s 
-                ORDER BY nombre_parroquia
-            """, (estado, municipio))
-            return [{"nombre_parroquia": row[0]} for row in cur.fetchall()]
+            if estado and municipio:
+                cur.execute("""
+                    SELECT nombre_parroquia, nombre_municipio, nombre_estado FROM parroquia 
+                    WHERE nombre_estado = %s AND nombre_municipio = %s 
+                    ORDER BY nombre_parroquia
+                """, (estado, municipio))
+            elif estado:
+                cur.execute("""
+                    SELECT nombre_parroquia, nombre_municipio, nombre_estado FROM parroquia 
+                    WHERE nombre_estado = %s 
+                    ORDER BY nombre_municipio, nombre_parroquia
+                """, (estado,))
+            else:
+                cur.execute("""
+                    SELECT nombre_parroquia, nombre_municipio, nombre_estado FROM parroquia 
+                    ORDER BY nombre_estado, nombre_municipio, nombre_parroquia
+                """)
+            return [
+                {"nombre_parroquia": row[0], "nombre_municipio": row[1], "nombre_estado": row[2]}
+                for row in cur.fetchall()
+            ]
 
 
 @app.get("/api/vias", tags=["frontend-api"])
@@ -410,6 +425,12 @@ def credencial_validador(request: Request):
 def login_page(request: Request):
     """Página de inicio de sesión."""
     return templates.TemplateResponse(request=request, name="auth/login.html")
+
+
+@app.get("/register", response_class=HTMLResponse, tags=["frontend"])
+def register_page(request: Request):
+    """Página de registro de nuevos usuarios."""
+    return templates.TemplateResponse(request=request, name="auth/register.html")
 
 
 # ============================================================
