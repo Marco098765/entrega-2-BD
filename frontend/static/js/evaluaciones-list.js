@@ -19,7 +19,7 @@ $(document).ready(function() {
                 // Ordenamiento
                 if (d.order && d.order.length > 0) {
                     const orderCol = d.order[0].column;
-                    const columns = ['codigo_resena', 'calificacion', 'indice_seguridad', 'visitante_nombre', 'hito_nombre', 'fecha_emision', 'verificado'];
+                    const columns = ['codigo_resena', 'calificacion', 'indice_seguridad', 'visitante_tipo_documento', 'hito_nombre', 'fecha_emision', 'verificado'];
                     d.order_by = columns[orderCol] || 'fecha_emision';
                     d.order_dir = d.order[0].dir;
                 }
@@ -37,6 +37,8 @@ $(document).ready(function() {
             error: function(xhr, error, thrown) {
                 console.error('Error cargando evaluaciones:', error, thrown);
                 mostrarAlerta('Error al cargar las evaluaciones: ' + xhr.responseText, 'danger');
+                // Ocultar spinner de procesamiento
+                $('#tabla-evaluaciones_processing').hide();
             }
         },
         columns: [
@@ -66,7 +68,7 @@ $(document).ready(function() {
             {
                 data: null,
                 render: function(data, type, row) {
-                    return escapeHtml(row.visitante_nombre || 'Visitante #' + row.visitante_id);
+                    return escapeHtml(row.visitante_tipo_documento + ' ' + row.visitante_numero_documento);
                 }
             },
             {
@@ -105,13 +107,13 @@ $(document).ready(function() {
                 render: function(data, type, row) {
                     return `
                         <div class="btn-group btn-group-sm">
-                            <button type="button" class="btn btn-outline-primary btn-ver" data-id="${row.id}" title="Ver detalles">
+                            <button type="button" class="btn btn-outline-primary btn-ver" data-codigo="${row.codigo_resena}" title="Ver detalles">
                                 <i class="fas fa-eye"></i>
                             </button>
-                            <button type="button" class="btn btn-outline-secondary btn-editar" data-id="${row.id}" title="Editar">
+                            <button type="button" class="btn btn-outline-secondary btn-editar" data-codigo="${row.codigo_resena}" title="Editar">
                                 <i class="fas fa-edit"></i>
                             </button>
-                            <button type="button" class="btn btn-outline-danger btn-desactivar" data-id="${row.id}" data-codigo="${escapeHtml(row.codigo_resena)}" title="Desactivar">
+                            <button type="button" class="btn btn-outline-danger btn-desactivar" data-codigo="${row.codigo_resena}" title="Desactivar">
                                 <i class="fas fa-trash"></i>
                             </button>
                         </div>
@@ -175,27 +177,26 @@ $(document).ready(function() {
     function enlazarEventosBotones() {
         // Ver detalles
         $('.btn-ver').off('click').on('click', function() {
-            const id = $(this).data('id');
-            verDetalles(id);
+            const codigo = $(this).data('codigo');
+            verDetalles(codigo);
         });
 
         // Editar
         $('.btn-editar').off('click').on('click', function() {
-            const id = $(this).data('id');
-            window.location.href = '/evaluaciones/editar/' + id;
+            const codigo = $(this).data('codigo');
+            window.location.href = '/evaluaciones/editar/' + codigo;
         });
 
         // Desactivar
         $('.btn-desactivar').off('click').on('click', function() {
-            const id = $(this).data('id');
             const codigo = $(this).data('codigo');
-            confirmarDesactivar(id, codigo);
+            confirmarDesactivar(codigo);
         });
     }
 
     // Ver detalles en modal
-    function verDetalles(id) {
-        const url = '/api/evaluaciones/' + id;
+    function verDetalles(codigo) {
+        const url = '/api/evaluaciones/' + codigo;
 
         $('#modal-detalles-content').html('<div class="text-center py-4"><div class="spinner-border"></div><p>Cargando...</p></div>');
         $('#modalDetalles').modal('show');
@@ -205,7 +206,7 @@ $(document).ready(function() {
                 <div class="row mb-3">
                     <div class="col-md-6">
                         <h6>${escapeHtml(eval.codigo_resena)}</h6>
-                        <p class="text-muted">ID: ${eval.id}</p>
+                        <p class="text-muted">${eval.visitante_tipo_documento} ${eval.visitante_numero_documento}</p>
                     </div>
                     <div class="col-md-6 text-md-end">
                         <span class="badge ${eval.activo ? 'bg-success' : 'bg-secondary'}">${eval.activo ? 'Activa' : 'Inactiva'}</span>
@@ -221,7 +222,7 @@ $(document).ready(function() {
                     <dd class="col-sm-8"><span class="badge bg-info">${eval.indice_seguridad}/10</span></dd>
 
                     <dt class="col-sm-4">Visitante</dt>
-                    <dd class="col-sm-8">${escapeHtml(eval.visitante_nombre || 'Visitante #' + eval.visitante_id)}</dd>
+                    <dd class="col-sm-8">${escapeHtml(eval.visitante_tipo_documento + ' ' + eval.visitante_numero_documento)}</dd>
 
                     <dt class="col-sm-4">Hito/Ruta</dt>
                     <dd class="col-sm-8">
@@ -245,47 +246,46 @@ $(document).ready(function() {
     }
 
     // Confirmar desactivación
-    let idDesactivar = null;
-    function confirmarDesactivar(id, codigo) {
-        idDesactivar = id;
-        $('#modal-parada-nombre').text(codigo); // Reutilizamos el modal genérico
-        $('#modalConfirmarDesactivar').modal('show');
-    }
-
-    // Agregar modal genérico de confirmación si no existe
-    if (!$('#modalConfirmarDesactivar').length) {
-        $('body').append(`
-            <div class="modal fade" id="modalConfirmarDesactivar" tabindex="-1" aria-hidden="true">
-                <div class="modal-dialog">
-                    <div class="modal-content">
-                        <div class="modal-header bg-danger text-white">
-                            <h5 class="modal-title"><i class="fas fa-exclamation-triangle me-1"></i>Confirmar Desactivación</h5>
-                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div class="modal-body">
-                            <p>¿Está seguro de desactivar la evaluación <strong id="modal-parada-nombre"></strong>?</p>
-                            <p class="text-muted small">Esta acción marcará la evaluación como inactiva (borrado lógico). No se eliminará físicamente para preservar el historial.</p>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                            <button type="button" class="btn btn-danger" id="btn-confirmar-desactivar-eval">
-                                <i class="fas fa-trash me-1"></i>Desactivar
-                            </button>
+    let codigoDesactivar = null;
+    function confirmarDesactivar(codigo) {
+        codigoDesactivar = codigo;
+        // Asegurar que existe el modal
+        if (!$('#modalConfirmarDesactivar').length) {
+            $('body').append(`
+                <div class="modal fade" id="modalConfirmarDesactivar" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header bg-danger text-white">
+                                <h5 class="modal-title"><i class="fas fa-exclamation-triangle me-1"></i>Confirmar Desactivación</h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p>¿Está seguro de desactivar la evaluación <strong id="modal-eval-codigo"></strong>?</p>
+                                <p class="text-muted small">Esta acción marcará la evaluación como inactiva (borrado lógico). No se eliminará físicamente para preservar el historial.</p>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="button" class="btn btn-danger" id="btn-confirmar-desactivar-eval">
+                                    <i class="fas fa-trash me-1"></i>Desactivar
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        `);
+            `);
+        }
+        $('#modal-eval-codigo').text(codigo);
+        $('#modalConfirmarDesactivar').modal('show');
     }
 
     $('#btn-confirmar-desactivar-eval').off('click').on('click', function() {
-        if (!idDesactivar) return;
+        if (!codigoDesactivar) return;
 
         const $btn = $(this);
         $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>Desactivando...');
 
         $.ajax({
-            url: '/api/evaluaciones/' + idDesactivar,
+            url: '/api/evaluaciones/' + codigoDesactivar,
             type: 'DELETE',
             success: function() {
                 $('#modalConfirmarDesactivar').modal('hide');
@@ -297,7 +297,7 @@ $(document).ready(function() {
             },
             complete: function() {
                 $btn.prop('disabled', false).html('<i class="fas fa-trash me-1"></i>Desactivar');
-                idDesactivar = null;
+                codigoDesactivar = null;
             }
         });
     });

@@ -221,3 +221,45 @@
 - **Solución**: Actualizado `database/alter_activo_columns.sql` con ALTER TABLE para las 11 tablas: `ruta`, `via`, `parada_transporte`, `evaluacion`, `incidencia`, `experiencia_promocional`, `credencial_digital`, `visitante`, `guia`, `comercio`, `institucion`.
 - **Nota**: Script Python temporal creado y eliminado. El SQL debe ejecutarse en el contenedor Docker: `docker compose exec db psql -U rutas_user -d rutas_venezuela -f /app/database/alter_activo_columns.sql`
 - **Estado**: SQL listo, pendiente ejecución en entorno Docker.
+
+## 11. Fixes Críticos de Frontend-Backend (2026-12-08) - Tercera Onda
+
+### 11.1 Fix Rutas: Archivo JS faltante (`rutas-list.js`)
+- **Problema**: La consola del navegador reportaba `La carga falló para el <script> con fuente "http://localhost:8000/static/js/rutas-list.js"` - el archivo no existía.
+- **Solución**: Creado `frontend/static/js/rutas-list.js` con inicialización completa de DataTables para la tabla de rutas (paginación, búsqueda, ordenamiento, filtros por tipo/nivel/estado, modales de detalles y desactivación, botones de exportación).
+- **Archivos creados**: `frontend/static/js/rutas-list.js`
+- **Archivos modificados**: `frontend/templates/rutas/list.html` (ya referenciaba el script correctamente)
+
+### 11.2 Fix Evaluaciones: Error 500 Internal Server Error
+- **Problema**: Múltiples causas:
+  1. Typo en `app/routers/evaluaciones.py` línea 28: `evaluacion.calibacion` → `evaluacion.calificacion`
+  2. Service `app/services/evaluacion_service.py` no coincidía con schema real de BD: usaba `id` (PK inexistente), `opinion_textual` (columna es `opinion`), `verificado` (columna es `verificada`), `visitante_id` (BD usa FK compuesta tipo_documento+numero_documento), `hito_id`/`ruta_id` (BD usa FKs compuestas por nombre)
+  3. Router usaba `evaluacion_id` (entero) pero PK real es `codigo_resena` (VARCHAR)
+- **Solución**: 
+  - Reescrito `app/services/evaluacion_service.py` para usar stored procedure `sp_evaluacion_registrar` y columnas reales de BD
+  - Corregido `app/routers/evaluaciones.py`: typo, parámetros de ruta `codigo_resena` (string), endpoint GET/PUT/DELETE actualizados
+  - Actualizado `frontend/static/js/evaluaciones-list.js`: usa `codigo_resena` en lugar de `id`, columnas adaptadas a respuesta del service, error handling para ocultar spinner
+- **Archivos modificados**: `app/services/evaluacion_service.py`, `app/routers/evaluaciones.py`, `frontend/static/js/evaluaciones-list.js`
+
+### 11.3 Fix Mapa Hitos: Leaflet CDN faltante
+- **Problema**: Error `L is not defined` en consola - Leaflet JS no cargado globalmente.
+- **Solución**: Agregado CDN de Leaflet en `frontend/templates/base.html`:
+  - CSS en `<head>`: `https://unpkg.com/leaflet@1.9.4/dist/leaflet.css`
+  - JS antes de `</body>`: `https://unpkg.com/leaflet@1.9.4/dist/leaflet.js`
+- **Archivos modificados**: `frontend/templates/base.html`
+
+### 11.4 Fix DataTables Paradas: Desajuste de columnas
+- **Problema**: `paradas-list.js` esperaba campos que no coincidían con `ParadaResponse` schema (`accesible` vs `nivel_accesibilidad`, `lat`/`long`/`elev` vs `latitud`/`longitud`/`elevacion`, `estado_operativo` vs `estado_disponibilidad`, `id` vs `cod_terminal`).
+- **Solución**: Actualizado `frontend/static/js/paradas-list.js`:
+  - Columnas de ordenamiento mapeadas a nombres reales de BD
+  - Filtros envían parámetros correctos (`estado_disponibilidad`, `nivel_accesibilidad`)
+  - Columnas DataTables usan `nivel_accesibilidad` con render booleano, `latitud`/`longitud`/`elevacion`
+  - Botones de acción usan `cod_terminal` como ID
+  - Modal detalles usa nombres de campos correctos
+  - Agregado error handling para ocultar spinner en fallo AJAX
+- **Archivos modificados**: `frontend/static/js/paradas-list.js`
+
+### 11.5 Fix Spinner "Procesando...": Ocultar en errores
+- **Problema**: En `evaluaciones-list.js`, `paradas-list.js` y `rutas-list.js`, si el fetch AJAX fallaba, el spinner de DataTables ("Procesando...") quedaba visible indefinidamente.
+- **Solución**: Agregado `$('#tabla-XXX_processing').hide()` en callback `error` de cada configuración AJAX de DataTables.
+- **Archivos modificados**: `frontend/static/js/evaluaciones-list.js`, `frontend/static/js/paradas-list.js`, `frontend/static/js/rutas-list.js`

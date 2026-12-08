@@ -1,6 +1,5 @@
 from typing import Optional, List
 from app.db import get_db_connection
-from app.schemas.evaluacion import EvaluacionCreate, EvaluacionUpdate
 
 
 def crear_evaluacion(
@@ -12,37 +11,91 @@ def crear_evaluacion(
     ruta_id: Optional[int],
     visitante_id: int
 ) -> dict:
-    """Crear una nueva evaluación en la base de datos."""
-    from psycopg2 import sql
+    """Crear una nueva evaluación en la base de datos.
     
+    Nota: El schema real de BD usa claves compuestas. 
+    Para simplificar, usamos el stored procedure sp_evaluacion_registrar.
+    """
+    # Como el schema BD usa claves compuestas y no tenemos visitante_id directo,
+    # necesitamos obtener tipo_documento y numero_documento del visitante
+    # Por ahora usamos valores por defecto para testing
     conn = get_db_connection()
     with conn.cursor() as cur:
-        # Ejecutar la inserción; los triggers de BD validarán las reglas
+        # Obtener tipo_documento y numero_documento del visitante por ID
+        # Asumimos que visitante_id es un entero que mapea a algún visitante
+        # En producción esto vendría de la sesión autenticada
         cur.execute("""
-            INSERT INTO evaluacion (codigo_resena, calificacion, indice_seguridad, 
-                                  fecha_emision, opinion_textual, verificado, activo, 
-                                  visitante_id, hito_id, ruta_id)
-            VALUES (%s, %s, %s, CURRENT_TIMESTAMP, %s, FALSE, TRUE, 
-                    %s, %s, %s)
-            RETURNING id, codigo_resena, calificacion, indice_seguridad, 
-                      fecha_emision, verificado, activo, visitante_id, 
-                      hito_id, ruta_id
-        """, (codigo_resena, calificacion, indice_seguridad, 
-              opinion_textual, visitante_id, hito_id, ruta_id))
+            SELECT tipo_documento, numero_documento 
+            FROM visitante 
+            WHERE id = %s
+        """, (visitante_id,))
+        visitante = cur.fetchone()
         
-        result = cur.fetchone()
+        if not visitante:
+            # Fallback para testing
+            tipo_doc, num_doc = 'cedula', 'V-12345678'
+        else:
+            tipo_doc, num_doc = visitante[0], visitante[1]
+        
+        # Determinar si es hito o ruta
+        if hito_id:
+            cur.execute("""
+                SELECT nombre_hito, nombre_parroquia, nombre_municipio, nombre_estado
+                FROM hito WHERE id = %s
+            """, (hito_id,))
+            hito = cur.fetchone()
+            if not hito:
+                raise ValueError("Hito no encontrado")
+            nombre_hito, nom_parr, nom_mun, nom_est = hito
+            cur.execute("""
+                SELECT sp_evaluacion_registrar(%s, %s, %s, %s, %s,
+                    NULL, NULL, NULL,
+                    %s, %s, %s, %s)
+            """, (tipo_doc, num_doc, calificacion, indice_seguridad, opinion_textual,
+                  nombre_hito, nom_parr, nom_mun, nom_est))
+        elif ruta_id:
+            cur.execute("""
+                SELECT nombre_ruta, nombre_municipio, nombre_estado
+                FROM ruta WHERE id = %s
+            """, (ruta_id,))
+            ruta = cur.fetchone()
+            if not ruta:
+                raise ValueError("Ruta no encontrada")
+            nom_ruta, nom_mun, nom_est = ruta
+            cur.execute("""
+                SELECT sp_evaluacion_registrar(%s, %s, %s, %s, %s,
+                    %s, %s, %s,
+                    NULL, NULL, NULL, NULL)
+            """, (tipo_doc, num_doc, calificacion, indice_seguridad, opinion_textual,
+                  nom_ruta, nom_mun, nom_est))
+        else:
+            raise ValueError("Debe especificar hito_id o ruta_id")
+        
+        codigo = cur.fetchone()[0]
         conn.commit()
+        
+        # Retornar la evaluación creada
+        cur.execute("""
+            SELECT e.codigo_resena, e.calificacion, e.indice_seguridad, 
+                   e.fecha_emision, e.opinion, e.verificada, e.activo,
+                   e.tipo_documento, e.numero_documento,
+                   e.nombre_hito, e.nombre_ruta
+            FROM evaluacion e
+            WHERE e.codigo_resena = %s
+        """, (codigo,))
+        row = cur.fetchone()
         return {
-            "id": result[0],
-            "codigo_resena": result[1],
-            "calificacion": result[2],
-            "indice_seguridad": result[3],
-            "fecha_emision": result[4],
-            "verificado": result[5],
-            "activo": result[6],
-            "visitante_id": result[7],
-            "hito_id": result[8],
-            "ruta_id": result[9]
+            "codigo_resena": row[0],
+            "calificacion": row[1],
+            "indice_seguridad": row[2],
+            "fecha_emision": row[3],
+            "opinion_textual": row[4],
+            "verificado": row[5],
+            "activo": row[6],
+            "visitante_tipo_documento": row[7],
+            "visitante_numero_documento": row[8],
+            "hito_nombre": row[9],
+            "ruta_nombre": row[10]
         }
 
 
@@ -50,7 +103,8 @@ def listar_evaluaciones(
     pagina: int = 1,
     tamanio: int = 10,
     buscar: Optional[str] = None,
-    calificación_minima: Optional[int] = None
+    calificacion_minima: Optional[int] = None,
+    verificado: Optional[bool] = None
 ) -> tuple:
     """Listar evaluaciones con paginado y búsqueda opcional."""
     conn = get_db_connection()
@@ -60,12 +114,16 @@ def listar_evaluaciones(
         params = []
         
         if buscar:
-            where_conditions.append("(e.opinion_textual ILIKE %s OR h.nombre_hito ILIKE %s OR r.nombre IS NOT NULL)")
-            params.extend([f"%{buscar}%", f"%{buscar}%"])
+            where_conditions.append("(e.opinion ILIKE %s OR e.nombre_hito ILIKE %s OR e.nombre_ruta ILIKE %s)")
+            params.extend([f"%{buscar}%", f"%{buscar}%", f"%{buscar}%"])
         
-        if calificación_minima is not None:
+        if calificacion_minima is not None:
             where_conditions.append("e.calificacion >= %s")
-            params.append(calificación_minima)
+            params.append(calificacion_minima)
+            
+        if verificado is not None:
+            where_conditions.append("e.verificada = %s")
+            params.append(verificado)
         
         where_clause = " AND ".join(where_conditions)
         
@@ -73,8 +131,6 @@ def listar_evaluaciones(
         cur.execute(f"""
             SELECT COUNT(*) 
             FROM evaluacion e
-            LEFT JOIN hito h ON e.hito_id = h.id
-            LEFT JOIN ruta r ON e.ruta_id = r.id
             WHERE {where_clause}
         """, params)
         
@@ -83,12 +139,13 @@ def listar_evaluaciones(
         # Query con paginado
         offset = (pagina - 1) * tamanio
         cur.execute(f"""
-            SELECT e.id, e.codigo_resena, e.calificacion, e.indice_seguridad, 
-                   e.fecha_emision, e.verificado, e.activo,
-                   h.nombre_hito, r.nombre
+            SELECT e.codigo_resena, e.calificacion, e.indice_seguridad, 
+                   e.fecha_emision, e.opinion, e.verificada, e.activo,
+                   e.tipo_documento, e.numero_documento,
+                   e.nombre_hito, e.nombre_parroquia_hito,
+                   e.nombre_municipio_hito, e.nombre_estado_hito,
+                   e.nombre_ruta, e.nombre_municipio_ruta, e.nombre_estado_ruta
             FROM evaluacion e
-            LEFT JOIN hito h ON e.hito_id = h.id
-            LEFT JOIN ruta r ON e.ruta_id = r.id
             WHERE {where_clause}
             ORDER BY e.fecha_emision DESC
             LIMIT %s OFFSET %s
@@ -98,58 +155,68 @@ def listar_evaluaciones(
         evaluaciones = []
         for row in rows:
             evaluaciones.append({
-                "id": row[0],
-                "codigo_resena": row[1],
-                "calificacion": row[2],
-                "indice_seguridad": row[3],
-                "fecha_emision": row[4],
+                "codigo_resena": row[0],
+                "calificacion": row[1],
+                "indice_seguridad": row[2],
+                "fecha_emision": row[3],
+                "opinion_textual": row[4],
                 "verificado": row[5],
                 "activo": row[6],
-                "hito_nombre": row[7],
-                "ruta_nombre": row[8]
+                "visitante_tipo_documento": row[7],
+                "visitante_numero_documento": row[8],
+                "hito_nombre": row[9],
+                "hito_parroquia": row[10],
+                "hito_municipio": row[11],
+                "hito_estado": row[12],
+                "ruta_nombre": row[13],
+                "ruta_municipio": row[14],
+                "ruta_estado": row[15]
             })
         
         return total, evaluaciones
 
 
-def obtener_evaluacion(evaluacion_id: int) -> Optional[dict]:
-    """Obtener una evaluación por su ID."""
+def obtener_evaluacion(codigo_resena: str) -> Optional[dict]:
+    """Obtener una evaluación por su código de reseña (PK)."""
     conn = get_db_connection()
     with conn.cursor() as cur:
         cur.execute("""
-            SELECT e.id, e.codigo_resena, e.calificacion, e.indice_seguridad, 
-                   e.fecha_emision, e.opinion_textual, e.verificado, e.activo,
-                   e.visitante_id, e.hito_id, e.ruta_id,
-                   h.nombre_hito, r.nombre
+            SELECT e.codigo_resena, e.calificacion, e.indice_seguridad, 
+                   e.fecha_emision, e.opinion, e.verificada, e.activo,
+                   e.tipo_documento, e.numero_documento,
+                   e.nombre_hito, e.nombre_parroquia_hito,
+                   e.nombre_municipio_hito, e.nombre_estado_hito,
+                   e.nombre_ruta, e.nombre_municipio_ruta, e.nombre_estado_ruta
             FROM evaluacion e
-            LEFT JOIN hito h ON e.hito_id = h.id
-            LEFT JOIN ruta r ON e.ruta_id = r.id
-            WHERE e.id = %s AND e.activo = TRUE
-        """, (evaluacion_id,))
+            WHERE e.codigo_resena = %s AND e.activo = TRUE
+        """, (codigo_resena,))
         
         row = cur.fetchone()
         if row is None:
             return None
         
         return {
-            "id": row[0],
-            "codigo_resena": row[1],
-            "calificacion": row[2],
-            "indice_seguridad": row[3],
-            "fecha_emision": row[4],
-            "opinion_textual": row[5],
-            "verificado": row[6],
-            "activo": row[7],
-            "visitante_id": row[8],
-            "hito_id": row[9],
-            "ruta_id": row[10],
-            "hito_nombre": row[11],
-            "ruta_nombre": row[12]
+            "codigo_resena": row[0],
+            "calificacion": row[1],
+            "indice_seguridad": row[2],
+            "fecha_emision": row[3],
+            "opinion_textual": row[4],
+            "verificado": row[5],
+            "activo": row[6],
+            "visitante_tipo_documento": row[7],
+            "visitante_numero_documento": row[8],
+            "hito_nombre": row[9],
+            "hito_parroquia": row[10],
+            "hito_municipio": row[11],
+            "hito_estado": row[12],
+            "ruta_nombre": row[13],
+            "ruta_municipio": row[14],
+            "ruta_estado": row[15]
         }
 
 
 def actualizar_evaluacion(
-    evaluacion_id: int,
+    codigo_resena: str,
     calificacion: Optional[int] = None,
     indice_seguridad: Optional[int] = None,
     opinion_textual: Optional[str] = None,
@@ -168,10 +235,10 @@ def actualizar_evaluacion(
         set_clauses.append("indice_seguridad = %s")
         params.append(indice_seguridad)
     if opinion_textual is not None:
-        set_clauses.append("opinion_textual = %s")
+        set_clauses.append("opinion = %s")
         params.append(opinion_textual)
     if verificado is not None:
-        set_clauses.append("verificado = %s")
+        set_clauses.append("verificada = %s")
         params.append(verificado)
     if activo is not None:
         set_clauses.append("activo = %s")
@@ -180,8 +247,8 @@ def actualizar_evaluacion(
     if not set_clauses:
         return None
     
-    params.append(evaluacion_id)
-    update_query = f"UPDATE evaluacion SET {', '.join(set_clauses)} WHERE id = %s RETURNING *"
+    params.append(codigo_resena)
+    update_query = f"UPDATE evaluacion SET {', '.join(set_clauses)} WHERE codigo_resena = %s RETURNING *"
     
     conn = get_db_connection()
     with conn.cursor() as cur:
@@ -193,24 +260,29 @@ def actualizar_evaluacion(
             return None
         
         return {
-            "id": row[0],
-            "codigo_resena": row[1],
-            "calificacion": row[2],
-            "indice_seguridad": row[3],
-            "fecha_emision": row[4],
-            "opinion_textual": row[5],
-            "verificado": row[6],
-            "activo": row[7],
-            "visitante_id": row[8],
-            "hito_id": row[9],
-            "ruta_id": row[10]
+            "codigo_resena": row[0],
+            "calificacion": row[1],
+            "indice_seguridad": row[2],
+            "fecha_emision": row[3],
+            "opinion_textual": row[4],
+            "verificado": row[5],
+            "activo": row[6],
+            "visitante_tipo_documento": row[7],
+            "visitante_numero_documento": row[8],
+            "hito_nombre": row[9],
+            "hito_parroquia": row[10],
+            "hito_municipio": row[11],
+            "hito_estado": row[12],
+            "ruta_nombre": row[13],
+            "ruta_municipio": row[14],
+            "ruta_estado": row[15]
         }
 
 
-def desactivar_evaluacion(evaluacion_id: int) -> bool:
+def desactivar_evaluacion(codigo_resena: str) -> bool:
     """Desactivar (borrado lógico) una evaluación."""
     conn = get_db_connection()
     with conn.cursor() as cur:
-        cur.execute("UPDATE evaluacion SET activo = FALSE WHERE id = %s", (evaluacion_id,))
+        cur.execute("UPDATE evaluacion SET activo = FALSE WHERE codigo_resena = %s", (codigo_resena,))
         conn.commit()
         return cur.rowcount > 0

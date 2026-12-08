@@ -25,7 +25,7 @@ def crear_evaluacion_endpoint(
     try:
         result = crear_evaluacion(
             codigo_resena=evaluacion.codigo_resena,
-            calificacion=evaluacion.calibacion,
+            calificacion=evaluacion.calificacion,
             indice_seguridad=evaluacion.indice_seguridad,
             opinion_textual=evaluacion.opinion_textual,
             hito_id=evaluacion.hito_id,
@@ -40,27 +40,29 @@ def crear_evaluacion_endpoint(
         )
 
 
-@router.get("/", response_model=tuple)
+@router.get("/", response_model=dict)
 def listar_evaluaciones_endpoint(
     pagina: int = 1,
     tamanio: int = 10,
     buscar: Optional[str] = None,
-    calificación_minima: Optional[int] = None
+    calificacion_minima: Optional[int] = None,
+    verificado: Optional[bool] = None
 ):
     """Listar evaluaciones con paginado."""
     total, evaluaciones = listar_evaluaciones(
         pagina=pagina,
         tamanio=tamanio,
         buscar=buscar,
-        calificación_minima=calificación_minima
+        calificacion_minima=calificacion_minima,
+        verificado=verificado
     )
     return {"total": total, "evaluaciones": evaluaciones}
 
 
-@router.get("/{evaluacion_id}", response_model=dict)
-def obtener_evaluacion_endpoint(evaluacion_id: int):
-    """Obtener una evaluación por ID."""
-    result = obtener_evaluacion(evaluacion_id)
+@router.get("/{codigo_resena}", response_model=dict)
+def obtener_evaluacion_endpoint(codigo_resena: str):
+    """Obtener una evaluación por código de reseña."""
+    result = obtener_evaluacion(codigo_resena)
     if result is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -69,14 +71,14 @@ def obtener_evaluacion_endpoint(evaluacion_id: int):
     return result
 
 
-@router.put("/{evaluacion_id}", response_model=dict)
+@router.put("/{codigo_resena}", response_model=dict)
 def actualizar_evaluacion_endpoint(
-    evaluacion_id: int,
+    codigo_resena: str,
     evaluacion: EvaluacionUpdate
 ):
     """Actualizar una evaluación."""
     result = actualizar_evaluacion(
-        evaluacion_id=evaluacion_id,
+        codigo_resena=codigo_resena,
         calificacion=evaluacion.calificacion,
         indice_seguridad=evaluacion.indice_seguridad,
         opinion_textual=evaluacion.opinion_textual,
@@ -91,10 +93,10 @@ def actualizar_evaluacion_endpoint(
     return result
 
 
-@router.delete("/{evaluacion_id}", response_model=dict)
-def desactivar_evaluacion_endpoint(evaluacion_id: int):
+@router.delete("/{codigo_resena}", response_model=dict)
+def desactivar_evaluacion_endpoint(codigo_resena: str):
     """Desactivar (borrado lógico) una evaluación."""
-    result = desactivar_evaluacion(evaluacion_id)
+    result = desactivar_evaluacion(codigo_resena)
     if not result:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

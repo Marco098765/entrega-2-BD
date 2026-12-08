@@ -20,15 +20,15 @@ $(document).ready(function() {
                 if (d.order && d.order.length > 0) {
                     const orderCol = d.order[0].column;
                     const columns = ['codigo_oficial', 'nombre', 'modalidad', 'tarifa_basica', 'via_id',
-                                    'estado_operativo', 'accesible', 'activo', 'lat', 'long', 'elev'];
+                                     'estado_disponibilidad', 'nivel_accesibilidad', 'activo', 'latitud', 'longitud', 'elevacion'];
                     d.order_by = columns[orderCol] || 'nombre';
                     d.order_dir = d.order[0].dir;
                 }
                 
                 // Filtros personalizados
                 d.modalidad = $('#filter-modalidad').val();
-                d.estado_operativo = $('#filter-estado-operativo').val();
-                d.accesible = $('#filter-accesible').val() === '' ? null : $('#filter-accesible').val() === 'true';
+                d.estado_disponibilidad = $('#filter-estado-operativo').val();
+                d.nivel_accesibilidad = $('#filter-accesible').val() === '' ? null : $('#filter-accesible').val();
             },
             dataSrc: function(json) {
                 // Actualizar contador
@@ -38,6 +38,8 @@ $(document).ready(function() {
             error: function(xhr, error, thrown) {
                 console.error('Error cargando paradas:', error, thrown);
                 mostrarAlerta('Error al cargar las paradas: ' + xhr.responseText, 'danger');
+                // Ocultar spinner de procesamiento
+                $('#tabla-paradas_processing').hide();
             }
         },
         columns: [
@@ -79,10 +81,11 @@ $(document).ready(function() {
                 }
             },
             { 
-                data: 'accesible',
+                data: 'nivel_accesibilidad',
                 className: 'text-center',
                 render: function(data, type, row) {
-                    return data 
+                    const accesible = data === 'total' || data === 'parcial';
+                    return accesible 
                         ? '<span class="badge bg-success"><i class="fas fa-wheelchair me-1"></i>Sí</span>'
                         : '<span class="badge bg-secondary"><i class="fas fa-times me-1"></i>No</span>';
                 }
@@ -104,13 +107,13 @@ $(document).ready(function() {
                 render: function(data, type, row) {
                     return `
                         <div class="btn-group btn-group-sm">
-                            <button type="button" class="btn btn-outline-primary btn-ver" data-id="${row.id}" title="Ver detalles">
+                            <button type="button" class="btn btn-outline-primary btn-ver" data-id="${row.cod_terminal}" title="Ver detalles">
                                 <i class="fas fa-eye"></i>
                             </button>
-                            <button type="button" class="btn btn-outline-secondary btn-editar" data-id="${row.id}" title="Editar">
+                            <button type="button" class="btn btn-outline-secondary btn-editar" data-id="${row.cod_terminal}" title="Editar">
                                 <i class="fas fa-edit"></i>
                             </button>
-                            <button type="button" class="btn btn-outline-danger btn-desactivar" data-id="${row.id}" data-nombre="${escapeHtml(row.nombre)}" title="Desactivar">
+                            <button type="button" class="btn btn-outline-danger btn-desactivar" data-id="${row.cod_terminal}" data-nombre="${escapeHtml(row.nombre)}" title="Desactivar">
                                 <i class="fas fa-trash"></i>
                             </button>
                         </div>
@@ -201,7 +204,7 @@ $(document).ready(function() {
                 if (eq.tiene_taquilla) items.push('<i class="fas fa-ticket-alt me-1 text-success"></i>Taquilla');
                 if (eq.tiene_vigilancia) items.push('<i class="fas fa-shield-alt me-1 text-success"></i>Vigilancia');
                 if (eq.tiene_estacionamiento) items.push('<i class="fas fa-parking me-1 text-success"></i>Estacionamiento');
-                if (eq.tiene_bicicletero) items.push('<i class="fas fa-bicycle me-1 text-success"></i>Bicicletero');
+                if (eq.tiene_resguardo_bicicletas) items.push('<i class="fas fa-bicycle me-1 text-success"></i>Bicicletero');
                 equipamientoHtml = items.length > 0 ? items.join('<br>') : 'Sin equipamiento';
             }
             
@@ -221,22 +224,22 @@ $(document).ready(function() {
                     <dd class="col-sm-8"><span class="badge bg-primary">${escapeHtml(parada.modalidad)}</span></dd>
                     
                     <dt class="col-sm-4">Estado Operativo</dt>
-                    <dd class="col-sm-8"><span class="badge bg-secondary">${escapeHtml(parada.estado_operativo)}</span></dd>
+                    <dd class="col-sm-8"><span class="badge bg-secondary">${escapeHtml(parada.estado_disponibilidad)}</span></dd>
                     
                     <dt class="col-sm-4">Tarifa Básica</dt>
                     <dd class="col-sm-8">Bs. ${parseFloat(parada.tarifa_basica).toFixed(2)}</dd>
                     
                     <dt class="col-sm-4">Frecuencia</dt>
-                    <dd class="col-sm-8">${parada.frecuencia} min</dd>
+                    <dd class="col-sm-8">${parada.frecuencia_paso_min} min</dd>
                     
                     <dt class="col-sm-4">Aforo Máximo</dt>
                     <dd class="col-sm-8">${parada.aforo_maximo} personas</dd>
                     
-                    <dt class="col-sm-4">Accesible</dt>
-                    <dd class="col-sm-8">${parada.accesible ? '<span class="badge bg-success">Sí</span>' : '<span class="badge bg-secondary">No</span>'}</dd>
+                    <dt class="col-sm-4">Accesibilidad</dt>
+                    <dd class="col-sm-8">${parada.nivel_accesibilidad === 'total' || parada.nivel_accesibilidad === 'parcial' ? '<span class="badge bg-success">Sí</span>' : '<span class="badge bg-secondary">No</span>'}</dd>
                     
                     <dt class="col-sm-4">Coordenadas</dt>
-                    <dd class="col-sm-8">${parseFloat(parada.lat).toFixed(6)}, ${parseFloat(parada.long).toFixed(6)} (Elev: ${parada.elev} m)</dd>
+                    <dd class="col-sm-8">${parseFloat(parada.latitud).toFixed(6)}, ${parseFloat(parada.longitud).toFixed(6)} (Elev: ${parada.elevacion} m)</dd>
                     
                     <dt class="col-sm-4">Horario</dt>
                     <dd class="col-sm-8">${parada.hora_apertura} - ${parada.hora_cierre}</dd>
